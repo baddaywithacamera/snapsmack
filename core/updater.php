@@ -928,6 +928,57 @@ function updater_verify_package(string $file_path, string $expected_sha256, stri
     return true;
 }
 
+/**
+ * What a manually uploaded core ZIP must match before it is installed. (SS-1594)
+ *
+ * The manual upload used to be checked only when a release record happened to
+ * be cached. After any completed update the cache says "up to date" and holds
+ * no checksum, so the next manual upload went in with no signature check at all.
+ *
+ * Now: use the cached release record if it carries a checksum AND a signature;
+ * otherwise fetch the signed release record the same way "Check for updates"
+ * does; if neither gives both, return an error and the upload is refused.
+ *
+ * $cached_core_update : $cached_result['core_update'] (may be null)
+ * $fetch              : returns the release record (updater_fetch_release_info);
+ *                       injected so the decision can be tested without a network
+ *
+ * Returns ['checksum','signature','version','version_full','codename','source'] or ['error' => message].
+ */
+function updater_manual_upload_expectation(?array $cached_core_update, callable $fetch): array {
+    $pick = static function (?array $r, string $source): ?array {
+        if (!is_array($r)) return null;
+        $sum = strtolower(trim((string)($r['checksum_sha256'] ?? '')));
+        $sig = trim((string)($r['signature'] ?? ''));
+        if (!preg_match('/^[0-9a-f]{64}$/', $sum) || $sig === '') return null;
+        return [
+            'checksum'     => $sum,
+            'signature'    => $sig,
+            'version'      => (string)($r['version'] ?? ''),
+            'version_full' => (string)($r['version_full'] ?? ''),
+            'codename'     => (string)($r['codename'] ?? ''),
+            'source'       => $source,
+        ];
+    };
+
+    $from_cache = $pick($cached_core_update, 'cached release record');
+    if ($from_cache) return $from_cache;
+
+    $live = null;
+    try {
+        $live = $fetch();
+    } catch (Throwable $e) {
+        $live = null;
+    }
+    if (is_array($live) && !isset($live['error'])) {
+        $from_live = $pick($live, 'release server');
+        if ($from_live) return $from_live;
+    }
+
+    return ['error' => 'This package could not be checked against a signed SNAPSMACK release, '
+        . 'so nothing was installed. Click Check for updates, then upload again.'];
+}
+
 
 // ─── PROTECTED PATHS ────────────────────────────────────────────────────────
 

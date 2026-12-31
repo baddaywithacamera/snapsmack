@@ -1361,25 +1361,34 @@ if ($action === 'upload_zip' && !empty($_FILES['update_zip']['tmp_name'])) {
         move_uploaded_file($upload_file, $dest);
         $upload_steps[] = ['label' => 'Upload received', 'status' => 'ok', 'detail' => $upload_name];
 
-        $expected_checksum  = $cached_result['core_update']['checksum_sha256'] ?? '';
-        $expected_signature = $cached_result['core_update']['signature']       ?? '';
-        $target_version     = $cached_result['core_update']['version']         ?? '';
-        $target_version_full = $cached_result['core_update']['version_full']   ?? '';
+        // SS-1594: a manual upload is ALWAYS checked against a signed release
+        // record -- the cached one, or one fetched now. With neither, refuse.
+        $expected = updater_manual_upload_expectation(
+            is_array($cached_result['core_update'] ?? null) ? $cached_result['core_update'] : null,
+            static fn() => updater_fetch_release_info(true)
+        );
+        $target_version      = $expected['version']      ?? '';
+        $target_version_full = $expected['version_full'] ?? '';
 
         $verified = true;
-        if ($expected_checksum) {
+        if (isset($expected['error'])) {
+            $verified       = false;
+            $upload_steps[] = ['label' => 'Verification', 'status' => 'fail', 'detail' => $expected['error']];
+            $flash_msg      = 'NOT INSTALLED: ' . $expected['error'];
+            $flash_type     = 'error';
+            updater_cleanup();
+        } else {
             $verify_error = '';
-            if (!updater_verify_package($dest, $expected_checksum, $expected_signature, $verify_error)) {
+            if (!updater_verify_package($dest, $expected['checksum'], $expected['signature'], $verify_error)) {
                 $verified       = false;
                 $upload_steps[] = ['label' => 'Verification', 'status' => 'fail', 'detail' => $verify_error];
                 $flash_msg      = "VERIFICATION FAILED: {$verify_error}";
                 $flash_type     = 'error';
                 updater_cleanup();
             } else {
-                $upload_steps[] = ['label' => 'Verification passed', 'status' => 'ok', 'detail' => 'Checksum + signature OK'];
+                $upload_steps[] = ['label' => 'Verification passed', 'status' => 'ok',
+                                   'detail' => 'Checksum + signature OK (' . $expected['source'] . ')'];
             }
-        } else {
-            $upload_steps[] = ['label' => 'Verification skipped', 'status' => 'ok', 'detail' => 'No cached manifest to verify against'];
         }
 
         if ($verified) {
@@ -1412,7 +1421,7 @@ if ($action === 'upload_zip' && !empty($_FILES['update_zip']['tmp_name'])) {
                     $_SESSION['upload_migrate_pending'] = [
                         'target_version'      => $target_version,
                         'target_version_full' => $target_version_full,
-                        'target_codename'     => $cached_result['core_update']['codename'] ?? '',
+                        'target_codename'     => $expected['codename'] ?? '',
                         'backup_file'         => $backup_file,
                         'installed_version'   => $installed_version,
                         'log'                 => $upload_steps,

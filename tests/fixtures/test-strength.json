@@ -5314,6 +5314,11 @@
             1000
         ]
     },
+    "ss1594-manual-upload-always-verifies-regression.php": {
+        "assertions": 58,
+        "predicates": 16,
+        "thresholds": []
+    },
     "ss1693-central-update-supplies-missing-forum-renderer-regression.php": {
         "assertions": 18,
         "predicates": 2,
