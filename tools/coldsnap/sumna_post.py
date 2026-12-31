@@ -28,12 +28,14 @@ Server-side items this build flags (see addendum):
 
 import html
 import io
+from contextlib import ExitStack
 from itertools import groupby
 import logging
 import hashlib
 import os
 import re
 import sys
+import tempfile
 from typing import List, Optional, Tuple
 from urllib.parse import quote
 
@@ -796,29 +798,39 @@ class GramPoster:
         return policy
 
     def _upload_image(self, im) -> dict:
-        """POST one JPEG + its client thumbs to threeacross/gram/upload. Client
-        thumbs are mandatory — the server saves them and skips its GD pass.
-        Returns {path, thumb_square, thumb_aspect, width, height}."""
-        opened = []
-        try:
+        """Send the image and its desktop derivatives to the GRAM upload route."""
+        with ExitStack() as stack:
             _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
             im.uploaded_path = _up   # runtime-only: the exact file that went over the wire
-            fh = open(_up, "rb"); opened.append(fh)
+            fh = stack.enter_context(open(_up, "rb"))
             files = {"image": (os.path.basename(im.local_path), fh, _mime(_up))}
-            if im.thumb_square and os.path.isfile(im.thumb_square):
-                t = open(im.thumb_square, "rb"); opened.append(t)
-                files["thumb_square"] = (os.path.basename(im.thumb_square), t, "image/jpeg")
-            if im.thumb_aspect and os.path.isfile(im.thumb_aspect):
-                a = open(im.thumb_aspect, "rb"); opened.append(a)
-                files["thumb_aspect"] = (os.path.basename(im.thumb_aspect), a, "image/jpeg")
+            thumbnails = {}
+            try:
+                import snap_thumbs
+
+                directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="coldsnap-gram-thumbs-"))
+                thumbnails = snap_thumbs.generate_thumbs(
+                    _up, thumb_dir=directory, include_medium=True,
+                    focus_x=getattr(im, "focus_x", 50), focus_y=getattr(im, "focus_y", 50),
+                    zoom=getattr(im, "zoom", 100),
+                ) or {}
+            except Exception:
+                _log.warning("Could not prepare GRAM thumbnails. The site fills missing sizes.", exc_info=True)
+
+            if not thumbnails:
+                thumbnails = {"sq_path": im.thumb_square, "asp_path": im.thumb_aspect}
+            for key, field in (("sq_path", "thumb_square"), ("asp_path", "thumb_aspect"), ("med_path", "thumb_medium")):
+                path = thumbnails.get(key)
+                if not path:
+                    continue
+                try:
+                    handle = stack.enter_context(open(path, "rb"))
+                except OSError:
+                    _log.warning("Could not open %s for the GRAM upload. The site fills missing sizes.", field)
+                    continue
+                files[field] = (os.path.basename(path), handle, "image/jpeg")
             r = self.conn.session.post(self.conn._api("threeacross/gram/upload"),
                                        files=files, timeout=120)
-        finally:
-            for f in opened:
-                try:
-                    f.close()
-                except Exception:
-                    pass
         if r.status_code in (401, 403, 429):
             raise RuntimeError(_resp_msg(r, "Image upload rejected (key scope / consent / rate limit)."))
         r.raise_for_status()
