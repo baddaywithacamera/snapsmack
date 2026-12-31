@@ -836,10 +836,9 @@
         "thresholds": []
     },
     "chaplin-archive-is-the-188d-code-regression.php": {
-        "assertions": 38,
-        "predicates": 40,
+        "assertions": 37,
+        "predicates": 39,
         "thresholds": [
-            2,
             2,
             2,
             6,
@@ -1112,9 +1111,13 @@
         ]
     },
     "decorative-image-is-not-a-photograph.php": {
-        "assertions": 25,
-        "predicates": 26,
-        "thresholds": []
+        "assertions": 32,
+        "predicates": 29,
+        "thresholds": [
+            2,
+            2,
+            3
+        ]
     },
     "default-navigation-regression.php": {
         "assertions": 12,
@@ -5129,6 +5132,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "ss1012-font-leak-confirmed-choice-regression.php": {
+        "assertions": 7,
+        "predicates": 1,
+        "thresholds": []
+    },
     "ss1054-disconnect-needs-acknowledgement-regression.php": {
         "assertions": 12,
         "predicates": 20,
@@ -5402,6 +5410,15 @@
             22,
             150,
             195
+        ]
+    },
+    "ss2151-albums-browser-regression.php": {
+        "assertions": 3,
+        "predicates": 6,
+        "thresholds": [
+            2,
+            30,
+            200
         ]
     },
     "ss2154-slickr-calendar-toggle-real-install-regression.php": {
