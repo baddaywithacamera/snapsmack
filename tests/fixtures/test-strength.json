@@ -5412,6 +5412,16 @@
             100
         ]
     },
+    "ss2161-alert-error-success-real-install-regression.php": {
+        "assertions": 14,
+        "predicates": 2,
+        "thresholds": [
+            4.5,
+            4.5,
+            80,
+            100
+        ]
+    },
     "ss2164-dynamic-sql-regression.php": {
         "assertions": 15,
         "predicates": 4,

@@ -1973,18 +1973,11 @@ input[type="range"]:active::-webkit-slider-thumb {
     border-width: 1px;
     border-style: solid;
 }
-.alert-error {
-    background: #3b0d0d;
-    border-color: #cc2222;
-    color: #ff8080;
-}
-.alert-success {
-    background: #0a2e12;
-    border-color: #1e8c3a;
-    color: #5ddd72;
-}
-/* SS-2160 */
+.alert-error,
+.alert-success,
 .alert-warning { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); border-left-width: 6px; }
+.alert-error a,
+.alert-success a,
 .alert-warning a { color: inherit; text-decoration: underline; }
 
 /* SS-1677: login notices clear the fixed sidebar. */
