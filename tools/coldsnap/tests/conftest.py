@@ -32,10 +32,11 @@ def pytest_configure(config):
 
         configure_windows_graphics()
     if not config.option.basetemp:
-        build = os.path.join(here, "build")
+        build = os.path.join(here, "build", "_pytest_tmp")
         os.makedirs(build, exist_ok=True)
-        scratch = tempfile.TemporaryDirectory(prefix="pytest-", dir=build)
-        config.add_cleanup(scratch.cleanup)
-        config.option.basetemp = os.path.join(scratch.name, "session")
+        run_dir = tempfile.TemporaryDirectory(prefix="pytest-", dir=build)
+        config.add_cleanup(run_dir.cleanup)
+        scratch = os.path.join(run_dir.name, "session")
+        config.option.basetemp = scratch
 
 # ===== SNAPSMACK EOF =====

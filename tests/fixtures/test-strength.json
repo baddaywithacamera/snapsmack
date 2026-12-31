@@ -2345,6 +2345,11 @@
         "predicates": 3,
         "thresholds": []
     },
+    "job1-smack-tools-hq-regression.php": {
+        "assertions": 13,
+        "predicates": 5,
+        "thresholds": []
+    },
     "justified-feed-contract-regression.php": {
         "assertions": 9,
         "predicates": 4,
