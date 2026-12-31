@@ -481,6 +481,7 @@ $view           = $_GET['view']           ?? 'categories';
 $cat_id         = (int)($_GET['cat']      ?? 0);
 $thread_id      = (int)($_GET['id']       ?? 0);
 $page           = max(1, (int)($_GET['page'] ?? 1));
+$search_query   = trim((string)($_GET['q'] ?? ''));
 $new_thread_cat = (int)($_GET['new_thread_cat'] ?? $cat_id);
 
 $api_data   = [];
@@ -498,6 +499,14 @@ if ($forum_enabled && $forum_api_key) {
     } elseif ($view === 'thread') {
         $api_data  = forum_api('GET', "threads/{$thread_id}", [], $forum_api_key);
         if ($api_data['_error']) $api_error = $api_data['message'] ?? $api_data['_message'] ?? 'Thread not found.';
+        $is_mod = !empty($api_data['caller_is_mod']);
+    } elseif ($view === 'search' && $search_query !== '') {
+        $search_endpoint = 'search?q=' . rawurlencode($search_query) . '&page=' . $page;
+        if ($cat_id > 0) {
+            $search_endpoint .= '&cat=' . $cat_id;
+        }
+        $api_data  = forum_api('GET', $search_endpoint, [], $forum_api_key);
+        if ($api_data['_error']) $api_error = $api_data['message'] ?? $api_data['_message'] ?? 'Could not search threads.';
         $is_mod = !empty($api_data['caller_is_mod']);
     }
     // new-thread fetches categories inline below
@@ -616,6 +625,13 @@ require 'core/sidebar.php';
         <?php if (isset($_GET['posted'])): ?>
           <div class="alert alert-success mb-20">Thread posted successfully.</div>
         <?php endif; ?>
+
+        <form method="get" action="smack-forum.php" class="forum-search-form mb-20">
+          <input type="hidden" name="view" value="search">
+          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search forum threads..." aria-label="Search forum threads" required>
+          <button type="submit" class="btn-smack">SEARCH</button>
+        </form>
+
         <?php if (empty($cats)): ?>
           <div class="forum-empty">
             <strong>No boards found</strong>
@@ -641,7 +657,7 @@ require 'core/sidebar.php';
             <div class="forum-cat-row__info">
               <div class="forum-cat-row__name"><?php echo htmlspecialchars($cat['name']); ?></div>
               <?php if (!empty($cat['description'])): ?>
-              <div class="forum-cat-row__desc"><?php echo htmlspecialchars($cat['description']); ?></div>
+              <div class="forum-cat-row__desc"><?php echo htmlspecialchars(str_replace('SnapSmack', 'SNAPSMACK', (string)$cat['description'])); ?></div>
               <?php endif; ?>
             </div>
             <div class="forum-cat-row__stat">
@@ -681,6 +697,85 @@ require 'core/sidebar.php';
              "this site cannot create boards". A refusal you asked for is not
              the same thing as an explanation you did not. */ ?>
 
+    <?php elseif ($view === 'search'): ?>
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <!-- SEARCH                                                            -->
+    <!-- ══════════════════════════════════════════════════════════════════ -->
+    <?php
+    $normalized = snapsmack_forum_normalize_search_response(is_array($api_data) ? $api_data : []);
+    $results    = $normalized['results'];
+    $has_more   = $normalized['has_more'];
+    ?>
+    <div class="box grid-span-full">
+      <div class="box-header">
+        <span class="box-title forum-section-label">
+          <a href="smack-forum.php" class="o-45 no-underline">FORUM</a>
+          &nbsp;/&nbsp;SEARCH
+        </span>
+      </div>
+      <div class="box-body">
+        <form method="get" action="smack-forum.php" class="forum-search-form mb-20">
+          <input type="hidden" name="view" value="search">
+          <?php if ($cat_id > 0): ?><input type="hidden" name="cat" value="<?php echo $cat_id; ?>"><?php endif; ?>
+          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search forum threads..." aria-label="Search forum threads" required>
+          <button type="submit" class="btn-smack">SEARCH</button>
+        </form>
+
+        <?php if ($search_query === ''): ?>
+          <div class="forum-empty">
+            <strong>Enter a search term</strong>
+            <p>Search thread titles and posts across the forum.</p>
+          </div>
+        <?php elseif (empty($results)): ?>
+          <div class="forum-empty">
+            <strong>No matching threads</strong>
+            <p>No results found for &ldquo;<?php echo htmlspecialchars($search_query); ?>&rdquo;.</p>
+          </div>
+        <?php else: ?>
+          <div class="dim forum-thread-columns">
+            <span></span>
+            <span class="forum-thread-column-label">Topic</span>
+            <span class="text-center">Board</span>
+            <span class="text-right">Date</span>
+          </div>
+          <div class="forum-thread-list">
+            <?php foreach ($results as $r):
+                $tid       = $r['thread_id'];
+                $title     = $r['title'];
+                $board     = $r['board'];
+                $date_raw  = $r['date_raw'];
+                $ts        = $date_raw !== '' ? strtotime($date_raw) : false;
+                $date_str  = $ts !== false ? date('M j, Y', $ts) : '';
+            ?>
+            <div class="forum-thread-row">
+              <span></span>
+              <div class="forum-thread-row__info">
+                <div class="forum-thread-row__title">
+                  <a href="smack-forum.php?view=thread&id=<?php echo $tid; ?>"><?php echo htmlspecialchars($title); ?></a><?php if ($r['is_reply']): ?> <span class="dim">(reply)</span><?php endif; ?>
+                </div>
+                <?php if ($r['display_name'] !== ''): ?>
+                <div class="forum-thread-row__byline"><?php echo htmlspecialchars($r['display_name']); ?></div>
+                <?php endif; ?>
+              </div>
+              <div class="forum-thread-row__replies"><?php echo htmlspecialchars($board !== '' ? $board : '—'); ?></div>
+              <div class="forum-thread-row__activity"><?php echo htmlspecialchars($date_str); ?></div>
+            </div>
+            <?php endforeach; ?>
+          </div>
+          <?php if ($page > 1 || $has_more): ?>
+          <div class="forum-pagination mt-20">
+            <?php if ($page > 1): ?>
+            <a href="smack-forum.php?view=search&q=<?php echo rawurlencode($search_query); ?><?php echo $cat_id > 0 ? '&cat=' . $cat_id : ''; ?>&page=<?php echo $page - 1; ?>" class="btn-smack">&larr; PREV</a>
+            <?php endif; ?>
+            <?php if ($has_more): ?>
+            <a href="smack-forum.php?view=search&q=<?php echo rawurlencode($search_query); ?><?php echo $cat_id > 0 ? '&cat=' . $cat_id : ''; ?>&page=<?php echo $page + 1; ?>" class="btn-smack">NEXT &rarr;</a>
+            <?php endif; ?>
+          </div>
+          <?php endif; ?>
+        <?php endif; ?>
+      </div>
+    </div>
+
     <?php elseif ($view === 'threads'): ?>
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <!-- THREADS                                                           -->
@@ -703,6 +798,13 @@ require 'core/sidebar.php';
         <?php if (isset($_GET['replied'])): ?>
           <div class="alert alert-success mb-20">Reply posted successfully.</div>
         <?php endif; ?>
+
+        <form method="get" action="smack-forum.php" class="forum-search-form mb-20">
+          <input type="hidden" name="view" value="search">
+          <input type="hidden" name="cat" value="<?php echo $cat_id; ?>">
+          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search this board..." aria-label="Search this board" required>
+          <button type="submit" class="btn-smack">SEARCH</button>
+        </form>
 
         <?php if (empty($threads)): ?>
           <div class="forum-empty">
