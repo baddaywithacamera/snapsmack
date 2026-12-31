@@ -15,8 +15,9 @@ import requests
 from PySide6.QtCore import QObject, QSettings, QThread, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog,
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QMessageBox, QProgressBar, QPushButton, QScrollArea, QTextEdit, QVBoxLayout, QWidget)
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
+    QMessageBox, QProgressBar, QPushButton, QScrollArea, QSystemTrayIcon, QTextEdit,
+    QVBoxLayout, QWidget)
 
 import main as core
 import snap_creds
@@ -676,6 +677,27 @@ class Window(QMainWindow):
         self._restore_maximized = self.settings.value("window/maximized", False, type=bool)
         if self._restore_maximized:
             QTimer.singleShot(0, self.showMaximized)
+        self.tray_icon = self._setup_tray()
+
+    def _setup_tray(self):
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return None
+        menu = QMenu(self)
+        menu.addAction("Show SNAP HQ", self._show_from_tray)
+        menu.addSeparator()
+        menu.addAction("Quit SNAP HQ", self.close)
+        tray = QSystemTrayIcon(self.windowIcon(), self)
+        tray.setToolTip("SNAP HQ")
+        tray.setContextMenu(menu)
+        tray.show()
+        return tray
+
+    def _show_from_tray(self):
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def closeEvent(self, event):
         if not self.isMinimized():
@@ -685,6 +707,8 @@ class Window(QMainWindow):
                 self.settings.setValue("window/normal_geometry", self.saveGeometry())
             self.settings.sync()
         super().closeEvent(event)
+        if event.isAccepted() and self.tray_icon is not None:
+            self.tray_icon.hide()
 
     def _restore_saved_geometry(self):
         geometry = self.settings.value("window/normal_geometry")
