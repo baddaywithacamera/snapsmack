@@ -103,6 +103,7 @@ if (!$smackpress_actor) {
 // shared destination-domain surface, not shared authorization.
 $sub = preg_replace('#^(smackpress|bloggerflogger)/?#', '', $route);
 $method = $_SERVER['REQUEST_METHOD'];
+require_once __DIR__ . '/shortcode-vocabulary.php';
 
 // Require the longform helper functions from smack-post-long.php without
 // rendering its HTML — include only if not already loaded.
@@ -117,7 +118,7 @@ if (!function_exists('smack_autop_long')) {
         if (preg_match(
             '/^\s*(?:\[(?:img|mosaic|spacer):[^\]]+\]\s*)*'
             . '<(?:p|h[1-6]|ul|ol|blockquote|figure|div|section|article|header|main|aside|nav)\b/i',
-            $text
+            snap_normalize_greycodes($text)
         )) return $text;
         $text = preg_replace('/(\[img:[^\]]+\])\s*\n+/', '$1', $text);
         $text = preg_replace('/(\[mosaic:\d+(?:\s+width=\d{2,4})?\])\s*\n+/', '$1', $text);
@@ -125,11 +126,12 @@ if (!function_exists('smack_autop_long')) {
         $chunks = preg_split('/\n\n+/', $text, -1, PREG_SPLIT_NO_EMPTY);
         foreach ($chunks as &$chunk) {
             $trimmed = trim($chunk);
-            if (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $trimmed)) {
+            $code = snap_normalize_greycodes($trimmed);
+            if (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $code)) {
                 $chunk = $trimmed;
-            } elseif (preg_match('/^\[mosaic:\d+(?:\s+width=\d{2,4})?\]$/', $trimmed)) {
+            } elseif (preg_match('/^\[mosaic:\d+(?:\s+width=\d{2,4})?\]$/', $code)) {
                 $chunk = $trimmed;
-            } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $trimmed)) {
+            } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $code)) {
                 $chunk = $trimmed;
             } else {
                 $chunk = '<p>' . nl2br(htmlspecialchars($trimmed, ENT_NOQUOTES)) . '</p>';

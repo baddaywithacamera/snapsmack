@@ -17,6 +17,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/shortcode-vocabulary.php';
 
 // --- PLAIN TEXT TO HTML CONVERTER ---
 // Converts plain text input into properly wrapped HTML paragraphs.
@@ -51,12 +52,13 @@ function smack_autop($text) {
 
     foreach ($chunks as &$chunk) {
         $trimmed = trim($chunk);
+        $code = snap_normalize_greycodes($trimmed);
         // Don't wrap placeholders or standalone shortcodes in <p> tags
         if (str_starts_with($trimmed, '<!--BLOCK:')) {
             $chunk = $trimmed;
-        } elseif (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $trimmed)) {
+        } elseif (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $code)) {
             $chunk = $trimmed;
-        } elseif (preg_match('/^\[(?:mosaic-images:[1-9]\d{0,9}(?:,[1-9]\d{0,9}){1,499}\s+layout=(?:masonry|one-column)|spacer:\s*\d+)\]$/i', $trimmed)) {
+        } elseif (preg_match('/^\[(?:mosaic-images:[1-9]\d{0,9}(?:,[1-9]\d{0,9}){1,499}\s+layout=(?:masonry|one-column)|spacer:\s*\d+)\]$/i', $code)) {
             $chunk = $trimmed;
         } else {
             $chunk = '<p>' . nl2br($trimmed) . '</p>';
