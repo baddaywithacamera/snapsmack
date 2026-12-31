@@ -1209,13 +1209,13 @@ if (isset($_SESSION['maintenance_mode_saved'])) {
     $log[] = 'Maintenance Mode saved.';
     unset($_SESSION['maintenance_mode_saved']);
 }
-$page_title = "Site Upkeep";
+$page_title = "System Maintenance";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
 
 <div class="main">
-    <h2>SITE UPKEEP</h2>
+    <h2>SYSTEM MAINTENANCE</h2>
 
     <?php foreach($log as $entry): ?>
         <div class="alert alert-success">> <?php echo $entry; ?></div>

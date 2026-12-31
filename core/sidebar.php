@@ -336,7 +336,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                         <a href="smack-community-settings.php">Community</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-maintenance.php') ? 'active' : ''; ?>">
-                        <a href="smack-maintenance.php">Site Upkeep</a>
+                        <a href="smack-maintenance.php">Maintenance</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-cron.php') ? 'active' : ''; ?>">
                         <a href="smack-cron.php">Cron &amp; Jobs</a>

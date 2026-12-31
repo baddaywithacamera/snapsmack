@@ -2795,8 +2795,8 @@
         ]
     },
     "medium-thumb-generated-on-web-upload-regression.php": {
-        "assertions": 27,
-        "predicates": 21,
+        "assertions": 29,
+        "predicates": 22,
         "thresholds": [
             3,
             400,
@@ -3454,8 +3454,8 @@
         ]
     },
     "photochallenge-regression.php": {
-        "assertions": 205,
-        "predicates": 181,
+        "assertions": 209,
+        "predicates": 188,
         "thresholds": [
             3
         ]
@@ -3748,7 +3748,7 @@
         "thresholds": []
     },
     "public-repository-boundary-regression.php": {
-        "assertions": 10,
+        "assertions": 13,
         "predicates": 17,
         "thresholds": []
     },
@@ -5490,6 +5490,11 @@
             200,
             200
         ]
+    },
+    "ss2179-maintenance-name-regression.php": {
+        "assertions": 23,
+        "predicates": 11,
+        "thresholds": []
     },
     "ss2186-updater-reports-failed-public-copies-regression.php": {
         "assertions": 36,

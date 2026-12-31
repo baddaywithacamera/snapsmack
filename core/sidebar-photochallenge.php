@@ -123,7 +123,7 @@ $_pc_active_class = static fn(string $page): string => $current_page === $page ?
                     <li class="<?php echo $_pc_active_class('smack-users.php'); ?>"><a href="smack-users.php">User Manager</a></li>
                     <li class="<?php echo $_pc_active_class('smack-profile.php'); ?>"><a href="smack-profile.php">My Profile</a></li>
                     <li class="<?php echo $_pc_active_class('smack-2fa.php'); ?>"><a href="smack-2fa.php">Two-Factor Auth</a></li>
-                    <li class="<?php echo $_pc_active_class('smack-maintenance.php'); ?>"><a href="smack-maintenance.php">Site Upkeep</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-maintenance.php'); ?>"><a href="smack-maintenance.php">Maintenance</a></li>
                     <li class="<?php echo $_pc_active_class('smack-cron.php'); ?>"><a href="smack-cron.php">Cron &amp; Jobs</a></li>
                     <li class="<?php echo $_pc_active_class('smack-fingerprints.php'); ?>"><a href="smack-fingerprints.php">Fingerprints &amp; Bans</a></li>
                     <li class="<?php echo $_pc_active_class('smack-backup.php'); ?>"><a href="smack-backup.php">Backup &amp; Recovery</a></li>

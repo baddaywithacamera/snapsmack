@@ -1388,7 +1388,7 @@ you don't have to configure anything to get going.</p>
     <li>Desktop Tools</li>
     <li>Social Dock, custom CSS, custom scripts</li>
     <li>Archive, Solo, and Static appearance editors</li>
-    <li>User Manager, Site Upkeep, Fingerprints &amp; Bans</li>
+    <li>User Manager, Maintenance, Fingerprints &amp; Bans</li>
     <li>Backup &amp; Recovery, Break the Glass, Cloud Backup</li>
     <li>Traffic Stats, API Keys, Multisite Management</li>
 </ul>
@@ -2105,12 +2105,12 @@ HTML
 
 $help_topics['maintenance'] = [
     'section'  => 'Boring Ass Stuff',
-    'title'    => 'Site Upkeep',
+    'title'    => 'Maintenance',
     'icon'     => '&#x2692;',
     'role'     => 'admin',
     'content'  => <<<'HTML'
-<h3>Site Upkeep</h3>
-<p>Database and asset housekeeping tools for keeping your installation healthy.</p>
+<h3>Database &amp; Asset Maintenance</h3>
+<p>Housekeeping tools for keeping your installation healthy.</p>
 
 <h4>Purge Orphaned Mappings</h4>
 <p>Removes category and album associations that point to deleted transmissions or
