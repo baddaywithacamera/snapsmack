@@ -321,7 +321,7 @@ include 'core/sidebar.php';
             // regrouping, which deliberately reads the Gallery for its mosaics.
             $page_gallery_ids = [];
             $page_plain_gallery_ids = [];
-            if ($edit_page && preg_match_all('/\[img:\s*g?([1-9]\d{0,9})\s*\]/i', (string)$edit_page['content'], $figure_ids)) {
+            if ($edit_page && preg_match_all('/\[img:\s*g?([1-9]\d{0,9})\s*\]/i', snap_normalize_greycodes((string)$edit_page['content']), $figure_ids)) {
                 $ids = array_unique(array_map('intval', $figure_ids[1]));
                 foreach (array_chunk($ids, 250) as $chunk) {
                     $placeholders = implode(',', array_fill(0, count($chunk), '?'));

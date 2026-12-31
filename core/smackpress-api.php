@@ -530,7 +530,7 @@ function smackpress_bucket_ids(array $body, string $content_html, ?int $featured
     $ids = [];
     if ($explicit !== null) {
         foreach ($explicit as $id) $ids[] = (int)$id;
-    } elseif (preg_match_all('/\[img:\s*g?\s*(\d+)/i', $content_html, $mm)) {
+    } elseif (preg_match_all('/\[img:\s*g?\s*(\d+)/i', snap_normalize_greycodes($content_html), $mm)) {
         // Matches both [img:gID] (SMACKPRESS's gallery form) and plain [img:ID];
         // the captured digits are the snap_images id in either case (see parser.php).
         foreach ($mm[1] as $id) $ids[] = (int)$id;
@@ -1391,7 +1391,8 @@ if (preg_match('#^pages/(\d+)$#', $sub, $m) && $method === 'GET') {
     if (!$page) smackpress_error(404, 'Page not found.');
 
     $ids = [];
-    if (preg_match_all('/\[img:\s*g?\s*(\d+)(?:\s*\|[^\]]*)?\]/i', (string)$page['content'], $matches)) {
+    $media_body = snap_normalize_greycodes((string)$page['content']);
+    if (preg_match_all('/\[img:\s*g?\s*(\d+)(?:\s*\|[^\]]*)?\]/i', $media_body, $matches)) {
         foreach ($matches[1] as $value) {
             $id = (int)$value;
             if ($id > 0 && !in_array($id, $ids, true)) $ids[] = $id;

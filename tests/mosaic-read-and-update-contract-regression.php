@@ -156,6 +156,11 @@ $check('so this mosaic is used in three places, two posts and one page',
     count($refs['posts']) === 2 && count($refs['pages']) === 1);
 $check('a mosaic nobody references counts nothing',
     smackpress_mosaic_references($pdo, 41) === ['posts' => [], 'pages' => []]);
+$pdo->exec('INSERT INTO snap_posts (id,content) VALUES (5,"{{mosaic:41 width=640}}"),
+    (6,"<code>{{mosaic:41}}</code>"), (7,"{{mosaic:410}}")');
+$pdo->exec('INSERT INTO snap_pages (id,content) VALUES (10,"{{mosaic:41}}")');
+$check('Greycode mosaics count in posts and pages, including widths and excluding literals',
+    smackpress_mosaic_references($pdo, 41) === ['posts' => [5], 'pages' => [10]]);
 
 // ---------------------------------------------------------------------------
 // THE VALIDATOR: what it ACCEPTS
