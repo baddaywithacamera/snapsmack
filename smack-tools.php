@@ -20,11 +20,11 @@ require_once 'core/auth-smack.php';
 $tools = [
     [
         'name'         => 'SNAP HQ',
-        'version'      => '0.7.64',
+        'version'      => '',
         'platform'     => 'Windows (64-bit)',
         'download_url' => '',
         'available'    => false,
-        'description'  => 'Launcher and update hub for the SNAPSMACK desktop suite. Connects to your site, tracks installed tool versions, and installs or updates companion desktop apps from one place.',
+        'description'  => 'Launcher and hub for the SNAPSMACK desktop suite. Connects to your site and shows which tools are installed and their versions. Installing and updating apps from inside SNAP HQ is on the way.',
         'requires'     => 'Windows 10/11 (64-bit)',
     ],
     [
@@ -76,7 +76,9 @@ include 'core/sidebar.php';
         <div class="box mt-15">
             <div class="box-header">
                 <span class="box-title"><?php echo htmlspecialchars($tool['name']); ?></span>
+                <?php if (($tool['version'] ?? '') !== ''): ?>
                 <code class="slug-display tool-version-badge">v<?php echo htmlspecialchars($tool['version']); ?></code>
+                <?php endif; ?>
                 <code class="slug-display tool-platform-badge"><?php echo htmlspecialchars($tool['platform']); ?></code>
             </div>
 

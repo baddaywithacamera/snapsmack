@@ -20,6 +20,9 @@ $assert = static function (bool $ok, string $msg) use (&$checks): void {
 
 $assert($src !== false, 'smack-tools.php is readable');
 $assert(strpos($src, "'name'         => 'SNAP HQ'") !== false, 'SNAP HQ entry is listed on Desktop Tools');
+$assert(strpos($src, '0.7.64') === false, 'SNAP HQ has no hard-coded version badge');
+$assert(strpos($src, 'Installing and updating apps from inside SNAP HQ is on the way.') !== false,
+    'SNAP HQ description uses future wording without claiming present install');
 $assert(strpos($src, 'smackyourbatchup.zip') === false, 'dead 404 link smackyourbatchup.zip removed');
 $assert(strpos($src, 'smackupyourbackup.zip') === false, 'dead 404 link smackupyourbackup.zip removed');
 $assert(strpos($src, 'tyswy.zip') === false, 'dead 404 link tyswy.zip removed');
