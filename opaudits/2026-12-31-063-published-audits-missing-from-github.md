@@ -22,12 +22,13 @@ While planning to serve the unchanging pages from Cloudflare Pages, Claude Code 
 
 ## What stops it happening again
 
-Each time the site's files, the build or its comparison change on GitHub's main development line, the build fetches every page from the live site. It lists, in the build's summary, any page that differs and any page on the live site's sitemap that the build does not have. Cloudflare's email masking is undone before comparing, so a changed contact address still shows. The comparison only reports: a difference is a question for a person (is GitHub behind, or is live?). It does not block anything or change either copy. Its first runs found one real difference, a fix that was on GitHub but not yet uploaded.
+A comparison script now builds the site from GitHub, fetches every page from the live site, and lists any page that differs and any page on the live site's sitemap that the build does not have. It is written to run automatically on GitHub whenever the site's files, the build or the comparison change on the main development line. GitHub Actions, which would run it, is switched off for this repository, so until the owner decides whether to switch it on, an agent runs the same script by hand whenever site files change and posts the result. Cloudflare's email masking is undone before comparing, so a changed contact address still shows. The comparison only reports: a difference is a question for a person (is GitHub behind, or is live?). It does not block anything or change either copy. Its first hand runs found one real difference, a fix that was on GitHub but not yet uploaded.
 
 The publishing rule from 30 December stands: a change published to the site is committed and pushed in the same job.
 
 ## What this does not cover
 
+- Until GitHub Actions is switched on, the comparison runs only when an agent runs it.
 - Changes on other branches are not compared until they reach the main development line.
 - A file on the server that no page links to and the sitemap does not list would not show.
 - It does not check other SNAPSMACK sites.

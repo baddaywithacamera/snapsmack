@@ -315,7 +315,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry" id="o063">
                 <div class="entry-top"><h3>OPAUDIT 063 &mdash; Published security audits were missing from GitHub and the site source</h3><span class="date">2026-12-31</span><span class="state watched">Watched working</span></div>
-                <p>On December 31 the live security register listed six audit write-ups that the site&rsquo;s own source and GitHub did not have in full. The next change published from either copy would have dropped them, as the FAQ pages were dropped on December 28. Nothing was lost: they were found by comparing a fresh build of the site with every live page, and synced. Each build now repeats that comparison and lists any page that differs from live or that live has and the build does not.</p>
+                <p>On December 31 the live security register listed six audit write-ups that the site&rsquo;s own source and GitHub did not have in full. The next change published from either copy would have dropped them, as the FAQ pages were dropped on December 28. Nothing was lost: they were found by comparing a fresh build of the site with every live page, and synced. The same comparison is now a script that lists any page that differs from live or that live has and the build does not; it is run by hand until automatic runs on GitHub are switched on.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-31-063-published-audits-missing-from-github.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
