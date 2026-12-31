@@ -131,4 +131,20 @@ def test_import_skips_hashing_unrelated_destination_files_and_keeps_duplicate_pr
     assert os.path.abspath(str(existing_dup)) in hashed_paths
 
 
+def test_import_task_emits_error_on_unexpected_exception(monkeypatch, tmp_path):
+    from slapper_qt import library_window
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("unexpected boom")
+
+    monkeypatch.setattr(library_window, "import_photos", boom)
+    seen = []
+    signals = library_window._ImportSignals()
+    signals.finished.connect(
+        lambda outputs, skipped, dest, err: seen.append((outputs, skipped, dest, err)))
+
+    library_window._ImportTask(["a.jpg"], str(tmp_path), False, signals).run()
+    assert seen == [([], [], str(tmp_path), "unexpected boom")]
+
+
 # ===== SNAPSMACK EOF =====

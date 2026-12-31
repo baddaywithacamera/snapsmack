@@ -210,13 +210,13 @@ class _ImportTask(QRunnable):
         self.signals = signals
 
     def run(self):
+        outputs, skipped, error = [], [], ""
         try:
             outputs, skipped = import_photos(
                 self.paths, self.destination,
                 date_folders=self.date_folders, skip_duplicates=True)
-            error = ""
-        except (OSError, ValueError) as exc:
-            outputs, skipped, error = [], [], str(exc)
+        except Exception as exc:  # noqa: BLE001 — never leave UI stuck on Importing…
+            outputs, skipped, error = [], [], str(exc) or type(exc).__name__
         self.signals.finished.emit(outputs, skipped, self.destination, error)
 
 
