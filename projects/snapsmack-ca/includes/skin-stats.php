@@ -27,6 +27,7 @@ $_skin_demo_sites = [
     'usedcarparts.photoblogs.fyi'     => 'https://usedcarparts.photoblogs.fyi',
     'allinthewrist.photoblogs.fyi'    => 'https://allinthewrist.photoblogs.fyi',
     'curbappeal.photoblogs.fyi'       => 'https://curbappeal.photoblogs.fyi',
+    'gg.photoblogs.fyi'               => 'https://gg.photoblogs.fyi',
 ];
 
 // The homepage fleet total is broader than the skin showcase. Keep the two
@@ -61,6 +62,7 @@ $_skin_fleet_sources = [
     'unzucked.ca'                      => 'https://unzucked.ca',
     'usedcarparts.photoblogs.fyi'      => 'https://usedcarparts.photoblogs.fyi',
     'wateronthebrain.ca'               => 'https://wateronthebrain.ca',
+    'gg.photoblogs.fyi'                => 'https://gg.photoblogs.fyi',
 ];
 
 $_skin_stats_sources = array_replace($_skin_fleet_sources, $_skin_demo_sites);
