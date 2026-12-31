@@ -33,6 +33,12 @@ foreach (['SMACKONEOUT','GRAMOFSMACK','SMACKTALK'] as $mode) {
             || str_contains($html,'ss-engine-crossover.js') !== $crossover) {
             throw new RuntimeException($mode.' '.$kind.' did not honour the crossover export option.');
         }
+        foreach (['ss-engine-mosaic.js', 'ss-engine-mosaic.css', 'ss-engine-columns.js', 'ss-engine-rows.js',
+            'ss-engine-scroll-wall.css', 'ss-engine-lightbox.js'] as $asset) {
+            if (str_contains($html, $asset) !== ($mode === 'SMACKTALK')) {
+                throw new RuntimeException($mode.' '.$kind.' did not honour the engine selection for '.$asset.'.');
+            }
+        }
         if ($crossover && $kind === 'page' && !str_contains($html, 'data-ref="g1.b"')) {
             throw new RuntimeException('The enabled export did not attach the page body reference.');
         }

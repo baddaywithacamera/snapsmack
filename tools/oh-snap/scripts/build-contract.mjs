@@ -62,7 +62,22 @@ modes.GRAMOFSMACK.profiles=['carousel','smackthemup'];
 modes.FEDISTRUCTURE.user_selectable=false;
 modes.SMACKTALK.profile='smacktalk';
 modes.FEDISTRUCTURE.profile='photoblog';
-const contract = { contract_schema:'2.0', generated_at:new Date().toISOString(), source_inventory_schema:inventory.schema_version, package_lane:'SHAREABLE', modes, starter_template:starterTemplate, previews, supported_scripts:[], supported_styles:[], asset_inventory:inventory, project_schema:2, package_rules:{forbidden_extensions:['phtml','phar','htaccess','exe','dll','bat','cmd','ps1','sh'],forbidden_names:['.htaccess'],max_file_bytes:5000000,max_package_bytes:25000000} };
+// These engines work with the CMS-generated markup already in the starter's
+// post and page bodies. Companion styles come from the CMS asset registry.
+const supportedScripts = {
+  'smack-mosaic':'Mosaic tiles',
+  'smack-columns':'Column mosaics',
+  'smack-rows':'Row mosaics',
+  'smack-lightbox':'Inline photo lightbox',
+};
+const allowed = JSON.parse(execFileSync('php', ['-r',
+  'require $argv[1]; echo json_encode(snapsmack_skin_policy_public_asset_handles());',
+  path.join(repoRoot, 'core/skin-security-policy.php'),
+], {encoding:'utf8'}));
+for (const handle of Object.keys(supportedScripts)) {
+  if (allowed.scripts[handle] !== true) throw new Error(`The CMS no longer allows the starter engine ${handle}.`);
+}
+const contract = { contract_schema:'2.0', generated_at:new Date().toISOString(), source_inventory_schema:inventory.schema_version, package_lane:'SHAREABLE', modes, starter_template:starterTemplate, previews, supported_scripts:supportedScripts, supported_styles:[], asset_inventory:inventory, project_schema:2, package_rules:{forbidden_extensions:['phtml','phar','htaccess','exe','dll','bat','cmd','ps1','sh'],forbidden_names:['.htaccess'],max_file_bytes:5000000,max_package_bytes:25000000} };
 const outDir = path.join(toolRoot,'src','data');
 fs.mkdirSync(outDir,{recursive:true});
 fs.writeFileSync(path.join(outDir,'skin-kit-contract.js'),`/** SNAPSMACK_EOF_HEADER — generated contract. */\nwindow.OH_SNAP_CONTRACT = ${JSON.stringify(contract)};\n// ===== SNAPSMACK EOF =====\n`,'utf8');

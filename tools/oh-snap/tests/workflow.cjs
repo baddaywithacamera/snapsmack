@@ -2,11 +2,12 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const os=require('node:os');
 const path=require('node:path');
 const http=require('node:http');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
-const out=path.resolve(root,'../../.codex-temp/ohsnap-031-tests');
+const out=process.env.SNAP_OHSNAP_TEST_OUT ? path.resolve(process.env.SNAP_OHSNAP_TEST_OUT) : fs.mkdtempSync(path.join(os.tmpdir(),'ohsnap-workflow-'));
 fs.mkdirSync(out,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'};
 const server=http.createServer((req,res)=>{
@@ -14,6 +15,45 @@ const server=http.createServer((req,res)=>{
     if(!file.startsWith(path.join(root,'src')+path.sep)){res.writeHead(403).end();return;}
     fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end();return;}res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data);});
 });
+async function verifyPackages(page) {
+    const exports=[];
+    assert.deepEqual(await page.locator('#offline-mode option').evaluateAll(options=>options.map(option=>option.value)),['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']);
+    assert.match(await page.locator('#offline-mode option[value=GRAMOFSMACK]').textContent(),/SMACKTHEMUP/);
+    for(const mode of ['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']){
+        await page.evaluate(mode=>{document.querySelector('#offline-mode').value=mode;enterOfflineProject();OhSnapProject.updateMetadata({skin_slug:'test-'+mode.toLowerCase()});},mode);
+        if(mode==='SMACKTALK') {
+            await page.click('[data-tab="content"]');
+            const engines=['Mosaic tiles','Column mosaics','Row mosaics','Inline photo lightbox'];
+            for(const name of engines) await page.getByLabel(name,{exact:true}).check();
+            await page.evaluate(async()=>{
+                await OhSnapProject.save();
+                window.__test.openPath = Object.keys(window.__test.files).find(key => JSON.parse(window.__test.files[key]).project_id === OhSnapProject.current().project_id);
+                const reopened=await OhSnapProject.load();
+                enterOfflineProject(reopened,false);
+            });
+            for(const name of engines) assert.equal(await page.getByLabel(name,{exact:true}).isChecked(),true);
+            await page.evaluate(()=>{
+                const control=document.querySelector('#skin-crossover');
+                control.checked=true;
+                control.dispatchEvent(new Event('change'));
+                const theme=document.querySelector('#skin-crossover-theme');
+                theme.value='Alternate Draft';
+                theme.dispatchEvent(new Event('change'));
+            });
+        }
+        await page.evaluate(()=>OhSnapProject.exportPackage());
+        const pack=await page.evaluate(()=>window.__test.exports.at(-1));assert.ok(pack);
+        const dir=path.join(out,mode);fs.mkdirSync(dir,{recursive:true});for(const file of pack.files)fs.writeFileSync(path.join(dir,file.path),file.content);
+        const manifest=JSON.parse(pack.files.find(file=>file.path==='manifest.json').content);assert.equal(manifest.schema_version,2);assert.equal(manifest.templates.default,'layout.php');
+        assert.deepEqual(manifest.require_scripts,mode==='SMACKTALK'?['smack-mosaic','smack-columns','smack-rows','smack-lightbox']:[]);
+        assert.deepEqual(manifest.require_styles,[]);
+        if(mode==='GRAMOFSMACK'){assert.deepEqual(manifest.modes,['carousel','smackthemup']);assert.equal(manifest.features.fedistructure_only,false);}
+        exports.push({mode,dir,files:pack.files});
+    }
+    fs.writeFileSync(path.join(out,'exports.json'),JSON.stringify(exports,null,2));
+    const gate=execFileSync('php',[path.join(__dirname,'verify-exports.php'),out],{encoding:'utf8'});console.log(gate.trim());
+}
+
 (async()=>{
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const browser=await chromium.launch({headless:true,channel:process.env.OHSNAP_TEST_BROWSER || 'msedge'});
@@ -53,6 +93,11 @@ const server=http.createServer((req,res)=>{
         const start=await page.locator('#btn-new-offline').boundingBox();assert.ok(start.y>=0&&start.y+start.height<1000,'Start controls must remain visible with a large shared fleet.');
         await page.click('#btn-new-offline');
         await page.waitForFunction(()=>document.querySelector('#preview-frame').contentDocument?.querySelector('[data-preview-site]'));
+        if (process.argv.includes('--packages')) {
+            await verifyPackages(page);
+            assert.deepEqual(errors,[]);
+            return;
+        }
         assert.equal(await page.locator('#preview-frame').getAttribute('sandbox'),'allow-same-origin');
         // SS-2025: Help floated over Push and Settings. Every toolbar control must be the thing under its own middle and right edge.
         for(const width of [1920,1440,1024]){
@@ -198,35 +243,14 @@ const server=http.createServer((req,res)=>{
         });
         assert.deepEqual(reopened,[true,false,false],'A saved connected project reopens; hostile site CSS and loose offline CSS do not.');
         results.push('Every real skin draws when connected; hostile site CSS and loose new CSS are refused');
-        const exports=[];
-        assert.deepEqual(await page.locator('#offline-mode option').evaluateAll(options=>options.map(option=>option.value)),['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']);
-        assert.match(await page.locator('#offline-mode option[value=GRAMOFSMACK]').textContent(),/SMACKTHEMUP/);
-        for(const mode of ['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']){
-            await page.evaluate(mode=>{document.querySelector('#offline-mode').value=mode;enterOfflineProject();OhSnapProject.updateMetadata({skin_slug:'test-'+mode.toLowerCase()});},mode);
-            if(mode==='SMACKTALK') {
-                await page.evaluate(()=>{
-                    const control=document.querySelector('#skin-crossover');
-                    control.checked=true;
-                    control.dispatchEvent(new Event('change'));
-                    const theme=document.querySelector('#skin-crossover-theme');
-                    theme.value='Alternate Draft';
-                    theme.dispatchEvent(new Event('change'));
-                });
-            }
-            await page.evaluate(()=>OhSnapProject.exportPackage());
-            const pack=await page.evaluate(()=>window.__test.exports.at(-1));assert.ok(pack);
-            const dir=path.join(out,mode);fs.mkdirSync(dir,{recursive:true});for(const file of pack.files)fs.writeFileSync(path.join(dir,file.path),file.content);
-            const manifest=JSON.parse(pack.files.find(file=>file.path==='manifest.json').content);assert.equal(manifest.schema_version,2);assert.equal(manifest.templates.default,'layout.php');
-            if(mode==='GRAMOFSMACK'){assert.deepEqual(manifest.modes,['carousel','smackthemup']);assert.equal(manifest.features.fedistructure_only,false);}
-            exports.push({mode,dir,files:pack.files});
-        }
-        fs.writeFileSync(path.join(out,'exports.json'),JSON.stringify(exports,null,2));
-        const gate=execFileSync('php',[path.join(__dirname,'verify-exports.php'),out],{encoding:'utf8'});console.log(gate.trim());
+        await verifyPackages(page);
         results.push('All three normal skin families (including both GRAMOFSMACK and SMACKTHEMUP modes) pass the actual CMS policy and strict renderer');
         assert.deepEqual(errors,[]);
         assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#tab-css')).display),'none');
         fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({passed:results,pageErrors:errors},null,2));
         console.log(JSON.stringify({passed:results,pageErrors:errors},null,2));
     } finally {await browser.close();server.close();}
-})().catch(err=>{console.error(err);server.close();process.exitCode=1;});
+})().catch(err=>{console.error(err);server.close();process.exitCode=1;}).finally(()=>{
+    if (!process.env.SNAP_OHSNAP_TEST_OUT) fs.rmSync(out,{recursive:true,force:true});
+});
 // ===== SNAPSMACK EOF =====
