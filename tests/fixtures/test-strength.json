@@ -593,9 +593,10 @@
         ]
     },
     "blog-route-reaches-the-feed-regression.php": {
-        "assertions": 37,
-        "predicates": 18,
+        "assertions": 43,
+        "predicates": 19,
         "thresholds": [
+            2,
             2
         ]
     },
