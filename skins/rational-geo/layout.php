@@ -17,7 +17,11 @@
 <?php endif; ?>
 <section id="justified-grid" class="scroll-wall ss-masonry h-feed" data-masonry-layout="columns">
     <?php foreach ((($view['response']['kind'] ?? '') === 'search' ? ($view['response']['results']['photographs'] ?? []) : ($view['response']['items'] ?? [])) as $item): ?>
-        <?php echo snap_render_html(snap_render_component('wall-tile', ['item' => $item])); ?>
+        <?php if (($view['response']['kind'] ?? '') === 'albums'): ?>
+            <a class="ss-masonry-item ss-album-card" href="<?php echo snap_escape_url($item['url'] ?? snap_route_url('archive', ['album' => $item['id'] ?? 0])); ?>" title="<?php echo snap_escape_attr($item['img_title'] ?? $item['title'] ?? ''); ?>"><?php if (!empty($item['img_thumb_aspect'] ?? $item['img_thumb_square'] ?? $item['img_file'] ?? '')): ?><?php echo snap_render_html(snap_render_component('image', ['url' => $item['img_thumb_aspect'] ?? $item['img_thumb_square'] ?? $item['img_file'] ?? '', 'alt' => $item['img_alt'] ?? $item['img_title'] ?? $item['title'] ?? ''])); ?><?php endif; ?><span class="ss-album-card-title"><?php echo snap_escape_html($item['img_title'] ?? $item['title'] ?? ''); ?></span></a>
+        <?php else: ?>
+            <?php echo snap_render_html(snap_render_component('wall-tile', ['item' => $item])); ?>
+        <?php endif; ?>
     <?php endforeach; ?>
 </section>
 <?php if (!empty($view['response']['next_page'])): ?><div class="scroll-wall-sentinel" data-next="<?php echo snap_escape_attr($view['response']['next_page']); ?>" data-has-more="1" aria-hidden="true"></div><?php endif; ?>
