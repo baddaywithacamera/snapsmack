@@ -13,7 +13,16 @@ class BoothStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._clock_anchor: tuple[int, float] | None = None
+        self._worker_seen_mono: dict[str, float] = {}
         self._initialize()
+
+    def _now(self, mono_now: float | None = None) -> int:
+        if self._clock_anchor is not None:
+            anchor_wt, anchor_mono = self._clock_anchor
+            current_mono = time.monotonic() if mono_now is None else mono_now
+            return anchor_wt + max(0, int(current_mono - anchor_mono))
+        return int(time.time())
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10)
@@ -104,7 +113,7 @@ class BoothStore:
 
     def enqueue(self, actor: str, capability: str, arguments: dict[str, Any], reason: str, ticket_id: str | None) -> str:
         job_id = secrets.token_urlsafe(18)
-        now = int(time.time())
+        now = self._now()
         with self._connect() as db:
             db.execute(
                 "INSERT INTO jobs(id,actor,capability,arguments_json,reason,ticket_id,status,created_at) "
@@ -115,7 +124,7 @@ class BoothStore:
         return job_id
 
     def claim(self) -> dict[str, Any] | None:
-        now = int(time.time())
+        now = self._now()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY created_at,id LIMIT 1").fetchone()
@@ -138,7 +147,7 @@ class BoothStore:
         }
 
     def finish(self, job_id: str, result: dict[str, Any] | None, error: str | None = None) -> bool:
-        now = int(time.time())
+        now = self._now()
         status = "failed" if error else "complete"
         with self._connect() as db:
             changed = db.execute(
@@ -186,8 +195,17 @@ class BoothStore:
         self.audit("relay", "job.result-consumed", {"job_id": job_id, "status": result["status"]})
         return result
 
-    def heartbeat(self, worker_id: str, version: str, apps: list[dict[str, Any]]) -> None:
-        now = int(time.time())
+    def heartbeat(
+        self, worker_id: str, version: str, apps: list[dict[str, Any]], worker_time: int | None = None
+    ) -> None:
+        mono_now = time.monotonic()
+        if worker_time is not None:
+            wt = int(worker_time)
+            self._clock_anchor = (wt, mono_now)
+            now = wt
+        else:
+            now = self._now(mono_now)
+        self._worker_seen_mono[worker_id] = mono_now
         with self._connect() as db:
             db.execute(
                 "INSERT INTO workers(worker_id,last_seen,version,apps_json) VALUES(?,?,?,?) "
@@ -196,14 +214,23 @@ class BoothStore:
             )
 
     def status(self) -> dict[str, Any]:
-        now = int(time.time())
+        mono_now = time.monotonic()
+        now = self._now(mono_now)
         with self._connect() as db:
             workers = [dict(row) for row in db.execute("SELECT * FROM workers ORDER BY worker_id")]
             queued = db.execute("SELECT COUNT(*) FROM jobs WHERE status='queued'").fetchone()[0]
         for worker in workers:
-            worker["online"] = now - worker["last_seen"] <= 30
+            seen_mono = self._worker_seen_mono.get(worker["worker_id"])
+            age = max(0, int(mono_now - seen_mono)) if seen_mono is not None else max(0, now - int(worker["last_seen"]))
+            worker["age_seconds"] = age
+            worker["online"] = age <= 30
             worker["apps"] = json.loads(worker.pop("apps_json"))
-        return {"workers": workers, "queued_jobs": queued, "server_time": now}
+        return {
+            "workers": workers,
+            "queued_jobs": queued,
+            "server_time": now,
+            "clock_source": "worker" if self._clock_anchor is not None else "booth",
+        }
 
     def audit(self, actor: str, event: str, detail: dict[str, Any]) -> None:
         with self._connect() as db:

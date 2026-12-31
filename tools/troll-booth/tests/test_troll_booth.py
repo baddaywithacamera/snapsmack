@@ -40,6 +40,54 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.take_job(job_id)["result"], {"apps": []})
         self.assertIsNone(self.store.job(job_id))
 
+    def test_server_time_and_online_follow_worker_clock_despite_booth_drift(self) -> None:
+        from unittest.mock import patch
+
+        booth_wall = [1_800_000_000 - 2880]  # 48 minutes behind worker clock
+        booth_mono = [100.0]
+        with patch("troll_booth.store.time.time", side_effect=lambda: booth_wall[0]), patch(
+            "troll_booth.store.time.monotonic", side_effect=lambda: booth_mono[0]
+        ):
+            self.store.heartbeat("local", "1.0", [], worker_time=1_800_000_000)
+            # Booth wall clock jumps +3.2 hours while only 5 monotonic seconds pass.
+            booth_wall[0] += 11520
+            booth_mono[0] += 5.0
+            status = self.store.status()
+            self.assertEqual(status["clock_source"], "worker")
+            self.assertEqual(status["server_time"], 1_800_000_005)
+            self.assertEqual(status["workers"][0]["last_seen"], 1_800_000_000)
+            self.assertEqual(status["workers"][0]["age_seconds"], 5)
+            self.assertTrue(status["workers"][0]["online"])
+
+            # Exceeding 30 monotonic seconds marks worker offline without wall-clock jumps.
+            booth_mono[0] += 30.0
+            status_stale = self.store.status()
+            self.assertEqual(status_stale["workers"][0]["age_seconds"], 35)
+            self.assertFalse(status_stale["workers"][0]["online"])
+
+    def test_worker_heartbeat_sends_worker_time(self) -> None:
+        from unittest.mock import patch
+        from troll_booth import worker as worker_mod
+
+        sent: list[tuple[str, dict]] = []
+
+        def fake_request(base: str, token: str, path: str, payload: dict) -> dict:
+            sent.append((path, payload))
+            return {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "apps.json"
+            config.write_text('{"apps": []}', encoding="utf-8")
+            history = root / "history.sqlite3"
+            with patch.object(worker_mod, "_request", side_effect=fake_request), patch(
+                "troll_booth.worker.time.time", return_value=1_800_000_123
+            ):
+                worker_mod.run("http://127.0.0.1:8765", "tok", config, history, "w1", once=True)
+        hb = [p for path, p in sent if path == "/worker/heartbeat"]
+        self.assertEqual(len(hb), 1)
+        self.assertEqual(hb[0]["worker_time"], 1_800_000_123)
+
 
 class ConversationTests(unittest.TestCase):
     def test_history_is_searchable_and_hash_chained(self) -> None:

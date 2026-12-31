@@ -184,7 +184,9 @@ async def worker_heartbeat(request: Request) -> JSONResponse:
     if not _worker_authorized(request):
         return JSONResponse({"error": "unauthorized"}, status_code=401)
     data = await request.json()
-    store.heartbeat(str(data["worker_id"]), str(data.get("version", "unknown")), list(data.get("apps", [])))
+    raw_wt = data.get("worker_time")
+    worker_time = int(raw_wt) if raw_wt is not None else None
+    store.heartbeat(str(data["worker_id"]), str(data.get("version", "unknown")), list(data.get("apps", [])), worker_time=worker_time)
     return JSONResponse({"ok": True})
 
 
