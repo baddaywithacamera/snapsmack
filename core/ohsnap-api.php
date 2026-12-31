@@ -132,6 +132,31 @@ if (!$api_key_row) {
 $pdo->prepare("UPDATE snap_ohsnap_keys SET last_used_at = NOW() WHERE id = ?")
     ->execute([$api_key_row['id']]);
 
+// Private effects use the existing OH SNAP bearer route, with an additional
+// current admin binding. The compatibility auth fallback cannot stage source.
+if ($resource === 'private-effect' && $sub === '') {
+    header('Cache-Control: no-store');
+    if ($method !== 'POST') {
+        header('Allow: POST, OPTIONS');
+        os_err('Use POST to stage a private effect', 405);
+    }
+    $body = json_decode((string)file_get_contents('php://input'), true);
+    $source = is_array($body) ? ($body['source'] ?? null) : null;
+    if (!is_string($source) || trim($source) === '') {
+        os_err('Request body must include private effect source', 422);
+    }
+    require_once __DIR__ . '/ohsnap-private-effect.php';
+    try {
+        $effect = snap_ohsnap_stage_private_effect($pdo, $key_hash, $source);
+    } catch (PDOException $error) {
+        os_err('Private effect storage is unavailable', 503);
+    }
+    if (!$effect) {
+        os_err('An active OH SNAP key linked to a site administrator is required', 403);
+    }
+    os_ok(['state' => 'stored-private', 'effect' => $effect]);
+}
+
 // --- HELPERS ---
 
 /** Build an absolute URL for an upload-directory file. */
