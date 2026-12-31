@@ -481,7 +481,7 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     $previous = $next = null;
     $categories = $albums = [];
     $signature = null;
-    $author = trim((string)($settings['site_author'] ?? ''));
+    $author = $repository->postAuthorDisplayName((int)$post['id']);
     try {
         $previous = $repository->adjacentPosts((int)$post['id'], 'longform', false);
         $next = $repository->adjacentPosts((int)$post['id'], 'longform', true);
@@ -495,11 +495,6 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         $stmt->execute([(int)$post['id']]); $categories = $stmt->fetchAll(PDO::FETCH_COLUMN);
         $stmt = $pdo->prepare("SELECT a.album_name FROM snap_post_album_map m JOIN snap_albums a ON a.id=m.album_id WHERE m.post_id=? ORDER BY a.album_name");
         $stmt->execute([(int)$post['id']]); $albums = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        if (!empty($post['user_id'])) {
-            $stmt = $pdo->prepare("SELECT COALESCE(NULLIF(display_name,''),username) FROM snap_users WHERE id=? LIMIT 1");
-            $stmt->execute([(int)$post['user_id']]);
-            $author = trim((string)($stmt->fetchColumn() ?: $author));
-        }
         // THE SIGNATURE, THROUGH THE CONTRACT. The two surface columns are read
         // HERE rather than added to the repository's SELECT on purpose: a core
         // update can reach a site before schema-sync has added them, and a

@@ -1,4 +1,5 @@
 <?php
+// SNAPSMACK_EOF_HEADER: last non-empty line must be the canonical PHP EOF marker.
 declare(strict_types=1);
 define('SNAPSMACK_SKIN_RENDER', true);
 require_once dirname(__DIR__) . '/core/trusted-html.php';
@@ -6,7 +7,7 @@ require_once dirname(__DIR__) . '/core/skin-render-helpers.php';
 require_once dirname(__DIR__) . '/core/skin-view-contract.php';
 
 $root = dirname(__DIR__);
-$skins = ['alfred', 'stanley', 'writing-with-impact', 'tilez', 'telegram'];
+$skins = ['alfred', 'stanley', 'writing-with-impact', 'tilez', 'telegram', 'comrade'];
 $base = ['page_title' => 'Test', 'navigation' => [['label' => 'Home', 'url' => '/']], 'status' => 200];
 $cases = [
     'single' => $base + ['kind' => 'single', 'post' => ['title' => 'Story', 'created_at' => '2026-09-28', 'featured_image_path' => '/media/cover.jpg'], 'rendered_content' => snapsmack_trusted_html('<p>CMS content</p>'), 'signature' => ['url' => '/media/signature.png', 'alt' => 'Signature'], 'photo_count' => 3, 'word_count' => 250, 'categories' => ['Diary'], 'albums' => ['Ray'], 'categories_label' => 'Diary', 'albums_label' => 'Ray', 'author' => 'Sean', 'colophon' => 'Notes', 'previous' => ['title' => 'Earlier', 'slug' => 'earlier', 'url' => '/?post=earlier'], 'next' => ['title' => 'Later', 'slug' => 'later', 'url' => '/?post=later'], 'community' => SnapTrustedHtml::__snapsmackCmsOnly(
@@ -15,6 +16,7 @@ $cases = [
             . '<p>&lt;Reader&gt; &lt;script&gt;no&lt;/script&gt;</p></details></div>'
         )],
     'untrusted_community' => $base + ['kind' => 'single', 'community' => '<script>no</script>'],
+    'unnamed_writer' => $base + ['kind' => 'single', 'post' => ['title' => 'Story'], 'author' => ''],
     'feed' => $base + ['kind' => 'feed', 'show_titles' => true, 'posts' => [['title' => 'Story', 'slug' => 'story', 'url' => '/?post=story', 'image_url' => '/media/cover.jpg', 'width' => 1600, 'height' => 1200, 'created_label' => 'Sep 28, 2026']]],
     'archive' => $base + ['kind' => 'archive', 'tiles' => [['full' => '/media/full.jpg', 'thumb' => '/media/thumb.jpg', 'title' => 'Photo']]],
     'not_found' => $base + ['kind' => 'not_found'],
@@ -37,7 +39,8 @@ foreach ($skins as $skin) {
     if (!str_contains($layoutSource, "snap_render_component('registered-assets'")) throw new RuntimeException("{$skin} does not mount registered CMS behavior assets.");
     $styles[$skin] = hash_file('sha256', $dir . '/style.css');
     foreach ($cases as $kind => $response) {
-        $view = snapsmack_build_skin_view($response, ['site_name' => 'Example', 'tagline' => 'Tagline', 'base_url' => '/', 'language' => 'en', 'direction' => 'ltr', 'skin_slug'=>$skin, 'skin_style_url' => '/skins/' . $skin . '/style.css']);
+        if ($kind === 'single') $response['author'] = 'Photo & Writer';
+        $view = snapsmack_build_skin_view($response, ['site_name' => 'Example', 'owner_name' => 'Site Administrator', 'tagline' => 'Tagline', 'base_url' => '/', 'language' => 'en', 'direction' => 'ltr', 'skin_slug'=>$skin, 'skin_style_url' => '/skins/' . $skin . '/style.css']);
         ob_start();
         $ok = snapsmack_render_strict_skin_template($dir, 'layout.php', $view);
         $html = (string)ob_get_clean();
@@ -49,6 +52,16 @@ foreach ($skins as $skin) {
         if ($kind === 'single' && (!str_contains($html, 'CMS content') || !str_contains($html, 'data-target-type="post"')
             || !str_contains($html, 'id="comments" class="ss-post-comments"')
             || !str_contains($html, '&lt;Reader&gt; &lt;script&gt;no&lt;/script&gt;'))) throw new RuntimeException("{$skin} lost CMS content or comments.");
+        if (in_array($kind, ['single', 'unnamed_writer'], true)) {
+            $document = new DOMDocument();
+            $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new DOMXPath($document);
+            $bylines = $xpath->query("//*[contains(concat(' ', normalize-space(@class), ' '), ' p-author ')]");
+            $expected = $kind === 'single' ? ['Photo & Writer'] : [];
+            $actual = [];
+            foreach ($bylines as $byline) $actual[] = trim($byline->textContent);
+            if ($actual !== $expected) throw new RuntimeException("{$skin}/{$kind} did not show only the assigned public display name.");
+        }
         if ($skin === 'tilez' && $kind === 'feed' && (!str_contains($html, 'ss-masonry-item') || !str_contains($html, 'post-overlay'))) {
             throw new RuntimeException('TILEZ feed items no longer satisfy the shared columns-engine markup contract.');
         }
