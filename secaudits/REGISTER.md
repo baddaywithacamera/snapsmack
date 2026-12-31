@@ -47,7 +47,13 @@ Numbers are **not strictly chronological** (for example, `064` is dated `2026-11
 | `077` | Used | `2026-12-28-077-central-network-alert-hardening.md` (SS-1927, SS-1929) |
 | `078` | Used | `2026-12-28-078-installer-update-and-exposure-fixes.md` (SS-1078, SS-1154, SS-1627, SS-1158, SS-1083, SS-1170; shipped Oct-Dec, written up late) |
 | `079` | Used | `2026-12-28-079-alerts-federation-backup-ai-and-key-fixes.md` (SS-1173, SS-1243, SS-1254, SS-1413, SS-1844, SS-1070; shipped Nov-Dec, written up late) |
-| `080`+ | Open | Next available sequential SECAUDIT number |
+| `080` | Used | `2026-12-29-080-fleet-install-federation-admin-and-post-fixes.md` (SS-1053, SS-1149, SS-1250, SS-1252, SS-1618, SS-1634, SS-1641; shipped Oct-Dec, written up late) |
+| `080A` | Used | `2026-12-29-080A-addendum-join-key-cache-comments-credentials-and-log.md` (addendum to 080: SS-2038, SS-1911, SS-1635, SS-1087, PROX VOX log `eb5f1329d`; shipped Nov-Dec, written up late) |
+| `080B` | Used | `2026-12-30-080B-addendum-installs-recovery-kit-fleet-keys-and-desktop-credentials.md` (second addendum to 080: SS-1084, SS-1075, SS-1076, SS-1101, SS-1424, SS-1412, SS-1016; shipped Oct-Nov, written up late) |
+| `080C` | Used | `2026-12-30-080C-addendum-release-key-rotation-and-smackback-baseline.md` (third addendum to 080: shipped parts of SS-1281 and SS-1282, follow-ups to 028) |
+| `081` | Used | `projects/snapsmack-ca/secaudits/2026-12-30-081-forum-moderation-log-and-master-key.pdf` (SS-1510; published PDF, mirrored from the live site at e774ccc69) |
+| `082` | Used | `projects/snapsmack-ca/secaudits/2026-12-30-082-central-update-request-token.pdf` (SS-1741; published PDF, mirrored from the live site at e774ccc69) |
+| `083`+ | Open | Next available sequential SECAUDIT number. Held drafts in the room (not in git) are numbered 083 and 084 for publication when their fixes ship. |
 
 ## Unnumbered audits (outside the numbered sequence)
 
