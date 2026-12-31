@@ -14,6 +14,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/tools-card.php';
 
 // --- TOOL REGISTRY ---
 // Add new companion tools here.
@@ -72,40 +73,10 @@ include 'core/sidebar.php';
         </p>
     </div>
 
-    <?php foreach ($tools as $tool): ?>
-        <div class="box mt-15">
-            <div class="box-header">
-                <span class="box-title"><?php echo htmlspecialchars($tool['name']); ?></span>
-                <?php if (($tool['version'] ?? '') !== ''): ?>
-                <code class="slug-display tool-version-badge">v<?php echo htmlspecialchars($tool['version']); ?></code>
-                <?php endif; ?>
-                <code class="slug-display tool-platform-badge"><?php echo htmlspecialchars($tool['platform']); ?></code>
-            </div>
-
-            <div class="tool-details">
-                <p class="tool-desc">
-                    <?php echo htmlspecialchars($tool['description']); ?>
-                </p>
-                <p class="dim tool-requires">
-                    <strong>Requires:</strong> <?php echo htmlspecialchars($tool['requires']); ?>
-                </p>
-
-                <div class="tool-download-row">
-                    <?php if (($tool['available'] ?? true) && ($tool['download_url'] ?? '') !== ''): ?>
-                        <a href="<?php echo htmlspecialchars($tool['download_url']); ?>"
-                           class="btn-smack">
-                            ↓ DOWNLOAD
-                        </a>
-                    <?php else: ?>
-                        <button type="button" class="btn-smack" disabled>NOT AVAILABLE YET</button>
-                        <p class="dim tool-requires">
-                            Not available yet. Desktop downloads will appear here once the release download path is published.
-                        </p>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    <?php endforeach; ?>
+    <?php foreach ($tools as $tool):
+        $tool['available'] = ($tool['available'] ?? true) && ($tool['download_url'] ?? '') !== '';
+        echo snapsmack_render_tool_card($tool);
+    endforeach; ?>
 </div>
 
 <?php include 'core/admin-footer.php'; ?>

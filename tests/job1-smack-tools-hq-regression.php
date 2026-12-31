@@ -8,6 +8,8 @@
  */
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/core/tools-card.php';
+
 $src = file_get_contents(dirname(__DIR__) . '/smack-tools.php');
 $checks = 0;
 $assert = static function (bool $ok, string $msg) use (&$checks): void {
@@ -26,7 +28,34 @@ $assert(strpos($src, 'Installing and updating apps from inside SNAP HQ is on the
 $assert(strpos($src, 'smackyourbatchup.zip') === false, 'dead 404 link smackyourbatchup.zip removed');
 $assert(strpos($src, 'smackupyourbackup.zip') === false, 'dead 404 link smackupyourbackup.zip removed');
 $assert(strpos($src, 'tyswy.zip') === false, 'dead 404 link tyswy.zip removed');
-$assert(strpos($src, 'NOT AVAILABLE YET') !== false, 'unavailable tools display NOT AVAILABLE YET');
+
+$noVersionHtml = snapsmack_render_tool_card([
+    'name'         => 'SNAP HQ',
+    'version'      => '',
+    'platform'     => 'Windows (64-bit)',
+    'download_url' => '',
+    'available'    => false,
+    'description'  => 'Launcher and update hub.',
+    'requires'     => 'Windows 10/11 (64-bit)',
+]);
+$assert(strpos($noVersionHtml, 'tool-version-badge') === false,
+    'rendering a card with an empty version omits the version badge');
+$assert(strpos($noVersionHtml, 'NOT AVAILABLE YET') !== false,
+    'rendering an unavailable card displays NOT AVAILABLE YET');
+
+$versionedHtml = snapsmack_render_tool_card([
+    'name'         => 'Test Tool',
+    'version'      => '1.2.3',
+    'platform'     => 'Windows (64-bit)',
+    'download_url' => 'https://example.com/tool.zip',
+    'available'    => true,
+    'description'  => 'Test description.',
+    'requires'     => 'Windows 10/11',
+]);
+$assert(strpos($versionedHtml, '<code class="slug-display tool-version-badge">v1.2.3</code>') !== false,
+    'rendering a card with a version displays the version badge');
+$assert(strpos($versionedHtml, '↓ DOWNLOAD') !== false,
+    'rendering an available card with a URL displays the download link');
 
 echo "PASS: job1 smack-tools HQ regression ({$checks} checks)\n";
 // ===== SNAPSMACK EOF =====
