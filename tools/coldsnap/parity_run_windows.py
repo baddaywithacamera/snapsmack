@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import time
 
 import win32api
@@ -33,15 +34,22 @@ def run(executable, output, timeout=90, *, source=None):
     limits["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
     win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
     process = thread = None
+    scratch = None
     assigned = False
     cleanup = {}
     try:
+        # The parent owns the temp root so it can clean up even if the child
+        # times out before its Python cleanup runs.
+        scratch = tempfile.TemporaryDirectory(prefix="coldsnap-parity-job-")
         environment = dict(os.environ)
         environment.update(
             SNAPSMACK_PARITY_RUNNER="1",
             QT_QPA_PLATFORM="offscreen",
             QTWEBENGINE_DISABLE_SANDBOX="1",
             QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu",
+            TEMP=scratch.name,
+            TMP=scratch.name,
+            TMPDIR=scratch.name,
         )
         entry = [str(Path(source).resolve(strict=True))] if source else []
         command = subprocess.list2cmdline([str(executable), *entry, "--parity-capture", str(output)])
@@ -83,7 +91,15 @@ def run(executable, output, timeout=90, *, source=None):
             process.Close()
         win32event.ReleaseMutex(mutex)
         mutex.Close()
-        cleanup_path.write_text(json.dumps(cleanup, indent=2) + "\n", encoding="utf-8")
+        try:
+            if scratch is not None:
+                scratch.cleanup()
+        except OSError as error:
+            cleanup["pass"] = False
+            cleanup["scratch_cleanup_error"] = str(error)
+            raise
+        finally:
+            cleanup_path.write_text(json.dumps(cleanup, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
