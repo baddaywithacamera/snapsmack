@@ -288,6 +288,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ['CANCEL your subscriptions', 'CANCEL'],
                     ['toy cameras are GOOD. toy software is NOT.', ['GOOD', 'NOT']],
                     ['Playful. Elegant. Yours.', 'Yours'],
+                    ['Your photos. Your server. Our whoopie cushions.', 'whoopie cushions'],
                 ];
                 // Each line has one red word or phrase, or a list of them.
                 // Match whole words with the exact case in that line only.
