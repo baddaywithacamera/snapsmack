@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/image-exif-orientation.php';
 require_once __DIR__ . '/image-admit.php';
 require_once __DIR__ . '/thumb-generator.php';
+require_once __DIR__ . '/shortcode-vocabulary.php';
 
 // SS-1314: "none" is a legacy alignment still stored in old posts. It has to
 // match, or the whole token is printed to readers as text. core/parser.php and
@@ -29,7 +30,9 @@ function snapsmack_longform_rotated_path(string $source, int $angle): string
 /** Resolve the Gallery cover's rotation from its saved placements in this post. */
 function snapsmack_longform_cover_rendition(string $content, int $coverId, string $source, string $root): ?array
 {
-    if ($coverId <= 0 || $source === '' || stripos($content, '[img:') === false) return null;
+    if ($coverId <= 0 || $source === '') return null;
+    $content = snap_normalize_greycodes($content);
+    if (stripos($content, '[img:') === false) return null;
 
     preg_match_all(SNAPSMACK_LONGFORM_IMAGE_PATTERN, $content, $matches, PREG_SET_ORDER);
     $angles = [];
