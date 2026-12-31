@@ -57,14 +57,27 @@ jobs:
     if: false   # switched off until Sean says go; see the header
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: snapsmack-ca-pages
-          path: dist
+          path: pages-out/dist
+      # The repo's Pages config (ORIGIN_BASE etc.) sits next to dist/.
+      - run: cp tools/_build/pages/wrangler.toml pages-out/wrangler.toml
+      # Cloudflare's docs do not say that a deploy creates a missing project,
+      # so the job creates it once, explicitly; "already exists" is fine.
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=snapsmack-ca
+          workingDirectory: pages-out
+          command: pages project create snapsmack-ca --production-branch=dev
+        continue-on-error: true
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: pages-out
+          command: pages deploy --project-name=snapsmack-ca --branch=dev
 
 # ===== SNAPSMACK EOF =====

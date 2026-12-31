@@ -149,6 +149,11 @@ try {
     foreach (array_merge(glob("$cdist/*") ?: [], glob("$clive/*") ?: []) as $f) @unlink($f);
     @rmdir($cdist); @rmdir($clive);
 }
+$toml = (string)@file_get_contents($root . '/tools/_build/pages/wrangler.toml');
+$check('ORIGIN_BASE comes from the repo\'s Pages config, not the dashboard',
+    str_contains($toml, 'ORIGIN_BASE = "https://origin.snapsmack.ca"') && str_contains($toml, 'pages_build_output_dir = "./dist"'));
+$check('the deploy job creates the project explicitly before deploying',
+    str_contains($wf, 'pages project create snapsmack-ca --production-branch=dev') && str_contains($wf, 'cp tools/_build/pages/wrangler.toml pages-out/wrangler.toml'));
 $check('the workflow only reads the repository', str_contains($wf, "permissions:\n  contents: read"));
 
 echo "\n" . ($fails === [] ? "ALL PASS ({$checks} checks)\n" : count($fails) . " FAILED of {$checks}\n");

@@ -1,0 +1,20 @@
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the TOML SNAPSMACK EOF marker.
+#
+# Cloudflare Pages configuration for snapsmack.ca, used only by the deploy job
+# in .github/workflows/snapsmack-ca-pages.yml (which copies this file next to
+# the built dist/ and deploys from there). Per Cloudflare's documentation this
+# file becomes the source of truth for these fields once used: they cannot be
+# edited in the dashboard afterwards, so Sean never has to set ORIGIN_BASE.
+# https://developers.cloudflare.com/pages/functions/wrangler-configuration/
+
+name = "snapsmack-ca"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-31"
+
+[vars]
+# The router (_worker.js) sends update, Central, forum and three server pages
+# here: Sean's own server, reached through the existing Cloudflare Tunnel.
+ORIGIN_BASE = "https://origin.snapsmack.ca"
+
+# ===== SNAPSMACK EOF =====
