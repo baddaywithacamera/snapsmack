@@ -1307,7 +1307,7 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 25,
+        "assertions": 29,
         "predicates": 6,
         "thresholds": [
             24,
@@ -2798,7 +2798,7 @@
     },
     "medium-thumb-generated-on-web-upload-regression.php": {
         "assertions": 29,
-        "predicates": 22,
+        "predicates": 28,
         "thresholds": [
             3,
             400,

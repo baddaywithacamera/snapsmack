@@ -217,20 +217,27 @@ foreach (['core/image-ingest.php', 'smack-post-solo.php'] as $pathFile) {
         $failures[] = "could not read {$pathFile}";
         continue;
     }
-    // THE WRITE, not just the string. Checking that "'m_' . $new_file_name"
-    // appears anywhere passed a mutation that pointed the encoder at 'x_' and
-    // left the is_file guard and the recorded path reading m_: every post
-    // would then store a path to a file that was never written. The production
-    // writer dispatches all three formats from the upload's MIME type.
-    if (!preg_match('/snap_icc_encode\(\$m_thumb,\s*\$thumb_dir \. \x27m_\x27 \. \$new_file_name,\s*\$mime,/',
-                    $src)) {
+    // Check the production destination, not just a mention of the m_ prefix.
+    // The real Solo upload fixture also checks a failed thumbnail write.
+    $isSolo = $pathFile === 'smack-post-solo.php';
+    $writesMedium = $isSolo
+        ? str_contains($src, "'medium' => ['m_', snap_medium_thumb_box(")
+            && str_contains($src, '$thumb_name = $prefix . $new_file_name;')
+            && str_contains($src, '$dest = $thumb_dir . $thumb_name;')
+            && str_contains($src, 'snap_icc_encode($thumb, $dest, $mime,')
+        : preg_match('/snap_icc_encode\(\$m_thumb,\s*\$thumb_dir \. \x27m_\x27 \. \$new_file_name,\s*\$mime,/', $src);
+    if (!$writesMedium) {
         $failures[] = "{$pathFile} does not send the medium thumbnail to the shared encoder at an m_ path";
     }
     if (strpos($src, 'snap_medium_thumb_box(') === false) {
         $failures[] = "{$pathFile} repeats the geometry instead of calling the "
             . 'one function the tests above cover, so the two paths can drift';
     }
-    if (!preg_match('/is_file\(\$thumb_dir \. \x27m_\x27/', $src)) {
+    $checksDestination = $isSolo
+        ? str_contains($src, '$thumb_paths[$kind] = $stored && is_file($dest) ?')
+            && str_contains($src, '$db_thumb_medium = $thumb_paths[\'medium\'];')
+        : preg_match('/is_file\(\$thumb_dir \. \x27m_\x27/', $src);
+    if (!$checksDestination) {
         $failures[] = "{$pathFile} records the m_ path without checking the "
             . 'file exists; a failed write would put a 404 in a srcset';
     }
