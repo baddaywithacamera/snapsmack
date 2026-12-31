@@ -292,6 +292,24 @@ def test_status_wording_matches_the_tk_hq_it_replaces(hq):
     assert qt_main.device_auth_text(None)[1] == "restricted"
 
 
+def test_non_numeric_or_missing_expiry_shows_restricted_and_opens_hq(hq):
+    """SS-2174: malformed or missing expiry must not raise or block HQ opening."""
+    app, qt_main, calls, state = hq
+    restricted = ("RESTRICTED \u00b7 SNAP SLAPPER opens and exports only", "restricted")
+    assert qt_main.device_auth_text({"status": "full", "payload": {"expires_at": "bad"}}) == restricted
+    assert qt_main.device_auth_text({"status": "full", "payload": {}}) == restricted
+    assert qt_main.device_auth_text({"status": "grace", "payload": {"grace_ends_at": None}}) == restricted
+
+    state["current"] = {"status": "full", "payload": {"expires_at": "not-a-number"}}
+    win = qt_main.Window()
+    try:
+        app.processEvents()
+        assert win.device_button.text().startswith(restricted[0])
+        assert win.device_button.property("auth") == "restricted"
+    finally:
+        win.close()
+
+
 def test_hq_version_moves_forward():
     import re
     source = open(os.path.join(HUB, "main.py"), encoding="utf-8").read()

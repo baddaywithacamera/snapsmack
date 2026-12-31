@@ -139,6 +139,13 @@ class CredentialTestWorker(QObject):
             self.finished.emit(False, str(exc)[:160])
 
 
+def _format_auth_expiry(value):
+    try:
+        return datetime.fromtimestamp(int(value)).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
 def device_auth_text(result):
     """The words and level SNAP HQ shows for this computer's authorization.
 
@@ -151,11 +158,13 @@ def device_auth_text(result):
     status = result.get("status", "restricted")
     payload = result.get("payload") or {}
     if status == "full":
-        expiry = datetime.fromtimestamp(int(payload.get("expires_at", 0))).strftime("%Y-%m-%d")
-        return f"\u2713 AUTHORIZED \u00b7 renew by {expiry}", "full"
+        expiry = _format_auth_expiry(payload.get("expires_at"))
+        if expiry:
+            return f"\u2713 AUTHORIZED \u00b7 renew by {expiry}", "full"
     if status == "grace":
-        expiry = datetime.fromtimestamp(int(payload.get("grace_ends_at", 0))).strftime("%Y-%m-%d")
-        return f"! GRACE PERIOD \u00b7 connect by {expiry}", "grace"
+        expiry = _format_auth_expiry(payload.get("grace_ends_at"))
+        if expiry:
+            return f"! GRACE PERIOD \u00b7 connect by {expiry}", "grace"
     return "RESTRICTED \u00b7 SNAP SLAPPER opens and exports only", "restricted"
 
 
