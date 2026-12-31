@@ -35,6 +35,7 @@ require_once $root . '/core/trusted-html.php';
 require_once $root . '/core/skin-render-helpers.php';
 require_once $root . '/core/skin-view-contract.php';
 require_once $root . '/core/public-config.php';
+require_once $root . '/core/public-controller.php';
 
 $render = static function (array $settings, array $assets): string {
     $GLOBALS['settings'] = $settings;
@@ -87,6 +88,31 @@ $hcfg = $configOf($hostile);
 $check('a hostile site mode and calendar side arrive escaped, never as markup',
     !str_contains($hostile, '<script>x') && !str_contains($hostile, '<img') && substr_count($hostile, '<script') === 3
     && ($hcfg['calendar']['side'] ?? null) === '"><img src=x onerror=1>');
+
+echo "\n-- CHAPLIN sticky header --\n";
+$stickyOn = ['sticky_header_enabled' => '1', 'sticky_header_opacity' => '33', 'sticky_header_blur' => '7'];
+$chaplin = json_decode((string)file_get_contents($root . '/skins/chaplin/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+$chaplinAssets = snapsmack_strict_page_assets('chaplin', $chaplin, $stickyOn);
+$chaplinAssets = snapsmack_merge_registered_assets($chaplinAssets, ['scripts' => ['smack-lightbox']]);
+$sticky = $render($stickyOn, $chaplinAssets + ['config' => true]);
+$check('CHAPLIN loads the shared sticky header stylesheet and script once',
+    substr_count($sticky, 'ss-engine-sticky-header.css') === 1 && substr_count($sticky, 'ss-engine-sticky-header.js') === 1);
+$check('CHAPLIN receives the saved sticky header opacity and blur',
+    str_contains($sticky, '--sticky-opacity: 0.33;') && str_contains($sticky, '--sticky-blur: 7px;'));
+$off = $render(['sticky_header_enabled' => '0'] + $stickyOn, $chaplinAssets + ['config' => true]);
+$check('CHAPLIN with the setting off has no sticky engine or variables',
+    !str_contains($off, 'ss-engine-sticky-header') && !str_contains($off, '--sticky-opacity'));
+$otherSkin = $render($stickyOn, $engine + ['config' => true]);
+$check('an undeclared skin with the setting on has no sticky engine or variables',
+    !str_contains($otherSkin, 'ss-engine-sticky-header') && !str_contains($otherSkin, '--sticky-opacity'));
+$optedIn = [];
+foreach (glob($root . '/skins/*/manifest.json') as $manifestPath) {
+    $manifest = json_decode((string)file_get_contents($manifestPath), true);
+    if (($manifest['features']['sticky_header_engine'] ?? false) === true) {
+        $optedIn[] = basename(dirname($manifestPath));
+    }
+}
+$check('only CHAPLIN opts into strict sticky header delivery', $optedIn === ['chaplin']);
 
 echo "\n-- wiring --\n";
 $index = (string)file_get_contents($root . '/index.php');

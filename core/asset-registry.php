@@ -72,7 +72,7 @@ function snapsmack_merge_registered_assets(array $assets, array $required): arra
         'scripts'=>snapsmack_lightbox_after_tile_builders(
             array_values(array_unique(array_merge((array)($assets['scripts']??[]),$component['scripts'])))),
         'styles'=>array_values(array_unique(array_merge((array)($assets['styles']??[]),$component['styles']))),
-    ];
+    ] + array_intersect_key($assets, ['sticky_header' => true]);
 }
 
 /**

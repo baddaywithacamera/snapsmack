@@ -455,6 +455,9 @@ function snapsmack_strict_page_assets(string $activeSkin, array $manifest, array
     if (in_array($activeSkin, $frameTokenSkins, true)) {
         $assets = snapsmack_merge_registered_assets($assets, ['styles' => ['asset:public:ss-frame-tokens']]);
     }
+    if (($manifest['features']['sticky_header_engine'] ?? false) === true) {
+        $assets['sticky_header'] = true;
+    }
     return $assets;
 }
 
