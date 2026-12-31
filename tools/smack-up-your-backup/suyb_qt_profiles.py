@@ -54,7 +54,7 @@ TRANSPORTS = [
     ("ftp",  "FTP"),
     ("sftp", "SFTP"),
 ]
-CLOUD_PROVIDERS = [("google_drive", "Google Drive"), ("none", "None")]
+CLOUD_PROVIDERS = [("google_drive", "Google Drive"), ("box", "Box"), ("none", "None")]
 
 INT_KEYS = ("ftp_port", "pacing_delay", "batch_size")
 CLIENT_ID_HINT = ("That's the client ID — Browse to the downloaded "
@@ -280,10 +280,21 @@ class ProfileDialog(_ModalBase):
         form.addRow(label("Provider", "Muted"), self._combos["cloud_provider"])
         creds = self._field_browse(form, "Creds override (optional)",
                                    "cloud_credentials_file", self._browse_credentials)
-        self._auth_btn = _button("Authenticate with Google", self._authenticate_cloud)
+        self._auth_btn = _button("Authenticate with Google", lambda: self._authenticate_cloud())
         form.addRow("", self._auth_btn)
         self._auth_btn.hide()            # shown only for an OAuth client secret
         self._field(form, "Cloud folder ID", "cloud_folder_id")
+        self._combos["secondary_cloud_provider"] = _combo(
+            CLOUD_PROVIDERS, str(self._data.get("secondary_cloud_provider") or "none"))
+        form.addRow(label("Second provider (optional)", "Muted"),
+                    self._combos["secondary_cloud_provider"])
+        second_creds = self._field_browse(
+            form, "Second credentials JSON", "secondary_cloud_credentials_file",
+            lambda: self._browse_credentials("secondary_cloud_credentials_file"))
+        self._second_auth_btn = _button("Authenticate with Box",
+                                       lambda: self._authenticate_cloud("secondary_"))
+        form.addRow("", self._second_auth_btn)
+        self._field(form, "Second folder ID", "secondary_cloud_folder_id")
         col.addWidget(frame)
 
         frame, lay = card("Backup")
@@ -301,7 +312,8 @@ class ProfileDialog(_ModalBase):
         self._login_btn = _button("Test Login", self._test_login)
         self._conn_btn = _button("Test FTP/SFTP", self._test_conn)
         self._cloud_btn = _button("Test Cloud", self._test_cloud)
-        self._test_buttons = [self._login_btn, self._conn_btn, self._cloud_btn, self._auth_btn]
+        self._test_buttons = [self._login_btn, self._conn_btn, self._cloud_btn,
+                              self._auth_btn, self._second_auth_btn]
         for b in (self._login_btn, self._conn_btn, self._cloud_btn):
             tests.addWidget(b)
         tests.addStretch(1)
@@ -318,8 +330,13 @@ class ProfileDialog(_ModalBase):
 
         self._transport.currentIndexChanged.connect(lambda _i: self._on_transport_change())
         creds.textChanged.connect(lambda _t: self._refresh_cloud_auth())
+        second_creds.textChanged.connect(lambda _t: self._refresh_cloud_auth("secondary_"))
+        self._combos["cloud_provider"].currentIndexChanged.connect(lambda _: self._refresh_cloud_auth())
+        self._combos["secondary_cloud_provider"].currentIndexChanged.connect(
+            lambda _: self._refresh_cloud_auth("secondary_"))
         self._on_transport_change()
         self._refresh_cloud_auth()
+        self._refresh_cloud_auth("secondary_")
 
     # values
     def _values(self):
@@ -354,10 +371,10 @@ class ProfileDialog(_ModalBase):
             port.setText("21")
 
     # browse
-    def _browse_credentials(self):
-        path = _pick_json(self, "Select credentials JSON", self._edits["cloud_credentials_file"].text())
+    def _browse_credentials(self, key="cloud_credentials_file"):
+        path = _pick_json(self, "Select credentials JSON", self._edits[key].text())
         if path:
-            self._edits["cloud_credentials_file"].setText(path)
+            self._edits[key].setText(path)
 
     def _browse_backup_dir(self):
         path = _pick_folder(self, "Choose local backup folder", self._edits["backup_dir"].text())
@@ -440,7 +457,22 @@ class ProfileDialog(_ModalBase):
                   lambda _r: self._finish(f"✓ Connected to {host} ({proto})"), failed)
 
     def _test_cloud(self):
+        import cloud_client
         p = self._snapshot()
+        destinations = cloud_client.backup_destinations(p)
+        if destinations and (len(destinations) > 1 or destinations[0][0] == "box"):
+            self._set_testing(True)
+            self._say("Testing cloud…", "warn")
+
+            def check():
+                return [cloud_client.check_backup_destination(item) for item in destinations]
+
+            def checked(statuses):
+                message = " / ".join(text for text, _ in statuses)
+                self._finish(message, "bad" if any(warn for _, warn in statuses) else "good")
+
+            self._run(check, checked, lambda _e: self._finish("Cloud destinations could not be checked"))
+            return
         creds = str(p.get("cloud_credentials_file", "")).strip()
         if not creds:
             self._say("Set the cloud credentials JSON first", "warn")
@@ -453,7 +485,6 @@ class ProfileDialog(_ModalBase):
         self._say("Testing cloud…", "warn")
 
         def work():
-            import cloud_client
             client = cloud_client.get_cloud_client(p)
             if not client:
                 return False, "Pick a provider + set credentials first", None
@@ -476,19 +507,21 @@ class ProfileDialog(_ModalBase):
 
         self._run(work, done, lambda e: self._finish(f"✗ {e}"))
 
-    def _refresh_cloud_auth(self):
+    def _refresh_cloud_auth(self, prefix=""):
         import cloud_client
-        path = self._edits["cloud_credentials_file"].text().strip()
-        if path and cloud_client._is_oauth_client_secret(path):
-            self._auth_btn.show()
-            return
-        self._auth_btn.hide()
+        path = self._edits[prefix + "cloud_credentials_file"].text().strip()
+        provider = self._combos[prefix + "cloud_provider"].currentData()
+        button = self._second_auth_btn if prefix else self._auth_btn
+        button.setText("Authenticate with Box" if provider == "box" else "Authenticate with Google")
+        button.setVisible(bool(path and (provider == "box" or
+                               (provider == "google_drive" and cloud_client._is_oauth_client_secret(path)))))
         if path and not os.path.isfile(path) and path.endswith("apps.googleusercontent.com"):
             self._say(CLIENT_ID_HINT, "warn")
 
-    def _authenticate_cloud(self):
+    def _authenticate_cloud(self, prefix=""):
         import cloud_client
-        path = self._edits["cloud_credentials_file"].text().strip()
+        path = self._edits[prefix + "cloud_credentials_file"].text().strip()
+        provider = self._combos[prefix + "cloud_provider"].currentData()
         if not path:
             self._say("Set the cloud credentials JSON first", "warn")
             return
@@ -496,14 +529,17 @@ class ProfileDialog(_ModalBase):
             self._say(CLIENT_ID_HINT if path.endswith("apps.googleusercontent.com")
                       else "Credentials file not found", "warn")
             return
-        if not cloud_client._is_oauth_client_secret(path):
+        if provider == "google_drive" and not cloud_client._is_oauth_client_secret(path):
             self._say("Not an OAuth client secret — service-account keys don't need this.", "warn")
             return
         self._set_testing(True)
-        self._say("Opening browser for Google login…", "warn")
-        self._run(lambda: cloud_client.authenticate_oauth(path),
-                  lambda r: self._finish(r[1], "good" if r[0] else "bad"),
-                  lambda e: self._finish(f"✗ {e}"))
+        label = cloud_client.backup_provider_label(provider)
+        self._say(f"Opening browser for {label} login…", "warn")
+        authenticate = cloud_client.authenticate_box if provider == "box" else cloud_client.authenticate_oauth
+        self._run(lambda: authenticate(path),
+                  lambda r: self._finish(f"{label}: {'connected' if r[0] else 'could not connect'}",
+                                         "good" if r[0] else "bad"),
+                  lambda _e: self._finish(f"{label}: could not connect"))
 
     # save
     def _save(self):
@@ -522,6 +558,13 @@ class ProfileDialog(_ModalBase):
                 except (ValueError, TypeError):
                     pass
             data[key] = val
+        if data["secondary_cloud_provider"] != "none":
+            if data["secondary_cloud_provider"] == data["cloud_provider"]:
+                _error(self, "Cloud providers", "Choose a different second provider.")
+                return
+            if not data["secondary_cloud_credentials_file"].strip():
+                _error(self, "Cloud credentials", "Select credentials for the second provider.")
+                return
         self.result = data
         self.accept()
 

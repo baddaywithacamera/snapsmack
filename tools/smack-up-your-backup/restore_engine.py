@@ -168,15 +168,19 @@ class RestoreEngine:
         finally:
             shutil.rmtree(extract_dir, ignore_errors=True)
 
-    def restore_from_cloud(self, file_id: str, local_download_dir: str) -> dict:
+    def restore_from_cloud(self, file_id: str, local_download_dir: str, *, provider: str = "") -> dict:
         """Download a backup ZIP from cloud then restore from it."""
         self._progress("cloud_dl", "Connecting to cloud…", 0.01)
-        cloud = cloud_module.get_cloud_client(self.profile, global_cloud=self.global_cloud)
+        cloud = cloud_module.get_cloud_client(
+            self.profile, global_cloud=self.global_cloud, provider=provider)
         if not cloud:
             return self._fail("No cloud provider configured for this profile.")
 
         # Find filename from listing
-        files  = cloud.list_files()
+        try:
+            files = cloud.list_files()
+        except Exception:
+            return self._fail("Could not list backups at the selected cloud destination.")
         target = next((f for f in files if f["id"] == file_id), None)
         fname  = target["name"] if target else f"{file_id}.zip"
         local_zip = os.path.join(local_download_dir, fname)
@@ -191,8 +195,8 @@ class RestoreEngine:
                     0.03 + 0.20 * (r / max(t, 1)),
                 ),
             )
-        except Exception as e:
-            return self._fail(f"Cloud download failed: {e}")
+        except Exception:
+            return self._fail("Download failed at the selected cloud destination.")
 
         return self.restore_from_zip(local_zip)
 

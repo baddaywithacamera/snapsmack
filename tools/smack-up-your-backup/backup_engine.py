@@ -672,6 +672,27 @@ class BackupEngine:
     def _log(self, msg: str) -> None:
         self.on_log(msg)
 
+    def _upload_cloud_archive(self, cloud, label, zip_path, zip_name, index, count):
+        def progress(received, total):
+            self._progress(
+                "stage5", f"{label} upload… {received // 1048576}MB / {total // 1048576}MB",
+                0.72 + (0.18 / count) * (index + received / max(total, 1)),
+            )
+
+        try:
+            return cloud.upload_file(zip_path, zip_name, on_progress=progress)
+        except cloud_module.DriveAuthorizationExpired:
+            credentials = getattr(cloud, "credentials_file", "")
+            if not self.on_ask or not credentials or not self.on_ask(
+                    "Google Drive authorization expired. Reconnect now to finish the backup?"):
+                raise
+            ok, _ = cloud_module.authenticate_oauth(
+                credentials, readonly=bool(getattr(cloud, "_readonly", False)))
+            if not ok:
+                raise
+            cloud._service = None
+            return cloud.upload_file(zip_path, zip_name, on_progress=progress)
+
     def _write_log_file(self, backup_dir: str, blog_name: str,
                         timestamp: str, result: dict) -> None:
         """Write a persistent session log to backup_dir/logs/."""
@@ -693,6 +714,11 @@ class BackupEngine:
                     f.write(f"Files cancelled:  {result.get('files_cancelled', 0)}\n")
                 f.write(f"ZIP:              {result.get('zip_path', '')}\n")
                 f.write(f"Cloud ID:         {result.get('cloud_id', '') or 'Not uploaded'}\n")
+                for provider, copy in result.get("cloud_copies", {}).items():
+                    label = cloud_module.backup_provider_label(provider)
+                    state = ("Verified" if copy["verified"]
+                             else "Not verified" if copy["id"] else "Not uploaded")
+                    f.write(f"Cloud copy ({label}): {state}\n")
                 if result.get('cancelled'):
                     f.write(f"Status:           Cancelled\n")
                 else:
@@ -1323,78 +1349,41 @@ class BackupEngine:
                 ftp.disconnect()
             return result
 
-        cloud_provider = str(
-            self.profile.get("cloud_provider")
-            or (self.global_cloud or {}).get("cloud_provider")
-            or "none"
-        ).strip().lower()
-        cloud_required = cloud_provider not in ("", "none", "local", "disabled")
-        cloud = cloud_module.get_cloud_client(self.profile, global_cloud=self.global_cloud)
-        cloud_id = ""
-        cloud_upload_ok = False
+        destinations = cloud_module.backup_destinations(self.profile, self.global_cloud)
+        copies = {}
+        clients = {}
+        result["cloud_copies"] = copies
+        if not destinations:
+            self._log("Cloud upload skipped — no cloud provider configured.")
 
-        if not cloud:
-            if cloud_required:
-                msg = (
-                    f"Cloud upload failed — provider '{cloud_provider}' is configured "
-                    "but cloud client/credentials are unavailable."
-                )
-                self._log(f"✗ {msg}")
-                result["errors"].append(msg)
-            else:
-                self._log("Cloud upload skipped — no cloud provider configured.")
-
-        if cloud:
-            def _do_cloud_push():
-                self._log("Connecting to cloud storage…")
-                cid = cloud.upload_file(
-                    zip_path, zip_name,
-                    on_progress=lambda r, t: self._progress(
-                        "stage5", f"Cloud upload… {r // 1048576}MB / {t // 1048576}MB",
-                        0.72 + 0.18 * (r / max(t, 1))
-                    ),
-                )
-                result["cloud_id"] = cid
-                self._log(f"Cloud upload complete: {cid}")
-
-                # List current ZIPs for the cloud state index
-                available_zips = cloud_manifest.list_available_backups(cloud)
-                cloud_manifest.push_cloud_state(cloud, self.profile, new_state, available_zips)
-                self._log("Cloud state JSON updated.")
-                return bool(cid)
-
+        count = len(destinations)
+        for index, (provider, _, _) in enumerate(destinations):
+            label = cloud_module.backup_provider_label(provider)
+            if provider in copies:
+                result["errors"].append(f"{label}: configure two distinct providers.")
+                continue
+            copy = copies[provider] = {"id": "", "verified": False}
+            if self._cancelled:
+                result["errors"].append(f"{label}: upload cancelled.")
+                continue
             try:
-                cloud_upload_ok = _do_cloud_push()
-            except cloud_module.DriveAuthorizationExpired as auth_exc:
-                reconnected = False
-                creds_file = getattr(cloud, "credentials_file", "")
-                if self.on_ask and creds_file:
-                    want_reauth = bool(self.on_ask(
-                        f"{auth_exc}\n\nReconnect Google Drive now to complete this backup?"
-                    ))
-                    if want_reauth:
-                        ok_auth, msg_auth = cloud_module.authenticate_oauth(
-                            creds_file, readonly=bool(getattr(cloud, "_readonly", False))
-                        )
-                        self._log(msg_auth)
-                        if ok_auth:
-                            cloud._service = None
-                            reconnected = True
-                if reconnected:
-                    try:
-                        cloud_upload_ok = _do_cloud_push()
-                    except Exception as e:
-                        err = f"Cloud push failed: {e}"
-                        result["errors"].append(err)
-                        self._log(f"✗ {err}")
-                else:
-                    err = f"Cloud push failed: {auth_exc}"
-                    result["errors"].append(err)
-                    self._log(f"✗ {err}")
-            except Exception as e:
-                err = f"Cloud push failed: {e}"
-                result["errors"].append(err)
-                self._log(f"✗ {err}")   # always visible in log pane
+                cloud = cloud_module.get_cloud_client(
+                    self.profile, global_cloud=self.global_cloud, provider=provider)
+                if not cloud:
+                    result["errors"].append(f"{label}: destination or credentials unavailable.")
+                    continue
+                copy["id"] = self._upload_cloud_archive(
+                    cloud, label, zip_path, zip_name, index, count)
+            except Exception:
+                # Provider exceptions can include account details or signed URLs.
+                result["errors"].append(f"{label}: cloud upload failed.")
+                continue
+            if not copy["id"]:
+                result["errors"].append(f"{label}: upload returned no backup object.")
+                continue
+            clients[provider] = cloud
+            if index == 0:
+                result["cloud_id"] = copy["id"]
 
         # ── Stage 6: Verify ──────────────────────────────────────────
         self._progress("stage6", "Verifying…", 0.92)
@@ -1411,29 +1400,26 @@ class BackupEngine:
             result["errors"].append(f"ZIP verification failed: {e}")
             zip_verified = False
 
-        # Cloud verification — content-hash check via the provider. FAIL-CLOSED:
-        # if cloud is configured/required, both upload and destination verification
-        # must succeed; never report clean or clear checkpoint without it.
-        cloud_verified = False
-        cloud_id = str(result.get("cloud_id") or "")
-        if cloud and cloud_upload_ok and cloud_id:
-            verifier = getattr(cloud, "verify_upload", None)
-            if not callable(verifier):
-                result["errors"].append(
-                    "Cloud destination provides no upload verification — "
-                    "backup NOT confirmed."
-                )
-            elif not verifier(cloud_id, zip_path):
-                result["errors"].append(
-                    "Cloud verification FAILED (size or content-hash mismatch) "
-                    "— backup NOT confirmed."
-                )
+        # A copy is independently usable once its provider verifies the ZIP.
+        # Keep every successful copy, but keep the checkpoint if any target fails.
+        for provider, cloud in clients.items():
+            copy = copies[provider]
+            label = cloud_module.backup_provider_label(provider)
+            try:
+                copy["verified"] = bool(cloud.verify_upload(copy["id"], zip_path))
+            except Exception:
+                copy["verified"] = False
+            if copy["verified"]:
+                self._log(f"✓ {label}: cloud copy verified.")
+                available = cloud_manifest.list_available_backups(cloud)
+                if cloud_manifest.push_cloud_state(cloud, self.profile, new_state, available) is False:
+                    self._log(f"{label}: could not update the cloud backup index.")
             else:
-                cloud_verified = True
-                self._log("✓ Cloud copy verified — size + content hash match.")
-        elif cloud_required and cloud and not cloud_upload_ok:
-            result["errors"].append("Cloud upload did not produce a destination object — backup NOT confirmed.")
+                result["errors"].append(f"{label}: cloud copy verification failed.")
 
+        cloud_required = bool(destinations)
+        cloud_verified = (cloud_required and len(copies) == len(destinations)
+                          and all(copy["verified"] for copy in copies.values()))
         verify_ok = zip_verified and (not cloud_required or cloud_verified)
         result["zip_verified"] = zip_verified
         result["cloud_required"] = cloud_required
@@ -1508,7 +1494,8 @@ class BackupEngine:
         try:
             status_str = "clean" if (verify_ok and sql_ok and media_ok) else ("failed" if not sql_ok else "partial")
             size_b = os.path.getsize(zip_path) if (zip_path and os.path.exists(zip_path)) else 0
-            dest = (self.profile.get("cloud_provider", "") or "cloud") if (cloud and cloud_id) else "local"
+            dest = ",".join(provider for provider, copy in copies.items()
+                            if copy["verified"]) or "local"
             # Reuse the session that already authenticated for the whole backup
             # (it carries the scoped 'suyb' Bearer key). Spinning up a fresh
             # SnapSmackSession + re-login here was the bug: the fresh session had

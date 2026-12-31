@@ -105,6 +105,26 @@ def test_new_profile_result_matches_tk(isolated):
     assert profile_manager.list_profiles() == ["Found Textures"]
 
 
+def test_second_cloud_provider_persists_and_reloads(isolated):
+    dlg = qp.ProfileDialog(None)
+    _fill(dlg, name="Two Clouds", site_url="https://example.invalid",
+          cloud_credentials_file="drive.json", cloud_folder_id="drive-folder",
+          secondary_cloud_credentials_file="box.json", secondary_cloud_folder_id="box-folder")
+    provider = dlg._combos["secondary_cloud_provider"]
+    provider.setCurrentIndex(provider.findData("box"))
+    dlg._save()
+    assert dlg.result is not None
+    profile_manager.save_profile(dlg.result)
+
+    saved = profile_manager.load_profile("Two Clouds")
+    reopened = qp.ProfileDialog(None, profile=saved)
+    assert reopened._combos["cloud_provider"].currentData() == "google_drive"
+    assert reopened._edits["cloud_credentials_file"].text() == "drive.json"
+    assert reopened._combos["secondary_cloud_provider"].currentData() == "box"
+    assert reopened._edits["secondary_cloud_credentials_file"].text() == "box.json"
+    assert reopened._edits["secondary_cloud_folder_id"].text() == "box-folder"
+
+
 def test_validation_blocks_empty_name_and_url(isolated):
     dlg = qp.ProfileDialog(None)
     _fill(dlg, site_url="https://x.test")

@@ -451,4 +451,25 @@ def test_cloud_browser_dialog_cancel_leaves_result_none():
     dlg.reject()
     assert dlg.result is None
 
+
+def test_cloud_browser_returns_the_selected_provider(monkeypatch):
+    requested = []
+
+    def get_client(profile, defaults, *, provider):
+        requested.append(provider)
+        return FakeClient()
+
+    monkeypatch.setattr(manage.cloud_client, "get_cloud_client", get_client)
+    dlg = manage.CloudBrowserDialog(None, {}, profile={
+        "name": "p", "cloud_provider": "google_drive", "secondary_cloud_provider": "box"})
+    KEEP.append(dlg)
+    dlg.show()
+    assert wait_until(lambda: dlg.tree.topLevelItemCount() == 4)
+    dlg.provider.setCurrentIndex(dlg.provider.findData("box"))
+    assert wait_until(lambda: dlg.tree.topLevelItemCount() == 4)
+    dlg.tree.topLevelItem(0).setSelected(True)
+    dlg._select()
+    assert requested == ["google_drive", "box"]
+    assert dlg.result == ("4", "bravo-com_backup_2026-09-02_0900.zip", "box")
+
 # ===== SNAPSMACK EOF =====

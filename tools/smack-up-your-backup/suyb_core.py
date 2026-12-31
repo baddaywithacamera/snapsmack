@@ -697,18 +697,20 @@ def start_backup_all(mode="differential", include_settings=True):
 # ─────────────────────────────────────────────────────────────────────────────
 # Restore
 # ─────────────────────────────────────────────────────────────────────────────
-def list_cloud_backups(profile_name):
+def list_cloud_backups(profile_name, *, provider=""):
     """Cloud backup packages for the Restore 'browse cloud' picker (RestoreTab._browse_cloud)."""
     profile = profile_manager.load_profile(profile_name)
     if not profile:
         raise ValueError("Select a blog profile first.")
-    client = cloud_client.get_cloud_client(profile, global_cloud=_global_cloud_from_cfg())
+    client = cloud_client.get_cloud_client(profile, global_cloud=_global_cloud_from_cfg(),
+                                           provider=provider)
     if not client:
         raise ValueError("No cloud provider configured for this profile or global settings.")
     return cloud_manifest.list_available_backups(client) or []
 
 
-def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", media_dir=""):
+def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", media_dir="",
+                  *, provider=""):
     """Restore from a local ZIP / cloud package / recovery kit (RestoreTab._start).
     Returns job_id."""
     profile = profile_manager.load_profile(profile_name)
@@ -733,7 +735,7 @@ def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", me
                 if not file_id:
                     raise ValueError("Browse cloud and select a backup package.")
                 backup_dir = profile.get("backup_dir", "") or os.path.expanduser("~")
-                result = engine.restore_from_cloud(file_id, backup_dir)
+                result = engine.restore_from_cloud(file_id, backup_dir, provider=provider)
             else:  # manual kit
                 if not kit_path or not os.path.exists(kit_path):
                     raise ValueError("Select a valid recovery kit (.tar.gz).")

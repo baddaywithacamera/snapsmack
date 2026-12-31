@@ -24,6 +24,7 @@ Microsoft OneDrive is NOT supported. Use Box or B2.
 import json
 import os
 import sys
+import tempfile
 from typing import Callable, List, Optional
 
 ProgressCallback = Callable[[int, int], None]   # (bytes_done, bytes_total)
@@ -321,6 +322,14 @@ def authenticate_oauth(credentials_file: str, readonly: bool = False) -> tuple:
         return False, f"Authentication failed: {e}"
 
 
+def _upload_json(upload_file, data: dict, remote_name: str) -> str:
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "cloud-state.json")
+        with open(path, "w", encoding="utf-8") as out:
+            json.dump(data, out, indent=2)
+        return upload_file(path, remote_name)
+
+
 def _hash_file(path: str, algo: str) -> str:
     """Stream a file through a hashlib algorithm and return the hex digest."""
     import hashlib
@@ -425,16 +434,7 @@ class DriveClient:
 
     def upload_json(self, data: dict, remote_name: str) -> str:
         """Upload a dict as JSON to the configured Drive folder."""
-        import tempfile
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".json", delete=False
-        ) as tmp:
-            json.dump(data, tmp, indent=2)
-            tmp_path = tmp.name
-        try:
-            return self.upload_file(tmp_path, remote_name)
-        finally:
-            os.unlink(tmp_path)
+        return _upload_json(self.upload_file, data, remote_name)
 
     def list_files(self, name_filter: str = "") -> List[dict]:
         """
@@ -828,6 +828,16 @@ class BoxClient:
                 if on_progress:
                     on_progress(received, total)
 
+    def upload_json(self, data: dict, remote_name: str) -> str:
+        return _upload_json(self.upload_file, data, remote_name)
+
+    def read_json(self, file_id: str) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "cloud-state.json")
+            self.download_file(file_id, path)
+            with open(path, encoding="utf-8") as source:
+                return json.load(source)
+
     def verify_upload(self, file_id: str, local_path: str) -> bool:
         """Confirm the uploaded file on Box matches the local source by SIZE and
         SHA1 (Box stores a sha1 for every file).
@@ -1219,11 +1229,33 @@ class B2Client:
 def backup_destination(profile: dict, global_cloud: Optional[dict] = None) -> tuple:
     """Resolve the provider, credential path and folder used by a backup."""
     defaults = global_cloud or {}
+    default_provider = str(defaults.get("cloud_provider") or "").strip().lower()
+    provider = str(profile.get("cloud_provider") or default_provider or "none").strip().lower()
+    if default_provider and default_provider != provider:
+        defaults = {}
     return (
-        str(profile.get("cloud_provider") or defaults.get("cloud_provider") or "none").strip().lower(),
+        provider,
         profile.get("cloud_credentials_file") or defaults.get("cloud_credentials_file") or "",
         profile.get("cloud_folder_id") or defaults.get("cloud_folder_id") or "",
     )
+
+
+def backup_destinations(profile: dict, global_cloud: Optional[dict] = None) -> list:
+    """Return the enabled backup destinations, primary first."""
+    primary = backup_destination(profile, global_cloud)
+    secondary = (
+        str(profile.get("secondary_cloud_provider") or "none").strip().lower(),
+        profile.get("secondary_cloud_credentials_file") or "",
+        profile.get("secondary_cloud_folder_id") or "",
+    )
+    return [destination for destination in (primary, secondary)
+            if destination[0] not in ("", "none", "local", "disabled")]
+
+
+def backup_provider_label(provider: str) -> str:
+    return {"google_drive": "Google Drive", "box": "Box",
+            "backblaze_b2": "Backblaze B2", "b2": "Backblaze B2"}.get(
+                provider, "Unsupported provider")
 
 
 def check_backup_destination(destination: tuple) -> tuple:
@@ -1251,12 +1283,16 @@ def check_backup_destination(destination: tuple) -> tuple:
     return "Cloud · Destination unsupported", True
 
 
-def get_cloud_client(profile: dict, global_cloud: Optional[dict] = None):
+def get_cloud_client(profile: dict, global_cloud: Optional[dict] = None, *, provider: str = ""):
     """Return a cloud client for a backup profile's configured provider, falling
     back to the global cloud config (profile settings win, global fills the gaps).
     Returns None when no usable cloud is configured (local/FTP-only profiles).
     Resolution mirrors backup_engine's own provider/creds derivation."""
-    provider, creds, folder = backup_destination(profile, global_cloud)
+    destination = backup_destination(profile, global_cloud)
+    if provider:
+        destination = next((item for item in backup_destinations(profile, global_cloud)
+                            if item[0] == provider), ("none", "", ""))
+    provider, creds, folder = destination
     if provider == "google_drive" and creds:
         return DriveClient(creds, folder)
     if provider == "box" and creds:
