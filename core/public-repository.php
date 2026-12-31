@@ -475,6 +475,30 @@ final class SnapPublicRepository
         }
     }
 
+    /** Display-ready names for the public Photographer filter. */
+    public function publicPhotographers(): array {
+        try {
+            $rows = $this->all(
+                "SELECT u.id, TRIM(u.display_name) AS label FROM snap_users u
+                 WHERE u.display_name IS NOT NULL AND EXISTS (
+                     SELECT 1 FROM snap_images i WHERE i.user_id=u.id
+                     AND i.img_status='published' AND i.img_date <= NOW()
+                 )
+                 ORDER BY label, u.id"
+            );
+        } catch (PDOException $e) {
+            // An older schema may not yet store the public name or photographer.
+            return [];
+        }
+
+        $photographers = [];
+        foreach ($rows as $row) {
+            $label = trim((string)$row['label']);
+            if ($label !== '') $photographers[] = ['id' => (int)$row['id'], 'label' => $label];
+        }
+        return $photographers;
+    }
+
     public function photographsForPost(int $postId): array {
         return $this->all(
             "SELECT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,i.img_file,
