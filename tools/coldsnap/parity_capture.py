@@ -500,11 +500,23 @@ def take_composer_checks(mode, files, *, check_renderer=False):
 def run(output_dir: str) -> int:
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    home = out / "sandbox-home"
-    shutil.rmtree(home, ignore_errors=True)
-    home.mkdir(exist_ok=True)
-    os.environ["SNAPSMACK_HOME"] = str(home)
+    previous_home = os.environ.get("SNAPSMACK_HOME")
+    with tempfile.TemporaryDirectory(prefix="coldsnap-parity-") as scratch:
+        home = Path(scratch) / "home"
+        fixture_dir = Path(scratch) / "photos"
+        home.mkdir()
+        fixture_dir.mkdir()
+        os.environ["SNAPSMACK_HOME"] = str(home)
+        try:
+            return _run_isolated(out, home, fixture_dir)
+        finally:
+            if previous_home is None:
+                os.environ.pop("SNAPSMACK_HOME", None)
+            else:
+                os.environ["SNAPSMACK_HOME"] = previous_home
 
+
+def _run_isolated(out, home, fixture_dir):
     from PySide6.QtCore import QCoreApplication, QEvent
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
@@ -547,7 +559,7 @@ def run(output_dir: str) -> int:
             stack.enter_context(isolated_settings(home))
             stack.enter_context(_replace_for_fixture(MosaicBrowser, "__init__", guarded_init))
             stack.enter_context(_replace_for_fixture(BiggieCanvas, "_start_inline_mosaic", start_active_canvas))
-            return _run_capture(out, app, retire_views, overlap)
+            return _run_capture(out, app, retire_views, overlap, fixture_dir)
     finally:
         for window in app.topLevelWidgets():
             if isValid(window):
@@ -561,7 +573,7 @@ def run(output_dir: str) -> int:
         delete(app)
 
 
-def _run_capture(out, app, retire_views, overlap):
+def _run_capture(out, app, retire_views, overlap, fixture_dir):
     from PIL import Image, ImageDraw
     from PySide6.QtCore import QPoint, QTimer, Qt
     from PySide6.QtGui import QContextMenuEvent, QFont, QFontDatabase
@@ -586,7 +598,6 @@ def _run_capture(out, app, retire_views, overlap):
     mode.show()
     app.processEvents()
 
-    fixture_dir = Path(tempfile.mkdtemp(prefix="coldsnap-parity-"))
     sizes = [(1200, 800), (800, 1200), (900, 900), (1400, 800), (800, 1100), (1100, 760)]
     paths = []
     for index, size in enumerate(sizes):

@@ -16,7 +16,8 @@ import sys
 import tempfile
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-os.environ["SNAPSMACK_HOME"] = tempfile.mkdtemp(prefix="biggie-test-")
+_scratch = tempfile.TemporaryDirectory(prefix="biggie-test-")
+os.environ["SNAPSMACK_HOME"] = _scratch.name
 _TOOL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, _TOOL)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(_TOOL)), "tools", "_shared"))
@@ -184,7 +185,8 @@ cv2.undo()
 check("Ctrl+Z removes the mosaic", biggie.serialize_blocks(cv2.to_blocks()),
       "<h2>Head</h2>\n\nBody one\n\nBody two")
 
-_d = tempfile.mkdtemp()
+_d = os.path.join(_scratch.name, "photos")
+os.mkdir(_d)
 _paths = []
 # 2000x1500, not 400x300. The canvas composes with the SITE's rules now, and
 # the site REFUSES TO UPSCALE a photograph past its original size: a one-left
