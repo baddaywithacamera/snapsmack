@@ -5032,6 +5032,11 @@
         "predicates": 4,
         "thresholds": []
     },
+    "snapsmack-ca-pages-build-groups-every-page-regression.php": {
+        "assertions": 11,
+        "predicates": 14,
+        "thresholds": []
+    },
     "snapsmack-ca-tools-spacing-regression.php": {
         "assertions": 1,
         "predicates": 1,

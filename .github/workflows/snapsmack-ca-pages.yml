@@ -1,0 +1,61 @@
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the YAML SNAPSMACK EOF marker.
+#
+# Builds the unchanging part of snapsmack.ca for Cloudflare Pages from the
+# same PHP source the live site runs (tools/_build/render-snapsmack-ca-static.php).
+#
+# BUILD ONLY. This workflow cannot deploy: the deploy job is switched off
+# with `if: false`, and the Cloudflare token it would need does not exist.
+# Turning deployment on is Sean's decision and a reviewed commit (PM room
+# 23420). Until then the built site is kept as a downloadable artifact so it
+# can be checked.
+
+name: snapsmack.ca Pages build
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'projects/snapsmack-ca/**'
+      - 'tools/_build/render-snapsmack-ca-static.php'
+      - '.github/workflows/snapsmack-ca-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, mbstring, dom
+          coverage: none
+      - name: Render the static site
+        run: php tools/_build/render-snapsmack-ca-static.php dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snapsmack-ca-pages
+          path: dist
+          include-hidden-files: true
+          retention-days: 14
+
+  deploy:
+    needs: build
+    if: false   # switched off until Sean says go; see the header
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snapsmack-ca-pages
+          path: dist
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=snapsmack-ca
+
+# ===== SNAPSMACK EOF =====
