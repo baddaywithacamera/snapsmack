@@ -243,6 +243,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 31</span><a href="#o062">OPAUDIT 062 &mdash; OH SNAP&rsquo;s local engine sandbox was asked for repeatedly and not built</a></li>
                 <li><span class="idx-date">Dec 30</span><a href="#o061">OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#o060">OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</a></li>
                 <li><span class="idx-date">Dec 26</span><a href="#o059">OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</a></li>
@@ -310,6 +311,12 @@ require_once __DIR__ . '/includes/header.php';
     </section>
     <section class="posts">
         <div class="wrap">
+
+            <div class="entry" id="o062">
+                <div class="entry-top"><h3>OPAUDIT 062 &mdash; OH SNAP&rsquo;s local engine sandbox was asked for repeatedly and not built</h3><span class="date">2026-12-31</span><span class="state open">Open</span></div>
+                <p>OH SNAP was meant to help a user create engines that run locally in their own sandbox, separate from skins and the CMS, with useful and safe engines submittable to a future CMS build. Instead, only the shared-skin security rules were built; OH SNAP refused skins needing extra engines, wrote an empty engine list on export, and the CMS had no way to install or run user engines or accept submissions. Despite rulings on 16 December 2026 (rooms 18124 and 18127) and 31 December 2026 (room 23138), the work was held at &ldquo;design only&rdquo; until the owner ordered the JavaScript engine sandbox built at 09:48 on 31 December. Status: NOT BUILT (PHP engines remain an open question).</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-31-062-oh-snap-local-engine-sandbox-not-built.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
 
             <div class="entry" id="o061">
                 <div class="entry-top"><h3>OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</h3><span class="date">2026-12-30</span><span class="state open">Open</span></div>
