@@ -1364,6 +1364,27 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 . '<span class="ss-grid-nav-label">' . snap_escape_html($label) . '</span></a>';
         }
         $html .= '</div>';
+    } elseif ($name === 'photo-filmstrip') {
+        $items = $data['items'] ?? [];
+        if ($items) {
+            $base = defined('BASE_URL') ? (string)BASE_URL : '/';
+            $current = (int)($data['current_id'] ?? 0);
+            $html = '<div class="htbs-filmstrip">';
+            foreach ($items as $photo) {
+                $thumb = (string)($photo['img_thumb_square'] ?? '');
+                $original = (string)($photo['img_file'] ?? '');
+                if ($thumb === '' && $original !== '') {
+                    $thumb = dirname($original) . '/thumbs/t_' . basename($original);
+                }
+                $url = snap_route_url_raw('photo', ['slug' => $photo['img_slug'] ?? '']);
+                $title = snap_escape_attr($photo['img_title'] ?? '');
+                $active = (int)($photo['id'] ?? 0) === $current ? ' active' : '';
+                $html .= '<a href="' . snap_escape_url($url) . '" class="htbs-filmstrip-item' . $active
+                    . '" title="' . $title . '"><img src="' . snap_escape_url($base . ltrim($thumb, '/'))
+                    . '" alt="' . $title . '" loading="lazy"></a>';
+            }
+            $html .= '</div>';
+        }
     } elseif ($name === 'photo-navigation') {
         $comments = is_array($data['comments'] ?? null) ? $data['comments'] : [];
         $enabled = !array_key_exists('comments_enabled', $data) || !empty($data['comments_enabled']);

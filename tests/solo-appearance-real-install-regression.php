@@ -128,17 +128,19 @@ $cases = [
     'hip-to-be-square' => [
         'states' => [['htbs_show_filmstrip' => '0'], ['htbs_show_filmstrip' => '1']],
         'probes' => [
+            ['name' => 'filmstrip', 'selector' => '.htbs-filmstrip', 'props' => []],
+            ['name' => 'current', 'selector' => '.htbs-filmstrip-item.active[href$="/seed-2"]', 'props' => []],
+            ['name' => 'nearby', 'selector' => '.htbs-filmstrip-item[href$="/seed-1"]', 'props' => []],
             ['name' => 'stage', 'selector' => '#scroll-stage', 'props' => []],
             ['name' => 'nav', 'selector' => '#infobox', 'props' => []],
         ],
-        // This layout draws no filmstrip element at all (a separate owner
-        // decision in the ticket), so only the switch's two effects that the
-        // layout does carry are held here: the class, and the navigation.
         'expect' => static function (array $state, array $p): array {
             $on = $state['htbs_show_filmstrip'] === '1';
             $bad = [];
+            if ((bool)($p['filmstrip']['drawn'] ?? false) !== $on) $bad[] = 'filmstrip ' . ($on ? 'not drawn' : 'still drawn');
+            if ($on && (empty($p['current']['drawn']) || empty($p['nearby']['drawn']))) $bad[] = 'filmstrip links are missing or hidden';
             if (str_contains((string)($p['stage']['classes'] ?? ''), 'has-filmstrip') !== $on) $bad[] = 'has-filmstrip ' . ($on ? 'missing' : 'still set');
-            if (!$on && empty($p['nav']['drawn'])) $bad[] = 'photo navigation hidden with the filmstrip off';
+            if ((bool)($p['nav']['drawn'] ?? false) === $on) $bad[] = 'traditional navigation does not follow the filmstrip';
             return $bad;
         },
     ],

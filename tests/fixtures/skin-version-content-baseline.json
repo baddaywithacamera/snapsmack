@@ -75,8 +75,8 @@
             "description_sha256": "8924f1e5b060033ba270f1331a9c3001402c8e89e21d011ad210d01209d32092"
         },
         "hip-to-be-square": {
-            "version": "1.3.23",
-            "files_sha256": "6633cc56f8963ac8440cbc5de65eefccd61c6aa2e4d3b656344bfe06e731cb39",
+            "version": "0.7.24",
+            "files_sha256": "ee4a24216380551603381338187a6879eb95afe18beb7f6ad9efcd4736bd2bde",
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6",
             "description_sha256": "ee263861cfa773d12cf38b371829fd40750bdf572fff721c7482a13b8fa2b2af"
         },
