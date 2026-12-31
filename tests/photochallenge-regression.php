@@ -390,11 +390,12 @@ pc_test(str_contains($photo, 'function pc_failed_entry_dm_drafts')
     'failed-entry messages are not review-only drafts');
 pc_test(str_contains($admin, "action === 'reopen_round'")
     && str_contains($admin, 'name="action" value="reopen_round"')
-    && str_contains($admin, 'name="reopen_week_key"')
+    && !str_contains($admin, 'reopen_week_key')
+    && !str_contains($admin, 'reopen_start')
     && str_contains($admin, 'name="reopen_until"')
     && str_contains($admin, 'value="open"')
     && str_contains($admin, '>REOPEN</button>'),
-    'closed photo challenge is missing explicit REOPEN control with closing-time / keep-open choices');
+    'closed photo challenge is missing explicit server-derived REOPEN control with closing-time / keep-open choices');
 $reopen_extended = pc_window([
     'photochallenge_window_mode'    => 'extended',
     'photochallenge_open_since'     => '2026-09-03 10:00:00',

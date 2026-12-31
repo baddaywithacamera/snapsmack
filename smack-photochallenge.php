@@ -86,8 +86,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {   // CSRF already enforced in auth-
 
     } elseif ($action === 'reopen_round') {
         $cur_win = pc_window($settings);
-        $week_key = trim((string)($_POST['reopen_week_key'] ?? '')) ?: (string)$cur_win['week_key'];
-        $start = trim((string)($_POST['reopen_start'] ?? '')) ?: (string)$cur_win['start'];
+        $week_key = (string)$cur_win['week_key'];
+        $start = (string)$cur_win['start'];
         $reopen_mode = (string)($_POST['reopen_mode'] ?? 'extended');
         if ($reopen_mode === 'open') {
             sv_set_setting($pdo, $settings, 'photochallenge_open_since', $start);
@@ -586,14 +586,12 @@ include 'core/sidebar.php';
         <?php endif; ?>
         <?php if (!$win['open']): ?>
         <?php $reopen_default_until = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+24 hours')->format('Y-m-d\\TH:i'); ?>
-        <form method="post" action="" class="photochallenge-s04" style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(128,128,128,0.2);">
+        <form method="post" action="" class="photochallenge-s04 photochallenge-s04-reopen">
             <?php csrf_field(); ?>
             <input type="hidden" name="action" value="reopen_round">
-            <input type="hidden" name="reopen_week_key" value="<?php echo $esc($win['week_key']); ?>">
-            <input type="hidden" name="reopen_start" value="<?php echo $esc($win['start']); ?>">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <div class="photochallenge-reopen-row">
                 <label><input type="radio" name="reopen_mode" value="extended" checked> Close at (UTC):</label>
-                <input type="datetime-local" name="reopen_until" value="<?php echo $esc($reopen_default_until); ?>" style="max-width:220px;">
+                <input type="datetime-local" name="reopen_until" class="photochallenge-reopen-until" value="<?php echo $esc($reopen_default_until); ?>">
                 <label><input type="radio" name="reopen_mode" value="open"> Keep open</label>
                 <button type="submit" class="btn-smack">REOPEN</button>
             </div>
