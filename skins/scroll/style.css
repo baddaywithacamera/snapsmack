@@ -389,6 +389,12 @@ a { color: inherit; }
    filtered. */
 .scroll-nav-filter { position: relative; display: inline-flex; }
 .scroll-nav-filter > button.ss-grid-nav-link { font: inherit; cursor: pointer; }
+.scroll-nav-filter > .saf-panel {
+    /* Align to the SCROLL filter button when the shared archive CSS is loaded. */
+    left: auto;
+    right: 0;
+    transform: none;
+}
 .saf-wrap { position: relative; }
 .saf-panel {
     display: none;
