@@ -63,6 +63,17 @@ const CAS_EXEMPT_FILES = [
     'core/monthly-activity-summary.php' => 'builds the HTML body of an outgoing email (PM 16397)',
 ];
 
+/**
+ * Historical commits that added inline styles without a trailer before those
+ * styles were moved to CSS in a follow-up commit (PM 23370 / Muse 23374).
+ * Accepted in --since only while every style addition they introduced is
+ * absent from the target revision's file contents.
+ */
+const CAS_RECONCILED_COMMITS = [
+    '3599428f95c27934c6c55c4530b91de9484c273b' => 'SS-1487 search form styles moved to admin-theme-geometry-master.css in 1f214b666',
+    '6856a6042bc671ac0c0222e11cd37c09086bd6c6' => 'SS-1285 reopen styles moved to admin-quota.css in 17740071d',
+];
+
 /** True when a repository-relative path is code this rule reads. */
 function cas_path_checked(string $path): bool
 {
@@ -248,6 +259,49 @@ function cas_subtract(array $found, array $allowed): array
     return $left;
 }
 
+/**
+ * Normalised style keys present in one file's contents.
+ * @return array<string,true>
+ */
+function cas_file_style_keys(string $file, string $contents): array
+{
+    $keys = [];
+    foreach (preg_split('/\r?\n/', $contents) as $line) {
+        foreach (cas_line_hits($file, $line) as [, $styleText]) {
+            $keys[preg_replace('/\s+/', ' ', trim($styleText))] = true;
+        }
+    }
+    return $keys;
+}
+
+/**
+ * Filter a reconciled historical commit's additions against $rev: an addition
+ * is forgiven only while its style key is absent from $rev's file contents.
+ */
+function cas_filter_reconciled(string $sha, array $found, string $rev = 'HEAD', ?callable $readFile = null): array
+{
+    if (!$found || !isset(CAS_RECONCILED_COMMITS[$sha])) return $found;
+    $keysByFile = [];
+    $left = [];
+    foreach ($found as $p) {
+        $file = $p['file'];
+        if (!array_key_exists($file, $keysByFile)) {
+            if ($readFile !== null) {
+                $contents = $readFile($file);
+                $keysByFile[$file] = is_string($contents) ? cas_file_style_keys($file, $contents) : null;
+            } else {
+                [$code, $contents] = cas_git(['show', $rev . ':' . $file]);
+                $keysByFile[$file] = $code === 0 ? cas_file_style_keys($file, $contents) : null;
+            }
+        }
+        $keys = $keysByFile[$file];
+        if ($keys === null || isset($keys[$p['key']])) {
+            $left[] = $p;
+        }
+    }
+    return $left;
+}
+
 function cas_report(string $where, array $problems): void
 {
     fwrite(STDOUT, "\n[inline style] {$where} adds style to code:\n");
@@ -313,7 +367,7 @@ function cas_main(array $argv): int
         foreach (array_filter(preg_split('/\r?\n/', trim($log))) as $row) {
             [$sha, $ct] = explode(' ', $row) + [1 => '0'];
             if ((int)$ct < $since) continue;
-            $found = cas_commit_problems($sha);
+            $found = cas_filter_reconciled($sha, cas_commit_problems($sha), $rev);
             if (!$found) continue;
             [, $subject] = cas_git(['log', '-1', '--format=%s', $sha]);
             cas_report('Commit ' . substr($sha, 0, 9) . ' "' . mb_strimwidth($subject, 0, 70, '...') . '"', $found);
