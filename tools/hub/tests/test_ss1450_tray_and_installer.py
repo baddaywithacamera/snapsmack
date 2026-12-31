@@ -55,6 +55,7 @@ def test_tray_quit_uses_normal_window_close(hq, monkeypatch):
 @pytest.mark.parametrize(("scenario", "expected"), [
     ("absent", "True:0"), ("blank", "False:0"), ("decline", "False:0"),
     ("accept", "True:1"), ("stays_open", "False:1"),
+    ("unreadable_path", "blocked:0"), ("enumeration_failed", "blocked:0"),
 ])
 def test_installer_requires_consent_and_observes_exit(tmp_path, scenario, expected):
     harness = tmp_path / "exercise-close.ps1"
@@ -63,13 +64,19 @@ param([string]$ScriptPath, [string]$Scenario)
 $ErrorActionPreference = 'Stop'
 . $ScriptPath -Executable 'C:\fixture\SNAP HQ.exe'
 $script:requests = 0
-$process = [pscustomobject]@{HasExited = $false}
+$imagePath = if ($Scenario -eq 'unreadable_path') { $null } else { 'C:\fixture\SNAP HQ.exe' }
+$process = [pscustomobject]@{
+    HasExited = $false
+    ProcessName = 'SNAP HQ'
+    MainModule = [pscustomobject]@{FileName = $imagePath}
+}
 $process | Add-Member ScriptMethod CloseMainWindow {
     $script:requests++
     return $true
 }
-function Get-InstalledHqProcess([string]$Target) {
-    if ($Target -ne 'C:\fixture\SNAP HQ.exe') { throw 'wrong executable' }
+function Get-Process([string]$ErrorAction) {
+    if ($ErrorAction -ne 'Stop') { throw 'process enumeration errors must be fatal' }
+    if ($Scenario -eq 'enumeration_failed') { throw 'fixture cannot enumerate processes' }
     if ($Scenario -eq 'absent' -or ($Scenario -eq 'accept' -and $script:requests)) { return }
     $process
 }
@@ -82,7 +89,8 @@ function Read-Host([string]$Prompt) {
         default { return 'yes' }
     }
 }
-$closed = Confirm-HqClosed 'C:\fixture\SNAP HQ.exe'
+try { $closed = Confirm-HqClosed 'C:\fixture\SNAP HQ.exe' }
+catch { $closed = 'blocked' }
 Write-Output "${closed}:$script:requests"
 """, encoding="utf-8")
     result = subprocess.run(

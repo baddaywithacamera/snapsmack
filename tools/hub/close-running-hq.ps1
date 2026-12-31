@@ -3,9 +3,14 @@ param([Parameter(Mandatory = $true)][string]$Executable)
 
 function Get-InstalledHqProcess([string]$Target) {
     $name = [IO.Path]::GetFileNameWithoutExtension($Target)
-    foreach ($process in [Diagnostics.Process]::GetProcessesByName($name)) {
+    foreach ($process in (Get-Process -ErrorAction Stop)) {
+        if ($process.ProcessName -ine $name) { continue }
         try {
-            if ($process.MainModule.FileName -ieq $Target) { $process }
+            $imagePath = $process.MainModule.FileName
+            if ([string]::IsNullOrWhiteSpace($imagePath)) {
+                throw 'The executable path for SNAP HQ could not be read.'
+            }
+            if ($imagePath -ieq $Target) { $process }
         } catch {
             if (!$process.HasExited) { throw }
         }
