@@ -238,6 +238,35 @@ def test_slapper_faces(monkeypatch, tmp_path):
     assert run_checks(str(tmp_path)) == []
 
 
+def test_cluster_unnamed_scales_and_matches_reference(tmp_path):
+    import random
+    import time
+    import slapper_faces as sf
+
+    rng = random.Random(7)
+    store = sf.FaceStore(str(tmp_path / "faces"))
+    bases = [[rng.gauss(0, 1) for _ in range(128)] for _ in range(80)]
+    for idx in range(1200):
+        base = bases[idx % 80]
+        emb = [v + rng.gauss(0, 0.05) for v in base]
+        store.photos[f"photo_{idx:04d}.jpg"] = {
+            "mtime": 1.0,
+            "faces": [{
+                "box": [0, 0, 10, 10], "score": 0.9, "emb": emb,
+                "person": None, "confirmed": False, "suggested": None,
+                "rejected": [],
+            }],
+        }
+
+    started = time.perf_counter()
+    groups = store.cluster_unnamed()
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+
+    assert len(groups) == 80
+    assert all(len(group) == 15 for group in groups)
+    assert elapsed_ms < 250.0
+
+
 if __name__ == "__main__":
     _tmp = tempfile.mkdtemp(prefix="slapper-faces-")
     # Without this the sandbox outlives the run, and %TEMP% collects a
