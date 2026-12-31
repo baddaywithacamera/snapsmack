@@ -211,6 +211,10 @@ if (($_POST['action'] ?? '') === 'ai_spendcap') {
 }
 
 if (isset($_POST['save_settings'])) {
+    if (isset($_POST['settings']['greymatter_mode'])) {
+        smack_require_admin();
+        $_POST['settings']['greymatter_mode'] = $_POST['settings']['greymatter_mode'] === '1' ? '1' : '0';
+    }
     // Checkboxes that are unchecked send no POST value; default them to '0' before saving.
     $checkbox_keys = ['landing_only', 'ste_enabled'];
     foreach ($checkbox_keys as $ck) {
@@ -435,6 +439,11 @@ include 'core/sidebar.php';
                 </div>
 
                 <div class="post-col-right">
+                    <label for="greymatter-mode">EDITOR VOCABULARY AND ADMIN COLOURS</label>
+                    <select id="greymatter-mode" name="settings[greymatter_mode]">
+                        <option value="0"<?php echo ($settings['greymatter_mode'] ?? '0') !== '1' ? ' selected' : ''; ?>>SNAPSMACK default interface</option>
+                        <option value="1"<?php echo ($settings['greymatter_mode'] ?? '0') === '1' ? ' selected' : ''; ?>>Throwback: Greymatter colour scheme + greycodes in the editor</option>
+                    </select>
                     <label>HEADER MODE</label>
                     <?php if (($settings['site_mode'] ?? 'photoblog') === 'carousel'): ?>
                     <div class="read-only-display">TEXT MODE — GramOfSmack is text-only</div>

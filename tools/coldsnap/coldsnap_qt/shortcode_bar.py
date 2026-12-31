@@ -96,6 +96,7 @@ class ShortcodeBar(QWidget):
     def __init__(self, editor: QPlainTextEdit, parent=None):
         super().__init__(parent)
         self.editor = editor
+        self.shortcode_names = {}
 
         col = QVBoxLayout(self)
         col.setContentsMargins(0, 0, 0, 0)
@@ -161,7 +162,17 @@ class ShortcodeBar(QWidget):
         return b
 
     # -- insert primitives (port of insertAtCursor) ---------------------------
+    def insertion_syntax(self, template: str) -> str:
+        def replace(match):
+            slash, canonical, arguments = match.groups()
+            name = self.shortcode_names.get(canonical.lower())
+            return "{{" + slash + name + arguments + "}}" if name is not None else match.group()
+
+        return re.sub(r"\[(/?)([a-z][a-z0-9_-]*)([^\[\]\r\n]*)\]", replace, template, flags=re.I)
+
     def _wrap(self, before: str, after: str = ""):
+        before = self.insertion_syntax(before)
+        after = self.insertion_syntax(after)
         c = self.editor.textCursor()
         sel = c.selectedText().replace(" ", "\n")
         start = c.selectionStart()

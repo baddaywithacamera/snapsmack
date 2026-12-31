@@ -12,7 +12,7 @@
 
 
 return [
-    'name'        => '50 Shades of Greymatter',
+    'name'        => 'Grey Day',
     'version'     => '1.0',
     'author'      => 'Sean McCormick',
     'support'     => 'sean@baddaywithacamera.ca',

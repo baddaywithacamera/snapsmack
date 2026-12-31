@@ -153,6 +153,7 @@
         var size  = document.getElementById('asset-sc-size').value;
         var align = document.getElementById('asset-sc-align').value;
         var tag   = '[img:' + selectedAsset.id + '|' + size + '|' + align + ']';
+        tag = window.SnapShortcodeVocabulary?.format(tag) ?? tag;
 
         var ta    = pickerTarget;
         var start = ta.selectionStart;

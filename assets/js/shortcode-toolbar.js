@@ -20,9 +20,12 @@
 (function () {
     'use strict';
 
+    const insertionSyntax = window.SnapShortcodeVocabulary?.format ?? (template => template);
+
     // --- Utility: insert text at cursor position in a textarea ---
     function insertAtCursor(textarea, before, after) {
-        after = after || '';
+        before = insertionSyntax(before);
+        after = insertionSyntax(after || '');
         var start = textarea.selectionStart;
         var end   = textarea.selectionEnd;
         var text  = textarea.value;

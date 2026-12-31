@@ -25,7 +25,8 @@ function updateShortcode(id) {
     const size    = card.querySelector('.size-select').value;
     const align   = card.querySelector('.align-select').value;
     const display = card.querySelector('.shortcode-display');
-    display.innerText = `[img:${id}|${size}|${align}]`;
+    const tag = `[img:${id}|${size}|${align}]`;
+    display.innerText = window.SnapShortcodeVocabulary?.format(tag) ?? tag;
 }
 
 if (fileInput) {

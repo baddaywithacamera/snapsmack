@@ -1437,6 +1437,10 @@ class TakeMode(QWidget):
         self._thumb_job = None
         super().closeEvent(event)
 
+    def set_shortcode_names(self, names: dict):
+        self.body.bar.shortcode_names = names
+        self._refresh_block_actions(self.body.is_biggie())
+
     def _refresh_block_actions(self, visual: bool):
         self.page_card.setProperty("textView", not visual)
         self.page_card.style().unpolish(self.page_card)
@@ -1444,7 +1448,7 @@ class TakeMode(QWidget):
         if hasattr(self, "text_view_hint"):
             self.text_view_hint.setVisible(not visual)
         self.blocks_tray.set_actions(
-            "BLOCKS" if visual else "SHORTCODES",
+            "BLOCKS" if visual else ("GREYCODES" if self.body.bar.shortcode_names else "SHORTCODES"),
             self._visual_block_actions() if visual else self._text_block_actions())
         self._update_page_chrome()
         self.blocksStateChanged.emit(self.blocks_open(), self.blocks_header_label())
@@ -1495,7 +1499,7 @@ class TakeMode(QWidget):
                         lambda: bar._wrap("<h3>", "</h3>")),
             BlockAction("BQ", "Blockquote", "WRITE", "<blockquote>…</blockquote>",
                         lambda: bar._wrap("<blockquote>", "</blockquote>")),
-            BlockAction("PULL", "Pull quote", "WRITE", "[pullquote]…[/pullquote]",
+            BlockAction("PULL", "Pull quote", "WRITE", bar.insertion_syntax("[pullquote]…[/pullquote]"),
                         lambda: bar._wrap("[pullquote]", "[/pullquote]")),
             BlockAction("HR", "Divider", "PLACE", "<hr>",
                         lambda: bar._wrap("\n<hr>\n")),
@@ -1507,13 +1511,13 @@ class TakeMode(QWidget):
                         self._pick_tray_photo),
             BlockAction("WIDTH", "Image width", "PLACE", "Resize the image at the text cursor",
                         self._resize_text_image),
-            BlockAction("COL 2", "2 columns", "PLACE", "[columns=2]…[/columns]",
+            BlockAction("COL 2", "2 columns", "PLACE", bar.insertion_syntax("[columns=2]…[/columns]"),
                         lambda: bar._columns(2)),
-            BlockAction("COL 3", "3 columns", "PLACE", "[columns=3]…[/columns]",
+            BlockAction("COL 3", "3 columns", "PLACE", bar.insertion_syntax("[columns=3]…[/columns]"),
                         lambda: bar._columns(3)),
-            BlockAction("DROP", "Drop cap", "WRITE", "[dropcap]…[/dropcap]",
+            BlockAction("DROP", "Drop cap", "WRITE", bar.insertion_syntax("[dropcap]…[/dropcap]"),
                         lambda: bar._wrap("[dropcap]", "[/dropcap]")),
-            BlockAction("SPACER", "Space", "PLACE", "[spacer:20]", bar._spacer),
+            BlockAction("SPACER", "Space", "PLACE", bar.insertion_syntax("[spacer:20]"), bar._spacer),
             BlockAction("MOSAIC", "Mosaic", "PLACE",
                         "[mosaic=1,2 layout=asymmetric] (built from the photo picker)",
                         self._insert_mosaic),

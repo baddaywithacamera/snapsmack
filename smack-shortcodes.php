@@ -35,6 +35,7 @@ if (($settings['site_mode'] ?? 'photoblog') === 'carousel') {
 
 // --- PARSER INSTANCE ---
 $parser = new SnapSmack($pdo);
+$greycodes = snap_greycodes_enabled($settings);
 
 // --- SHORTCODE DEFINITIONS ---
 // Each entry: [syntax, description, sample content to pass through parseContent()]
@@ -182,14 +183,17 @@ include 'core/sidebar.php';
 </style>
 
 <div class="main">
-    <h2>SMACKCODES</h2>
+    <h2><?php echo $greycodes ? 'GREYCODES' : 'SMACKCODES'; ?></h2>
     <p class="admin-lede">Available in posts and pages on SMACKONEOUT and SMACKTALK installs. Paste the syntax into any content field — the parser handles the rest.</p>
+    <?php if ($greycodes): ?>
+    <p>Greycodes and Smackcodes can be mixed in the same post. Greymatter template variables, karma, mood and music, custom fields, and GIF emoticons have no post-code equivalent here.</p>
+    <?php endif; ?>
 
-    <?php foreach ($shortcodes as $sc): ?>
+    <?php foreach ($shortcodes as $sc): $syntax = $greycodes ? snap_greycode_example($sc['syntax']) : $sc['syntax']; ?>
     <div class="shortcode-entry">
         <div class="shortcode-header">
-            <code class="shortcode-syntax"><?php echo htmlspecialchars($sc['syntax']); ?></code>
-            <button class="shortcode-copy" data-copy="<?php echo htmlspecialchars($sc['syntax']); ?>">Copy</button>
+            <code class="shortcode-syntax"><?php echo htmlspecialchars($syntax); ?></code>
+            <button class="shortcode-copy" data-copy="<?php echo htmlspecialchars($syntax, ENT_QUOTES); ?>">Copy</button>
         </div>
         <div class="shortcode-desc"><?php echo $sc['desc']; ?></div>
         <?php if (isset($sc['sample'])): ?>

@@ -61,6 +61,15 @@ ed, bar = fresh("pull this", select=True)
 bar._wrap("[pullquote]", "[/pullquote]")
 check("pullquote wrap", ed.toPlainText(), "[pullquote]pull this[/pullquote]")
 
+ed, bar = fresh("[site_name]", select=True)
+bar.shortcode_names = {"pullquote": "pullquote", "site_name": "sitename"}
+bar._wrap("[pullquote]", "[/pullquote]")
+check("site selection changes new tokens only", ed.toPlainText(), "{{pullquote}}[site_name]{{/pullquote}}")
+bar.shortcode_names = {}
+bar.insert("[site_name]")
+check("switching back does not rewrite existing tokens", ed.toPlainText(),
+      "{{pullquote}}[site_name]{{/pullquote}}[site_name]")
+
 # --- list: selected lines become <li> items (web insertList) -----------------
 ed, bar = fresh("alpha\nbeta\ngamma", select=True)
 bar._list("ul")
