@@ -69,6 +69,21 @@ foreach (glob($root . '/projects/snapsmack-ca/faq-*.php') ?: [] as $f) {
 $check('the build refuses to empty a folder that is not a previous build', str_contains($script, 'is not empty and is not a previous build'));
 $check('the source folder is never written to', str_contains($script, "rs_copy_tree(\$src, \$work)") && !str_contains($script, 'file_put_contents("$src'));
 
+// THE ROUTER. Every installed site calls snapsmack.ca/releases/... by exact
+// address; only the origin addresses may run code, and nothing else.
+$routes = $list('ORIGIN_ROUTES');
+$check('the router covers exactly the addresses that stay on the server',
+    $routes === ['/releases/*', '/smack-central/*', '/api/*', '/install-manifest.php', '/sc-network-api.php', '/sc-subscribe-redirect.php']);
+$check('the build writes _routes.json from that list and copies the router',
+    str_contains($script, "'include' => ORIGIN_ROUTES") && str_contains($script, "copy(\$worker, \"\$out/_worker.js\")"));
+$worker = (string)@file_get_contents($root . '/tools/_build/pages/_worker.js');
+$check('the router refuses when ORIGIN_BASE is not set', str_contains($worker, 'ORIGIN_BASE is not set') && str_contains($worker, 'status: 502'));
+$check('the router never follows a redirect itself', str_contains($worker, "redirect: 'manual'"));
+$check('the router always hands back plain bytes (the CMS updater reads latest.json without asking for gzip)',
+    str_contains($worker, "out.delete('content-encoding')") && !preg_match('/if \(enc && /', $worker));
+$check('a redirect naming the origin is pointed back at the visitor\'s address', str_contains($worker, "out.set('location', url.origin"));
+$check('the request body is passed on for writes', str_contains($worker, 'init.body = request.body'));
+
 $wf = (string)file_get_contents($root . '/.github/workflows/snapsmack-ca-pages.yml');
 $check('the workflow builds with the render script', str_contains($wf, 'php tools/_build/render-snapsmack-ca-static.php dist'));
 $check('the workflow cannot deploy (deploy job is if: false)', (bool)preg_match('/\n  deploy:\n(?:.*\n){0,2}    if: false/', $wf));

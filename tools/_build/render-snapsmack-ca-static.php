@@ -47,6 +47,13 @@ const PLAIN_DIRS = ['img', 'opaudits', 'secaudits', 'assets', 'licenses', '.well
 const PLAIN_FILES = ['logo.png', 'favicon.png', 'ss_favicon.png', 'sitemap.xml', 'robots.txt', 'llms.txt'];
 // Top-level names that are deliberately never published (not site content).
 const NOT_PUBLISHED = ['.gitignore', 'includes'];
+// Addresses that stay on Sean's server. _routes.json sends only these to the
+// router (_worker.js); everything else is a plain file, so ordinary page views
+// never run code or count against the Functions allowance.
+const ORIGIN_ROUTES = [
+    '/releases/*', '/smack-central/*', '/api/*',
+    '/install-manifest.php', '/sc-network-api.php', '/sc-subscribe-redirect.php',
+];
 const RELEASE_FEEDS = [
     'stable' => 'https://snapsmack.ca/releases/latest.json',
     'dev'    => 'https://snapsmack.ca/releases/latest-dev.json',
@@ -202,6 +209,11 @@ try {
     // 308 to the extensionless address and the URL changes. "/" is served
     // from index.php by one rewrite, and needs the same header.
     file_put_contents("$out/_headers", "/*.php\n  Content-Type: text/html; charset=utf-8\n/\n  Content-Type: text/html; charset=utf-8\n");
+    $worker = $root . '/tools/_build/pages/_worker.js';
+    if (!is_file($worker)) rs_fail('the router tools/_build/pages/_worker.js is missing');
+    copy($worker, "$out/_worker.js");
+    file_put_contents("$out/_routes.json", json_encode(['version' => 1, 'include' => ORIGIN_ROUTES, 'exclude' => []],
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     file_put_contents("$out/_redirects", implode("\n", array_merge(['/ /index.php 200'], $redirects)) . "\n");
     echo "{$written} pages rendered to {$out}\n";
 } finally {
