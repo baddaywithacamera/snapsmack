@@ -1,3 +1,7 @@
+/**
+ * Formats editor insertions using the vocabulary supplied by the admin header.
+ */
+
 // SNAPSMACK_EOF_HEADER
 // The final line must be // ===== SNAPSMACK EOF =====
 
@@ -10,13 +14,13 @@
     const enabled = settings?.dataset.greycodes === '1';
     const format = (template, useGreys = enabled) => {
         if (!useGreys) return template;
-        return template.replace(/\[(\/?)([a-z][a-z0-9_-]*)([^\[\]\r\n]*)\]/gi, (token, slash, name, args) => {
+        return template.replace(/\[(\/?)([a-z][a-z0-9_-]*)([^\[\]\n\r]*)\]/gi, (token, slash, name, args) => {
             const key = name.toLowerCase();
             return Object.hasOwn(names, key) ? '{{' + slash + names[key] + args + '}}' : token;
         });
     };
     function formatLink(url, label, newTab, nofollow) {
-        if (!enabled || nofollow || /[{}<>\r\n]/.test(label) || /[{}<>\s]/.test(url)) return null;
+        if (!enabled || nofollow || /[{}<>\n\r]/.test(label) || /[{}<>\s]/.test(url)) return null;
         const email = /^mailto:/i.test(url);
         if (!email && !/^https?:\/\//i.test(url)) return null;
         if (email && newTab) return null;

@@ -119,4 +119,8 @@ button:hover, .btn-secondary:hover, .btn-primary:hover, .btn-danger:hover {
     color: var(--gm-paper);
 }
 
+.asset-thumb-wrapper {
+    background-color: #808080;
+}
+
 /* ===== SNAPSMACK EOF ===== */

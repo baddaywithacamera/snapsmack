@@ -20,8 +20,9 @@ require_once 'core/svg-sanitizer.php';   // sanitize admin-uploaded SVG branding
 // --- THEME DISCOVERY ---
 // Scans available skins and admin themes, populating selector dropdowns.
 
-$active_skin_db  = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'active_skin'")->fetchColumn();
-$active_theme_db = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'active_theme'")->fetchColumn();
+$settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+$active_skin_db = $settings['active_skin'] ?? null;
+$active_theme_db = $settings['active_theme'] ?? null;
 
 // --- PUBLIC SKIN DISCOVERY ---
 $skin_dirs       = array_filter(glob('skins/*'), 'is_dir');
