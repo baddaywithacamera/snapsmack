@@ -84,8 +84,21 @@ foreach ($expectedAuthors as $postId => $expectedAuthor) {
         throw new RuntimeException("Public photographer lookup did not honor display-name and publication rules for image {$postId}.");
     }
 }
+$pdo->exec("INSERT INTO snap_users VALUES
+    (3,'private-third-login','Zoe & Camera'), (4,'private-fourth-login','Draft only'),
+    (5,'private-fifth-login','Future only'), (6,'private-sixth-login',X'090A')");
+$pdo->exec("INSERT INTO snap_images VALUES
+    (8,3,'published','2026-12-30'), (9,4,'draft','2026-12-30'),
+    (10,5,'published','2027-01-01'), (11,6,'published','2026-12-30'),
+    (12,3,'published','2026-12-30')");
+if ($repository->publicPhotographers() !== [
+    ['id' => 1, 'label' => 'Photo Writer'],
+    ['id' => 3, 'label' => 'Zoe & Camera'],
+]) {
+    throw new RuntimeException('The Photographer filter must only list nonempty public labels for published photographs.');
+}
 $pdo->exec('ALTER TABLE snap_images DROP COLUMN user_id');
-if ($repository->photographAuthorDisplayName(1) !== '') {
+if ($repository->photographAuthorDisplayName(1) !== '' || $repository->publicPhotographers() !== []) {
     throw new RuntimeException('An image without an author column returned a photographer.');
 }
 $pdo->exec('ALTER TABLE snap_users DROP COLUMN display_name');

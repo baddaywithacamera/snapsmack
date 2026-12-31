@@ -24,6 +24,7 @@ require_once __DIR__ . '/core/search-engine.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
 require_once __DIR__ . '/core/skin-view-contract.php';
+require_once __DIR__ . '/core/public-repository.php';
 
 // SMACKBACK: silent stat check on public page loads
 try {
@@ -485,18 +486,7 @@ try {
     // Only query per-author grouping when the column exists (see probe above).
     // Legacy installs without it simply show no author filter — the same result
     // as a genuine solo blog.
-    $all_authors = [];
-    if ($has_img_user_id) {
-        $all_authors = $pdo->query("
-            SELECT u.id, u.username
-            FROM snap_users u
-            WHERE EXISTS (
-                SELECT 1 FROM snap_images i2
-                WHERE i2.user_id = u.id AND i2.img_status = 'published'
-            )
-            ORDER BY u.username ASC
-        ")->fetchAll();
-    }
+    $all_authors = $has_img_user_id ? (new SnapPublicRepository($pdo))->publicPhotographers() : [];
 
     // --- ARCHIVE HEADING (core-wide) ---
     // When the archive is showing exactly ONE taxonomy (a single album, category,
@@ -535,7 +525,7 @@ try {
             }
         } elseif (count($filter_authors) === 1) {
             foreach ($all_authors as $_au) {
-                if ((int)$_au['id'] === (int)$filter_authors[0]) { $archive_heading = (string)$_au['username']; $archive_heading_kind = 'author'; break; }
+                if ((int)$_au['id'] === (int)$filter_authors[0]) { $archive_heading = (string)$_au['label']; $archive_heading_kind = 'author'; break; }
             }
         }
     }
@@ -666,7 +656,7 @@ if (file_exists(__DIR__ . '/' . $skin_path . '/skin-meta.php')) {
                                     <input type="checkbox" class="saf-checkbox"
                                            data-type="usr" value="<?php echo (int)$au['id']; ?>"
                                            <?php echo in_array((int)$au['id'], $filter_authors) ? 'checked' : ''; ?>>
-                                    <span class="saf-label"><?php echo htmlspecialchars(strtoupper($au['username'])); ?></span>
+                                    <span class="saf-label"><?php echo htmlspecialchars(strtoupper($au['label'])); ?></span>
                                 </label>
                                 <?php endforeach; ?>
                             </div>
