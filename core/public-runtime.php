@@ -369,6 +369,11 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     if (!empty($response['redirect'])) return $response; // e.g. a disabled archive goes home
     if (($response['kind'] ?? '') === 'post') {
         $response['author'] = $repository->postAuthorDisplayName((int)($response['item']['id'] ?? 0));
+        if ($response['author'] === '') {
+            $response['author'] = trim((string)($settings['site_author'] ?? ''));
+        }
+    } elseif (($response['kind'] ?? '') === 'photo') {
+        $response['author'] = $repository->photographAuthorDisplayName((int)($response['item']['id'] ?? 0));
     }
     $response = snapsmack_public_parse_page_content($pdo, $response);
     // Restores the dock include removed by 510b001b. The database stays in

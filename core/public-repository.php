@@ -458,6 +458,23 @@ final class SnapPublicRepository
         }
     }
 
+    /** Read the assigned photographer's display name for a published image. */
+    public function photographAuthorDisplayName(int $imageId): string {
+        if ($imageId <= 0) return '';
+        try {
+            $row = $this->one(
+                "SELECT u.display_name FROM snap_images i
+                 JOIN snap_users u ON u.id=i.user_id
+                 WHERE i.id=? AND i.img_status='published' AND i.img_date <= NOW() LIMIT 1",
+                [$imageId]
+            );
+            return trim((string)($row['display_name'] ?? ''));
+        } catch (PDOException $e) {
+            // Older installs can lack the photographer or display-name column.
+            return '';
+        }
+    }
+
     public function photographsForPost(int $postId): array {
         return $this->all(
             "SELECT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,i.img_file,
