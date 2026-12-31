@@ -116,12 +116,29 @@ $check(str_contains($hook, 'styles.returncode != 0'),
 $check(cas_commit_problems(str_repeat('0', 40)) !== [],
     'a commit the checker cannot read was passed as clean');
 
+// --- reconciled historical commits -------------------------------------------
+$check(count(CAS_RECONCILED_COMMITS) === 2,
+    'CAS_RECONCILED_COMMITS must name only the two PM-approved reconciled commits');
+foreach (CAS_RECONCILED_COMMITS as $sha => $reason) {
+    $check((bool)preg_match('/^[0-9a-f]{40}$/', $sha) && strlen(trim($reason)) >= 20,
+        "reconciled commit {$sha} has an invalid SHA or reason");
+}
+$reconciledSha = '3599428f95c27934c6c55c4530b91de9484c273b';
+$sampleAdded = cas_diff_additions($diff('smack-forum.php', [], ['<form class="forum-search-form" ' . $attr('display:flex;') . '>']));
+$check(count(cas_filter_reconciled($reconciledSha, $sampleAdded, 'HEAD', static fn(): string => '<form class="forum-search-form">')) === 0,
+    'reconciled commit was not accepted when the added style is absent from target file');
+$check(count(cas_filter_reconciled($reconciledSha, $sampleAdded, 'HEAD', static fn(): string => '<form class="forum-search-form" ' . $attr('display:flex;') . '>')) === 1,
+    'reconciled commit was forgiven even though the added style is still present in target file');
+$check(count(cas_filter_reconciled(str_repeat('a', 40), $sampleAdded, 'HEAD', static fn(): string => '<form class="forum-search-form">')) === 1,
+    'an unlisted commit was forgiven by cas_filter_reconciled');
 // --- the repository's own history since the gate began -----------------------
 // 2026-12-12 02:50 UTC, when this gate was written. Older commits are older
 // debt; see the tool's docblock.
 const ADDED_STYLE_GATE_FROM = 1797045000;
 [$gitCode] = cas_git(['rev-parse', '--git-dir']);
 if ($gitCode === 0) {
+    $check(count(cas_commit_problems($reconciledSha)) > 0,
+        '--commit mode stayed strict and still flags the historical commit directly');
     ob_start();
     $code = cas_main(['check-added-styles.php', '--since', (string)ADDED_STYLE_GATE_FROM]);
     $report = (string)ob_get_clean();
