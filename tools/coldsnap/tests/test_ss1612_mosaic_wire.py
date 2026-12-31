@@ -27,6 +27,43 @@ class FixtureSite:
         return SimpleNamespace(status_code=200, json=lambda: {"post_id": 4}, raise_for_status=lambda: None)
 
 
+@pytest.mark.parametrize(("names", "expected"), [
+    ({}, "[spacer:24]"),
+    ({"spacer": "spacer"}, "{{spacer:24}}"),
+])
+def test_visual_insertion_preserves_selected_shortcode_on_send(names, expected, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    from coldsnap_qt.mode_take import TakeMode
+    from parity_capture import isolated_settings
+
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path / "home"))
+    app = QApplication.instance() or QApplication([])
+    with isolated_settings(tmp_path):
+        mode = TakeMode(lambda: {})
+        try:
+            mode.title_edit.setText("Shortcode wire fixture")
+            mode._remote_post_id = 4
+            mode.body.bar.shortcode_names = names
+            mode.body._set_biggie(True)
+            mode.body.canvas.insert_spacer(24)
+            mode.body._set_biggie(False)
+            assert mode.body.toPlainText().strip() == expected
+            session = mode.rail.ensure_session()
+            draft = mode._build_draft(session)
+            site = FixtureSite()
+            poster = SmacktalkPoster("https://example.test", "fixture", session=site)
+            monkeypatch.setattr(poster, "_record_to_library", lambda *_: None)
+            result = poster.sync_smacktalk(draft)
+            assert result.ok, result.message
+            assert len(site.posts) == 1
+            assert site.posts[0]["content"] == expected
+        finally:
+            mode.close()
+            mode.deleteLater()
+            app.processEvents()
+
+
 def test_authored_mosaic_goes_over_the_wire_between_top_level_paragraphs(monkeypatch):
     site = FixtureSite()
     poster = SmacktalkPoster("https://example.test", "fixture", session=site)

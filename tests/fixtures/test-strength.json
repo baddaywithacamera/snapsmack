@@ -4266,10 +4266,8 @@
     },
     "shortcode-vocabulary-regression.php": {
         "assertions": 8,
-        "predicates": 2,
-        "thresholds": [
-            40
-        ]
+        "predicates": 5,
+        "thresholds": []
     },
     "shots-fired-schedule-endpoint-regression.php": {
         "assertions": 38,

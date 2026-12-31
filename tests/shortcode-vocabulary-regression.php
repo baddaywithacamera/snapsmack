@@ -7,8 +7,35 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/core/parser.php';
 
 $names = snap_shortcode_names();
-if (count($names) < 40 || count(array_unique($names)) !== count($names)) {
-    throw new RuntimeException('The shared vocabulary must contain unique aliases for the content codes.');
+$parserCodes = [];
+$parserTokens = array_merge(
+    token_get_all((string)file_get_contents(dirname(__DIR__) . '/core/parser.php')),
+    token_get_all((string)file_get_contents(dirname(__DIR__) . '/core/longform-image-rotation.php'))
+);
+foreach ($parserTokens as $token) {
+    if (!is_array($token) || $token[0] !== T_CONSTANT_ENCAPSED_STRING) continue;
+    $literal = substr($token[1], 1, -1);
+    // The parser recognizes both literal tokens and tokens in regex patterns.
+    // Exclude the [key:...] separator used only inside saved embed definitions.
+    if (preg_match('~^\[([a-z][a-z0-9_-]*)\]$~D', $literal, $plain)) {
+        $parserCodes[$plain[1]] = true;
+    }
+    preg_match_all('~\\\\\[/?([a-z][a-z0-9_-]*)~', $literal, $patternNames);
+    foreach ($patternNames[1] as $name) {
+        if ($name !== 'key') $parserCodes[$name] = true;
+    }
+    // The spacer expression shares one optional prefix between two codes.
+    preg_match_all('~\\\\\[\(([a-z]+)\?\)([a-z][a-z0-9_-]*)~', $literal, $optional, PREG_SET_ORDER);
+    foreach ($optional as $match) {
+        $parserCodes[$match[2]] = true;
+        $parserCodes[$match[1] . $match[2]] = true;
+    }
+}
+$missing = array_diff_key($parserCodes, $names);
+$unknown = array_diff_key($names, $parserCodes);
+if ($missing !== [] || $unknown !== [] || count(array_unique($names)) !== count($names)) {
+    throw new RuntimeException('Shortcode vocabulary mismatch. Missing: ' . implode(', ', array_keys($missing))
+        . '. Unknown: ' . implode(', ', array_keys($unknown)) . '. Aliases must be unique.');
 }
 foreach ($names as $canonical => $alias) {
     if (snap_normalize_greycodes('{{' . $alias . '}}') !== '[' . $canonical . ']') {
