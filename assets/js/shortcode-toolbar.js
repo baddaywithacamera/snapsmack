@@ -374,6 +374,11 @@
 
             // --- Shortcode select: insert on change, reset to placeholder ---
             toolbar.querySelectorAll('.sc-shortcode-select').forEach(function (sel) {
+                if (window.SnapShortcodeVocabulary?.enabled) {
+                    sel.title = 'Insert Greycode';
+                    const placeholder = sel.querySelector('option[value=""]');
+                    if (placeholder) placeholder.textContent = '— INSERT GREYCODE —';
+                }
                 sel.addEventListener('change', function () {
                     var sc = this.value;
                     if (sc) {

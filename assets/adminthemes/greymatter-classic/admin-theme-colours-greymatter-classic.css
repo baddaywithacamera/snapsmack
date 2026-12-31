@@ -17,9 +17,13 @@
     --gm-heading: #b0b0d0; /* cgi-bin/libs/Gm_Web.pm:172 */
     --gm-row: #fafaff; /* cgi-bin/libs/Gm_Constants.pm:27 */
     --gm-alt-row: #eef8ff; /* cgi-bin/libs/Gm_Constants.pm:28 */
+    --gm-template-heading: #e0f0ff; /* cgi-bin/gm.cgi:5503-5504 */
     --gm-error: #f00; /* cgi-bin/libs/Gm_Web.pm:130 */
     --gm-status: #00f; /* cgi-bin/libs/Gm_Web.pm:134 */
     --accent: var(--gm-ink);
+    --admin-input-bg: var(--gm-field);
+    --admin-text: var(--gm-ink);
+    --admin-border: var(--gm-ink);
     --admin-secondary-bg: var(--gm-neutral);
     --admin-secondary-fg: var(--gm-ink);
     --admin-secondary-hover-bg: var(--gm-heading);
@@ -84,6 +88,27 @@ button[type="reset"], .btn-danger, .alert-error {
 th {
     background-color: var(--gm-heading);
     border-color: var(--gm-ink);
+}
+
+.sc-toolbar .sc-shortcode-select {
+    border: 1px solid var(--gm-ink);
+}
+
+.admin-body .smack-app-badge,
+.admin-body .smack-app-status,
+.admin-body .smack-app-draft {
+    background: var(--gm-section);
+    color: var(--gm-ink);
+    border-color: var(--gm-ink);
+}
+
+.admin-body .smack-app-badge strong,
+.admin-body .smack-app-badge a {
+    color: var(--gm-ink);
+}
+
+.admin-body .shortcode-header {
+    background-color: var(--gm-template-heading);
 }
 
 tbody tr:nth-child(odd) { background-color: var(--gm-row); }

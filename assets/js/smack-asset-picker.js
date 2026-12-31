@@ -148,7 +148,11 @@
     });
 
     // Shortcode insert
-    document.getElementById('asset-sc-insert')?.addEventListener('click', function () {
+    const shortcodeInsert = document.getElementById('asset-sc-insert');
+    if (shortcodeInsert && window.SnapShortcodeVocabulary?.enabled) {
+        shortcodeInsert.textContent = 'INSERT GREYCODE';
+    }
+    shortcodeInsert?.addEventListener('click', function () {
         if (!selectedAsset || !pickerTarget) return;
         var size  = document.getElementById('asset-sc-size').value;
         var align = document.getElementById('asset-sc-align').value;
