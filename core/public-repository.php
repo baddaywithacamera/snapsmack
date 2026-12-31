@@ -441,6 +441,23 @@ final class SnapPublicRepository
         );
     }
 
+    /** Read the assigned writer's display name for a published entry. */
+    public function postAuthorDisplayName(int $postId): string {
+        if ($postId <= 0) return '';
+        try {
+            $row = $this->one(
+                "SELECT u.display_name FROM snap_posts p
+                 JOIN snap_users u ON u.id=p.user_id
+                 WHERE p.id=? AND p.status='published' AND p.created_at <= NOW() LIMIT 1",
+                [$postId]
+            );
+            return trim((string)($row['display_name'] ?? ''));
+        } catch (PDOException $e) {
+            // Older schemas may not have a public display name yet.
+            return '';
+        }
+    }
+
     public function photographsForPost(int $postId): array {
         return $this->all(
             "SELECT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,i.img_file,
