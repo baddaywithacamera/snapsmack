@@ -2902,6 +2902,17 @@ input[type="text"].device-rename-input {
     margin-top: 2px;
 }
 
+/* Search form */
+.forum-search-form {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.forum-search-form input[type="search"] {
+    flex: 1;
+}
+
 /* Thread list — Discourse-style rows */
 .forum-thread-list {
     display: flex;

@@ -626,9 +626,9 @@ require 'core/sidebar.php';
           <div class="alert alert-success mb-20">Thread posted successfully.</div>
         <?php endif; ?>
 
-        <form method="get" action="smack-forum.php" class="forum-search-form mb-20" style="display:flex;gap:10px;align-items:center;">
+        <form method="get" action="smack-forum.php" class="forum-search-form mb-20">
           <input type="hidden" name="view" value="search">
-          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search forum threads..." aria-label="Search forum threads" style="flex:1;" required>
+          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search forum threads..." aria-label="Search forum threads" required>
           <button type="submit" class="btn-smack">SEARCH</button>
         </form>
 
@@ -702,8 +702,9 @@ require 'core/sidebar.php';
     <!-- SEARCH                                                            -->
     <!-- ══════════════════════════════════════════════════════════════════ -->
     <?php
-    $results  = $api_data['results'] ?? ($api_data['threads'] ?? []);
-    $has_more = !empty($api_data['has_more']);
+    $normalized = snapsmack_forum_normalize_search_response(is_array($api_data) ? $api_data : []);
+    $results    = $normalized['results'];
+    $has_more   = $normalized['has_more'];
     ?>
     <div class="box grid-span-full">
       <div class="box-header">
@@ -713,10 +714,10 @@ require 'core/sidebar.php';
         </span>
       </div>
       <div class="box-body">
-        <form method="get" action="smack-forum.php" class="forum-search-form mb-20" style="display:flex;gap:10px;align-items:center;">
+        <form method="get" action="smack-forum.php" class="forum-search-form mb-20">
           <input type="hidden" name="view" value="search">
           <?php if ($cat_id > 0): ?><input type="hidden" name="cat" value="<?php echo $cat_id; ?>"><?php endif; ?>
-          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search forum threads..." aria-label="Search forum threads" style="flex:1;" required>
+          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search forum threads..." aria-label="Search forum threads" required>
           <button type="submit" class="btn-smack">SEARCH</button>
         </form>
 
@@ -739,10 +740,10 @@ require 'core/sidebar.php';
           </div>
           <div class="forum-thread-list">
             <?php foreach ($results as $r):
-                $tid       = (int)($r['thread_id'] ?? $r['id'] ?? 0);
-                $title     = (string)($r['title'] ?? 'Untitled');
-                $board     = (string)($r['category_name'] ?? $r['board_name'] ?? $r['category'] ?? '');
-                $date_raw  = (string)($r['last_reply_at'] ?? $r['updated_at'] ?? $r['created_at'] ?? '');
+                $tid       = $r['thread_id'];
+                $title     = $r['title'];
+                $board     = $r['board'];
+                $date_raw  = $r['date_raw'];
                 $ts        = $date_raw !== '' ? strtotime($date_raw) : false;
                 $date_str  = $ts !== false ? date('M j, Y', $ts) : '';
             ?>
@@ -750,10 +751,10 @@ require 'core/sidebar.php';
               <span></span>
               <div class="forum-thread-row__info">
                 <div class="forum-thread-row__title">
-                  <a href="smack-forum.php?view=thread&id=<?php echo $tid; ?>"><?php echo htmlspecialchars($title); ?></a>
+                  <a href="smack-forum.php?view=thread&id=<?php echo $tid; ?>"><?php echo htmlspecialchars($title); ?></a><?php if ($r['is_reply']): ?> <span class="dim">(reply)</span><?php endif; ?>
                 </div>
-                <?php if (!empty($r['display_name'])): ?>
-                <div class="forum-thread-row__byline"><?php echo htmlspecialchars((string)$r['display_name']); ?></div>
+                <?php if ($r['display_name'] !== ''): ?>
+                <div class="forum-thread-row__byline"><?php echo htmlspecialchars($r['display_name']); ?></div>
                 <?php endif; ?>
               </div>
               <div class="forum-thread-row__replies"><?php echo htmlspecialchars($board !== '' ? $board : '—'); ?></div>
@@ -798,10 +799,10 @@ require 'core/sidebar.php';
           <div class="alert alert-success mb-20">Reply posted successfully.</div>
         <?php endif; ?>
 
-        <form method="get" action="smack-forum.php" class="forum-search-form mb-20" style="display:flex;gap:10px;align-items:center;">
+        <form method="get" action="smack-forum.php" class="forum-search-form mb-20">
           <input type="hidden" name="view" value="search">
           <input type="hidden" name="cat" value="<?php echo $cat_id; ?>">
-          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search this board..." aria-label="Search this board" style="flex:1;" required>
+          <input type="search" name="q" value="<?php echo htmlspecialchars($search_query); ?>" placeholder="Search this board..." aria-label="Search this board" required>
           <button type="submit" class="btn-smack">SEARCH</button>
         </form>
 

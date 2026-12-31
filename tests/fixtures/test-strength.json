@@ -5261,9 +5261,13 @@
         ]
     },
     "ss1487-forum-search-regression.php": {
-        "assertions": 15,
-        "predicates": 6,
-        "thresholds": []
+        "assertions": 29,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            42,
+            77
+        ]
     },
     "ss1524-central-self-update-needs-no-signing-key-regression.php": {
         "assertions": 4,
