@@ -1305,8 +1305,8 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 23,
-        "predicates": 5,
+        "assertions": 25,
+        "predicates": 6,
         "thresholds": [
             24,
             80,
@@ -3978,8 +3978,8 @@
         "thresholds": []
     },
     "release-demo-parity-gate-regression.php": {
-        "assertions": 40,
-        "predicates": 2,
+        "assertions": 48,
+        "predicates": 3,
         "thresholds": [
             2
         ]
@@ -5259,6 +5259,11 @@
             40,
             100
         ]
+    },
+    "ss1487-forum-search-regression.php": {
+        "assertions": 15,
+        "predicates": 6,
+        "thresholds": []
     },
     "ss1524-central-self-update-needs-no-signing-key-regression.php": {
         "assertions": 4,
