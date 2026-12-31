@@ -65,6 +65,38 @@ function flkrfckr_exif_date(string $path): ?string {
 }
 
 /**
+ * Validate a caller-supplied capture date ('Y-m-d H:i:s' or 'Y-m-d', year >= 1900).
+ * Returns normalized 'Y-m-d H:i:s', or null when absent or invalid.
+ */
+function flkrfckr_validate_date(string $raw): ?string {
+    $raw = trim($raw);
+    if ($raw === '') return null;
+    $tz = new DateTimeZone('UTC');
+    foreach (['Y-m-d H:i:s', 'Y-m-d'] as $fmt) {
+        $dt = DateTimeImmutable::createFromFormat('!' . $fmt, $raw, $tz);
+        $err = DateTimeImmutable::getLastErrors();
+        if ($dt !== false && (!$err || ($err['warning_count'] === 0 && $err['error_count'] === 0))) {
+            if ((int)$dt->format('Y') < 1900) return null;
+            return $dt->format('Y-m-d H:i:s');
+        }
+    }
+    return null;
+}
+
+/**
+ * Resolve the imported photo date: use validated caller date first without
+ * re-reading EXIF from disk, falling back to EXIF then current time.
+ */
+function flkrfckr_resolve_import_date(string $supplied, string $file_path, ?callable $exif_reader = null): string {
+    $valid = flkrfckr_validate_date($supplied);
+    if ($valid !== null) {
+        return $valid;
+    }
+    $reader = $exif_reader ?? 'flkrfckr_exif_date';
+    return $reader($file_path) ?: date('Y-m-d H:i:s');
+}
+
+/**
  * Validate the Bearer key. Returns the key row ['id','user_id'] on success,
  * or false if the key is missing/invalid. NOTE: user_id may be NULL on a
  * legacy key issued before per-user attribution — callers that write content
@@ -508,13 +540,13 @@ if ($sub === 'images' && $method === 'POST') {
     // Generate slug
     $slug = flkrfckr_unique_slug($pdo, $img_title);
 
-    // Validate/sanitise img_date. When the importer sends no usable date, read
-    // the photograph's own EXIF date from the uploaded file BEFORE falling back
-    // to "now": stamping import time put a batch of 1980s–2000s scans at the top
-    // of foreverphotograph.ing's newest-first stream (2026-09-11).
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $img_date)) {
-        $img_date = flkrfckr_exif_date(dirname(__DIR__) . '/' . ltrim($img_file, '/')) ?: date('Y-m-d H:i:s');
-    }
+    // Validate/sanitise img_date. When the importer sends a valid capture date,
+    // trust it without re-opening the uploaded file to parse EXIF again.
+    // Only when absent or invalid, read EXIF before falling back to "now".
+    $img_date = flkrfckr_resolve_import_date(
+        $img_date,
+        dirname(__DIR__) . '/' . ltrim($img_file, '/')
+    );
 
     // SS-1643. img_date_posted gets NO FALLBACK, and that is deliberate. The
     // rescue above is right for img_date, which the schema requires and which
