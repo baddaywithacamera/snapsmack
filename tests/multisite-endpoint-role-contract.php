@@ -141,17 +141,13 @@ ep_test(($o['invented#POST']['writes'] ?? null) === true,
  */
 $OPEN_BY_OMISSION = [
     'fediverse/status#GET'       => 'reads',
-    'fediverse/relay-admit#POST' => 'no direct SQL in the block, which is not the same as no effect',
     'heartbeat#GET'              => 'reads. DIRECTION NOT ESTABLISHED -- do not gate until it is.',
     'comments#ANY'               => 'NOT AN ENDPOINT: a schema preamble that runs an ALTER TABLE to add snap_comments.is_spam. Reachable by any authenticated caller with no role check. All five real comment routes -- pending, list, action, get, reply -- ARE hub-gated, writers included.',
-    'posts/recent#GET'           => 'reads. Hub->spoke; gateable.',
-    'stats/daily#GET'            => 'reads. Hub->spoke; gateable.',
     'updates/status#GET'         => 'reads',
     'backup/status#GET'          => 'reads',
     'backup/log#GET'             => 'reads',
     'backup/config#GET'          => 'reads. Exposes cloud provider and folder id.',
     'backup/export#GET'          => 'reads A FULL SQL DUMP, held only by the owner consent flag. SUYB calls it with the scoped key -- do NOT gate naively.',
-    'blogroll/list#GET'          => 'reads. Hub->spoke; gateable.',
     'login-address#GET'          => 'reads the site\'s PRIVATE login address, on purpose, for any valid full, backup or tool key, so SUYB and HQ can find the login page (SS-1875, bbaccf4d4). Named by PM 16271, not judged safe: narrowing it to hub + SUYB keys is a limit and goes to Sean, with Muse\'s security read against SECAUDIT 071.',
 ];
 
@@ -193,6 +189,10 @@ foreach ([
     'skins/reinstall#POST' => 'reinstalling a skin',
     'updates/track#POST'   => 'writing update state',
     'blogroll/sync#POST'   => 'rewriting the blogroll',
+    'posts/recent#GET'     => 'reading recent posts (SS-1055)',
+    'stats/daily#GET'      => 'reading visitor statistics (SS-1055)',
+    'blogroll/list#GET'    => 'reading the blogroll (SS-1055)',
+    'fediverse/relay-admit#POST' => 'admitting a site to the relay (SS-1055)',
 ] as $key => $what) {
     ep_test(($eps[$key]['hasRole'] ?? false) === true,
         "{$what} ({$key}) still checks the caller's role");

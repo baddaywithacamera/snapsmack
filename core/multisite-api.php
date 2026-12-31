@@ -716,6 +716,11 @@ if ($resource === 'fediverse' && $sub_action === 'relay-join' && $method === 'PO
 // auth — the caller is a mutually-authenticated fleet peer.
 // ─────────────────────────────────────────────────────────────────────────────
 if ($resource === 'fediverse' && $sub_action === 'relay-admit' && $method === 'POST') {
+    // SS-1055: hub->spoke only. Its one caller is the hub (core/fediverse-admin-shared.php, pre-admitting a fleet site), with the
+    // key it holds for this site, so the row it matches here is role='hub'. One
+    // secret authenticates inbound at both ends; without this a spoke-role caller
+    // could add a domain to this relay's allowlist.
+    if (($node['role'] ?? '') !== 'hub') ms_err('Only a hub may admit a site to this relay', 403);
     require_once __DIR__ . '/smackcast-relay.php';
     if (!sc_relay_is_hub($settings)) {
         ms_err('This install is not the network relay — nothing to admit to.');
@@ -1125,6 +1130,11 @@ if ($resource === 'comments' && $sub_action === 'reply' && $method === 'POST') {
 // Recent published posts with their primary image thumbnail.
 // ─────────────────────────────────────────────────────────────────────────────
 if ($resource === 'posts' && $sub_action === 'recent' && $method === 'GET') {
+    // SS-1055: hub->spoke only. Its one caller is the hub (smack-multisite-posts.php), with the
+    // key it holds for this site, so the row it matches here is role='hub'. One
+    // secret authenticates inbound at both ends; without this a spoke-role caller
+    // could read this site's recent posts through the fleet API.
+    if (($node['role'] ?? '') !== 'hub') ms_err('Only a hub may read recent posts on this node', 403);
     $limit = min((int)($_GET['limit'] ?? 20), 100);
 
     $stmt = $pdo->prepare("
@@ -1173,6 +1183,11 @@ if ($resource === 'posts' && $sub_action === 'recent' && $method === 'GET') {
 // Optional &enriched=1 adds: top_images[], bot_total, top_day, period_totals.
 // ─────────────────────────────────────────────────────────────────────────────
 if ($resource === 'stats' && $sub_action === 'daily' && $method === 'GET') {
+    // SS-1055: hub->spoke only. Its one caller is the hub (smack-multisite-stats.php and the monthly activity summary), with the
+    // key it holds for this site, so the row it matches here is role='hub'. One
+    // secret authenticates inbound at both ends; without this a spoke-role caller
+    // could read this site's visitor statistics.
+    if (($node['role'] ?? '') !== 'hub') ms_err('Only a hub may read statistics on this node', 403);
     $days     = (int)($_GET['days'] ?? 30);
     $all_time = ($days === 0);
     $enriched = !empty($_GET['enriched']);
@@ -1711,6 +1726,11 @@ if ($resource === 'posts' && $sub_action === 'create' && $method === 'POST') {
 // Returns all active blogroll entries with their category names.
 // ─────────────────────────────────────────────────────────────────────────────
 if ($resource === 'blogroll' && $sub_action === 'list' && $method === 'GET') {
+    // SS-1055: hub->spoke only. Its one caller is the hub (smack-multisite-blogroll.php), with the
+    // key it holds for this site, so the row it matches here is role='hub'. One
+    // secret authenticates inbound at both ends; without this a spoke-role caller
+    // could read this site's blogroll through the fleet API.
+    if (($node['role'] ?? '') !== 'hub') ms_err('Only a hub may read the blogroll on this node', 403);
     try {
         $rows = $pdo->query("
             SELECT b.id, b.peer_name, b.peer_url, b.peer_rss, b.peer_desc,

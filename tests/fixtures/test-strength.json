@@ -5173,6 +5173,19 @@
             401
         ]
     },
+    "ss1055-four-hub-routes-refuse-a-spoke-key-http-regression.php": {
+        "assertions": 6,
+        "predicates": 3,
+        "thresholds": [
+            60,
+            200,
+            200,
+            401,
+            401,
+            403,
+            403
+        ]
+    },
     "ss1055-run-crons-needs-the-hub-key-http-regression.php": {
         "assertions": 6,
         "predicates": 4,
