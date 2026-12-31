@@ -188,12 +188,55 @@ try {
         $r['code'] === 302 && strpos($r['location'], 'smack-change-password.php') !== false,
         "{$r['code']} -> {$r['location']}");
 
-    foreach (['smack-admin.php', 'smack-manage.php', 'smack-update.php'] as $blocked) {
+    foreach (['smack-admin.php', 'smack-manage.php', 'smack-update.php', 'sybu-data.php', 'smack-post-solo.php'] as $blocked) {
         $r = $http($gCookies, $blocked);
         $check("marked user cannot skip to {$blocked}",
             $r['code'] === 302 && strpos($r['location'], 'smack-change-password.php') !== false,
             "{$r['code']} -> {$r['location']}");
     }
+
+    // Desktop-app sign-in (api.php?route=desktop-auth/enroll) must refuse marked user
+    $hubRawKey = bin2hex(random_bytes(32));
+    $pdo->prepare("INSERT INTO snap_ohsnap_keys (key_prefix, key_hash, key_type, is_active, user_id, label) VALUES (?, ?, 'hub', 1, ?, 'fpc-test')")
+        ->execute([substr($hubRawKey, 0, 8), hash('sha256', $hubRawKey), (int)$garrettRow['id']]);
+    $daCh = curl_init($base . 'api.php?route=desktop-auth/enroll');
+    curl_setopt_array($daCh, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Authorization: Bearer ' . $hubRawKey],
+        CURLOPT_POSTFIELDS     => json_encode([
+            'username'    => 'garrett',
+            'password'    => $tempPass,
+        ]),
+    ]);
+    $daBody = (string)curl_exec($daCh);
+    $daCode = (int)curl_getinfo($daCh, CURLINFO_HTTP_CODE);
+    unset($daCh);
+    $check('desktop-auth/enroll refuses marked user with 403',
+        $daCode === 403 && strpos($daBody, 'Password change required') !== false,
+        "{$daCode}: {$daBody}");
+
+    // TOTP-pending session cannot reach smack-change-password.php before second factor
+    $totpPass = 'TotpTempPass1!';
+    $totpHash = password_hash($totpPass, PASSWORD_BCRYPT, ['cost' => 12]);
+    $pdo->prepare("INSERT INTO snap_users (username,email,password_hash,user_role,force_password_change,totp_enabled,totp_secret) VALUES ('totpmarked','totp@example.com',?,'admin',1,1,'JBSWY3DPEHPK3PXP')")
+        ->execute([$totpHash]);
+    $tCookies = "$work/totp.cookies";
+    $tLogin = $http($tCookies, 'snap-in');
+    $r = $http($tCookies, 'snap-in', ['csrf_token' => $tLogin['csrf'], 'login_tab' => 'password', 'username' => 'totpmarked', 'password' => $totpPass]);
+    $check('TOTP-enabled marked user is sent to ?step=2fa first',
+        $r['code'] === 302 && strpos($r['location'], 'step=2fa') !== false,
+        "{$r['code']} -> {$r['location']}");
+    $r = $http($tCookies, 'smack-change-password.php');
+    $check('TOTP-pending session cannot GET smack-change-password.php before 2FA',
+        $r['code'] === 302 && strpos($r['location'], 'snap-in') !== false,
+        "{$r['code']} -> {$r['location']}");
+    $r2fa = $http($tCookies, 'snap-in?step=2fa');
+    $r = $http($tCookies, 'smack-change-password.php', ['csrf_token' => $r2fa['csrf'], 'password' => 'BypassedPass99!', 'confirm' => 'BypassedPass99!']);
+    $storedTotpHash = (string)$pdo->query("SELECT password_hash FROM snap_users WHERE username='totpmarked'")->fetchColumn();
+    $check('TOTP-pending session cannot POST smack-change-password.php before 2FA',
+        ($r['code'] === 302 || $r['code'] === 403) && $storedTotpHash === $totpHash,
+        "{$r['code']}");
 
     $r = $http($gCookies, 'smack-change-password.php');
     $check('marked user can load smack-change-password.php', $r['code'] === 200 && strpos($r['body'], 'SET A NEW PASSWORD') !== false);
@@ -216,6 +259,13 @@ try {
     $r = $http($gCookies, 'smack-admin.php');
     $check('user reaches smack-admin.php after setting new password', $r['code'] === 200, (string)$r['code']);
 
+    // Existing user with an already-open session: marking locks, unmarking releases
+    $nOpenCookies = "$work/normal_open.cookies";
+    $nOpenLogin = $http($nOpenCookies, 'snap-in');
+    $http($nOpenCookies, 'snap-in', ['csrf_token' => $nOpenLogin['csrf'], 'login_tab' => 'password', 'username' => 'normaluser', 'password' => $tempPass]);
+    $r = $http($nOpenCookies, 'smack-manage.php');
+    $check('open session reaches smack-manage.php before marking', $r['code'] === 200, (string)$r['code']);
+
     // Existing user marked via smack-edit-user.php
     $eGet = $http($adminCookies, 'smack-edit-user.php?id=' . (int)$normalRow['id']);
     $r = $http($adminCookies, 'smack-edit-user.php?id=' . (int)$normalRow['id'], [
@@ -229,6 +279,37 @@ try {
         'update_user' => '1',
     ]);
     $check('smack-edit-user.php marks existing user', $r['code'] === 200 && strpos($r['body'], 'User updated successfully') !== false);
+    $r = $http($nOpenCookies, 'smack-manage.php');
+    $check('open session is immediately forced to smack-change-password.php after marking',
+        $r['code'] === 302 && strpos($r['location'], 'smack-change-password.php') !== false,
+        "{$r['code']} -> {$r['location']}");
+
+    // Admin unmarks existing user -> open session is released
+    $eGet2 = $http($adminCookies, 'smack-edit-user.php?id=' . (int)$normalRow['id']);
+    $http($adminCookies, 'smack-edit-user.php?id=' . (int)$normalRow['id'], [
+        'csrf_token' => $eGet2['csrf'],
+        'display_name' => 'Normal',
+        'email' => 'normal@example.com',
+        'user_role' => 'editor',
+        'password' => '',
+        'password_confirm' => '',
+        'update_user' => '1',
+    ]);
+    $r = $http($nOpenCookies, 'smack-manage.php');
+    $check('unmarking releases already-open session', $r['code'] === 200, (string)$r['code']);
+
+    // Re-mark and verify fresh sign-in is forced
+    $eGet3 = $http($adminCookies, 'smack-edit-user.php?id=' . (int)$normalRow['id']);
+    $http($adminCookies, 'smack-edit-user.php?id=' . (int)$normalRow['id'], [
+        'csrf_token' => $eGet3['csrf'],
+        'display_name' => 'Normal',
+        'email' => 'normal@example.com',
+        'user_role' => 'editor',
+        'password' => '',
+        'password_confirm' => '',
+        'force_password_change' => '1',
+        'update_user' => '1',
+    ]);
     $nCookies = "$work/normal.cookies";
     $nLogin = $http($nCookies, 'snap-in');
     $r = $http($nCookies, 'snap-in', ['csrf_token' => $nLogin['csrf'], 'login_tab' => 'password', 'username' => 'normaluser', 'password' => $tempPass]);
