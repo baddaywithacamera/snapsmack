@@ -243,6 +243,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 31</span><a href="#o063">OPAUDIT 063 &mdash; Published security audits were missing from GitHub and the site source</a></li>
                 <li><span class="idx-date">Dec 31</span><a href="#o062">OPAUDIT 062 &mdash; OH SNAP&rsquo;s local engine sandbox was asked for repeatedly and not built</a></li>
                 <li><span class="idx-date">Dec 30</span><a href="#o061">OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#o060">OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</a></li>
@@ -311,6 +312,12 @@ require_once __DIR__ . '/includes/header.php';
     </section>
     <section class="posts">
         <div class="wrap">
+
+            <div class="entry" id="o063">
+                <div class="entry-top"><h3>OPAUDIT 063 &mdash; Published security audits were missing from GitHub and the site source</h3><span class="date">2026-12-31</span><span class="state watched">Watched working</span></div>
+                <p>On December 31 the live security register listed six audit write-ups that the site&rsquo;s own source and GitHub did not have in full. The next change published from either copy would have dropped them, as the FAQ pages were dropped on December 28. Nothing was lost: they were found by comparing a fresh build of the site with every live page, and synced. Each build now repeats that comparison and lists any page that differs from live or that live has and the build does not.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-31-063-published-audits-missing-from-github.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
 
             <div class="entry" id="o062">
                 <div class="entry-top"><h3>OPAUDIT 062 &mdash; OH SNAP&rsquo;s local engine sandbox was asked for repeatedly and not built</h3><span class="date">2026-12-31</span><span class="state open">Open</span></div>
