@@ -544,14 +544,37 @@ class SnapSmackClient:
             if album_id is not None:
                 form_data['album_ids[]'] = str(album_id)
 
-            with open(web_path, 'rb') as img_f:
+            with ExitStack() as stack:
+                img_f = stack.enter_context(open(web_path, 'rb'))
                 files = {'img_file': (new_filename, img_f, _mime(new_filename))}
-                resp  = self.session.post(
-                    f"{self.base_url}/smack-post-solo.php",
-                    data=form_data,
-                    files=files,
-                    timeout=120,
+                try:
+                    import snap_thumbs
+
+                    directory = stack.enter_context(tempfile.TemporaryDirectory(prefix='sybu-solo-thumbs-'))
+                    thumbs = snap_thumbs.generate_thumbs(
+                        web_path, thumb_dir=directory, include_medium=True, preserve_format=True,
+                    ) or {}
+                    for key, field in (('sq_path', 'solo_thumb_square'),
+                                       ('asp_path', 'solo_thumb_aspect'),
+                                       ('med_path', 'solo_thumb_medium')):
+                        path = thumbs.get(key)
+                        if path:
+                            handle = stack.enter_context(open(path, 'rb'))
+                            files[field] = (os.path.basename(path), handle, _mime(path))
+                except Exception:
+                    log.warning('Could not prepare all Solo thumbnails. The site fills missing sizes.',
+                                exc_info=True)
+                url = f"{self.base_url}/smack-post-solo.php"
+                resp = self.session.post(url, data=form_data, files=files, timeout=120)
+                too_large = resp.status_code == 413 or (
+                    resp.status_code == 422 and resp.text.startswith('No photograph arrived. This server accepts files up to ')
                 )
+                # These responses mean the request never reached image storage.
+                if len(files) > 1 and too_large:
+                    img_f.seek(0)
+                    resp = self.session.post(
+                        url, data=form_data, files={'img_file': files['img_file']}, timeout=120,
+                    )
             if resp.status_code == 422:
                 # SS-1977: the site says why it refused the photograph. Show that, not
                 # "422 Client Error".

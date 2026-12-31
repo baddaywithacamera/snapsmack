@@ -14,7 +14,8 @@ Output (mirrors the PHP helper exactly):
   a_<basename>.jpg  — max asp_max px longest edge, aspect-preserving; a photo
                       already within asp_max keeps its own size (never enlarged)
   m_<basename>.jpg  — max 600px longest edge when requested, same aspect rule
-All JPEG quality 85, written into a /thumbs/ subdir beside the source file.
+By default the files are JPEG quality 85 in /thumbs/ beside the source.
+Solo posting can preserve JPEG, PNG or WebP and the embedded colour profile.
 
 Defaults are the site's own sizes, core/constants.php SNAPSMACK_THUMB_SQUARE
 (400) and SNAPSMACK_THUMB_ASPECT_LONG (900). SS-1422: they were still 300/600
@@ -44,6 +45,12 @@ from typing import Optional
 
 from PIL import Image as PILImage
 
+_NATIVE_THUMB_OPTIONS = {
+    'JPEG': ('.jpg', {'quality': 82}),
+    'PNG': ('.png', {'compress_level': 8}),
+    'WEBP': ('.webp', {'quality': 78}),
+}
+
 
 def generate_thumbs(
     src_path: str,
@@ -56,6 +63,7 @@ def generate_thumbs(
     thumb_dir: Optional[str] = None,
     quality: int = 85,
     include_medium: bool = False,
+    preserve_format: bool = False,
 ) -> Optional[dict]:
     """
     Generate square (t_), aspect (a_) and medium (m_) thumbnails for src_path.
@@ -69,7 +77,8 @@ def generate_thumbs(
         zoom:      100-300. Crop window = min(w,h)/(zoom/100). 200 = 2x tighter.
         thumb_dir: where to write the files. Default: <src_dir>/thumbs.
         quality:   JPEG quality (default 85 — matches the server helper).
-        include_medium: build the full import set using canonical JPEG names.
+        include_medium: build the medium derivative alongside square and aspect.
+        preserve_format: match Solo ingest's format, alpha and embedded colour profile.
 
     Returns:
         {'sq_path', 'asp_path', 'width', 'height'}, with 'med_path' when requested.
@@ -78,11 +87,25 @@ def generate_thumbs(
     if not os.path.isfile(src_path):
         return None
 
+    output_format = 'JPEG'
+    save_options = {'quality': quality}
     try:
         with PILImage.open(src_path) as im:
             im.load()
+            if preserve_format:
+                output_format = im.format
+                if output_format not in _NATIVE_THUMB_OPTIONS:
+                    return None
+                extension, options = _NATIVE_THUMB_OPTIONS[output_format]
+                save_options = options.copy()
+                profile = im.info.get('icc_profile') or b''
+                if profile[16:20] == b'RGB ':
+                    save_options['icc_profile'] = profile
             # Match GD: operate on raw stored pixels (no EXIF transpose).
-            src = im.convert('RGB')
+            mode = 'RGB' if output_format == 'JPEG' else 'RGBA'
+            src = im.convert(mode)
+            if preserve_format:
+                src.info.clear()  # Only the explicitly selected colour profile goes out.
     except Exception:
         return None
 
@@ -91,7 +114,9 @@ def generate_thumbs(
         return None
 
     base = os.path.basename(src_path)
-    if include_medium:
+    if preserve_format:
+        base = os.path.splitext(base)[0] + extension
+    elif include_medium:
         base = os.path.splitext(base)[0] + '.jpg'
     if thumb_dir is None:
         thumb_dir = os.path.join(os.path.dirname(src_path), 'thumbs')
@@ -112,7 +137,7 @@ def generate_thumbs(
     sq_path = os.path.join(thumb_dir, 't_' + base)
     sq = src.crop((crop_x, crop_y, crop_x + crop_dim, crop_y + crop_dim))
     sq = sq.resize((sq_size, sq_size), PILImage.LANCZOS)
-    sq.save(sq_path, 'JPEG', quality=quality)
+    sq.save(sq_path, output_format, **save_options)
 
     # Match the PHP box and its rounding. A smaller source stays native size.
     paths = {}
@@ -123,7 +148,7 @@ def generate_thumbs(
         scale = min(1.0, longest / max(w, h))
         size = (max(1, int(w * scale + 0.5)), max(1, int(h * scale + 0.5)))
         path = os.path.join(thumb_dir, prefix + base)
-        src.resize(size, PILImage.LANCZOS).save(path, 'JPEG', quality=quality)
+        src.resize(size, PILImage.LANCZOS).save(path, output_format, **save_options)
         paths[key] = path
 
     return {

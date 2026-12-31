@@ -483,83 +483,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
                 snap_exif_inject($target_path, $preserved_exif);
             }
 
-            // --- SQUARE THUMBNAIL (t_ prefix) ---
-            // 400x400 center-cropped square for grid display.
-            $sq_size = defined('SNAPSMACK_THUMB_SQUARE') ? SNAPSMACK_THUMB_SQUARE : 400;
-            $sq_thumb = imagecreatetruecolor($sq_size, $sq_size);
-            $min_dim = min($orig_w, $orig_h);
-            $off_x = ($orig_w - $min_dim) / 2;
-            $off_y = ($orig_h - $min_dim) / 2;
-
-            if ($mime == 'image/png' || $mime == 'image/webp') {
-                imagealphablending($sq_thumb, false);
-                imagesavealpha($sq_thumb, true);
-            }
-
-            imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
-
-            snap_icc_encode($sq_thumb, $thumb_dir . 't_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-
-            // --- ASPECT-PRESERVED THUMBNAIL (a_ prefix) ---
-            // Long side per SNAPSMACK_THUMB_ASPECT_LONG; native aspect ratio.
-            $aspect_long = defined('SNAPSMACK_THUMB_ASPECT_LONG') ? SNAPSMACK_THUMB_ASPECT_LONG : 900;
-
-            if ($orig_w >= $orig_h) {
-                $a_w = $aspect_long;
-                $a_h = round($orig_h * ($aspect_long / $orig_w));
-            } else {
-                $a_h = $aspect_long;
-                $a_w = round($orig_w * ($aspect_long / $orig_h));
-            }
-
-            if ($orig_w < $aspect_long && $orig_h < $aspect_long) {
-                $a_w = $orig_w;
-                $a_h = $orig_h;
-            }
-
-            $a_thumb = imagecreatetruecolor($a_w, $a_h);
-
-            if ($mime == 'image/png' || $mime == 'image/webp') {
-                imagealphablending($a_thumb, false);
-                imagesavealpha($a_thumb, true);
-            }
-
-            imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
-
-            snap_icc_encode($a_thumb, $thumb_dir . 'a_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-
-            // --- MEDIUM THUMBNAIL (m_ prefix) ----------------------------
-            // SS-1386. THIS IS THE PATH SEAN ACTUALLY POSTS THROUGH: SYBU
-            // posts here (poster.py:493), and SYBU has been his only image
-            // source since 2026-08-28. core/image-ingest.php covers the
-            // Gallery uploader; without this, the photographs he adds every
-            // day would be the ones with no m_ derivative, and the backfill
-            // would never stop growing.
-            //
-            // Same geometry function as the ingest, so the two cannot drift,
-            // and it never upscales -- m_ larger than a_ would make the
-            // srcset offer a 600w candidate bigger than the 900w one.
             require_once __DIR__ . '/core/thumb-generator.php';
-            $medium_long = defined('SNAPSMACK_THUMB_MEDIUM_LONG') ? SNAPSMACK_THUMB_MEDIUM_LONG : 600;
-            [$m_w, $m_h] = snap_medium_thumb_box((int)$orig_w, (int)$orig_h, (int)$medium_long);
-            $m_thumb = imagecreatetruecolor($m_w, $m_h);
-            if ($mime == 'image/png' || $mime == 'image/webp') {
-                imagealphablending($m_thumb, false);
-                imagesavealpha($m_thumb, true);
+            $sq_size = SNAPSMACK_THUMB_SQUARE;
+            $min_dim = min($orig_w, $orig_h);
+            $square_crop = [intdiv($orig_w - $min_dim, 2), intdiv($orig_h - $min_dim, 2), $min_dim, $min_dim];
+            $full_frame = [0, 0, $orig_w, $orig_h];
+            // Build from the corrected pixels if the server had to resize or rotate the photo.
+            $accept_desktop_thumbs = defined('SNAP_API_AUTH') && !$did_encode;
+            $thumb_quality = ['image/jpeg' => 82, 'image/png' => 8, 'image/webp' => 78][$mime];
+            $thumb_paths = [];
+            foreach ([
+                'square' => ['t_', [$sq_size, $sq_size], $square_crop],
+                'aspect' => ['a_', snap_medium_thumb_box($orig_w, $orig_h, SNAPSMACK_THUMB_ASPECT_LONG), $full_frame],
+                'medium' => ['m_', snap_medium_thumb_box($orig_w, $orig_h, SNAPSMACK_THUMB_MEDIUM_LONG), $full_frame],
+            ] as $kind => [$prefix, [$width, $height], [$x, $y, $source_w, $source_h]]) {
+                $thumb_name = $prefix . $new_file_name;
+                $dest = $thumb_dir . $thumb_name;
+                $file = $accept_desktop_thumbs ? ($_FILES['solo_thumb_' . $kind] ?? []) : [];
+                $tmp = $file['tmp_name'] ?? '';
+                $stored = false;
+                if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_string($tmp) && is_uploaded_file($tmp)) {
+                    $info = snapsmack_image_admit($tmp);
+                    $stored = $info['ok'] && $info['mime'] === $mime
+                        && $info['w'] === $width && $info['h'] === $height
+                        && snap_icc_read($tmp, $mime) === $icc
+                        && move_uploaded_file($tmp, $dest);
+                }
+                if (!$stored) {
+                    $thumb = imagecreatetruecolor($width, $height);
+                    if ($mime === 'image/png' || $mime === 'image/webp') {
+                        imagealphablending($thumb, false);
+                        imagesavealpha($thumb, true);
+                    }
+                    imagecopyresampled($thumb, $src, 0, 0, $x, $y, $width, $height, $source_w, $source_h);
+                    $stored = snap_icc_encode($thumb, $dest, $mime, $thumb_quality, $icc);
+                }
+                $thumb_paths[$kind] = $stored && is_file($dest) ? $rel_dir . '/thumbs/' . $thumb_name : null;
             }
-            imagecopyresampled($m_thumb, $src, 0, 0, 0, 0, $m_w, $m_h, $orig_w, $orig_h);
-            snap_icc_encode($m_thumb, $thumb_dir . 'm_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
 
-
-            // --- RECOVERY METADATA ---
-            // Compute SHA-256 checksum and store relative thumb paths for disaster recovery.
-            $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
-            $db_thumb_aspect = $rel_dir . '/thumbs/a_' . $new_file_name;
-            // Recorded only if the file is really there: a path in a srcset
-            // that 404s is worse than no m_ at all, which the grid handles.
-            $db_thumb_medium = is_file($thumb_dir . 'm_' . $new_file_name)
-                ? $rel_dir . '/thumbs/m_' . $new_file_name
-                : null;
+            $db_thumb_square = $thumb_paths['square'];
+            $db_thumb_aspect = $thumb_paths['aspect'];
+            $db_thumb_medium = $thumb_paths['medium'];
             $db_checksum     = hash_file('sha256', $target_path);
 
             // --- COLOUR PALETTE EXTRACTION ---

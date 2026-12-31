@@ -294,8 +294,51 @@ try {
     $check('a PNG keeps its size too', $id && $sizeOf($id) === '3840x2560', $said);
     $check('PNG resizing retains its colour profile', $id && $profileOf($id, 'image/png') === $icc);
 
+    // Exercise the same multipart fields SYBU sends, through the real Solo route.
+    $native = $photo('solo-native.png', 1200, 800);
+    $alphaThumb = static function (string $path, int $w, int $h): void {
+        $img = imagecreatetruecolor($w, $h);
+        imagealphablending($img, false);
+        imagesavealpha($img, true);
+        imagefill($img, 0, 0, imagecolorallocatealpha($img, 30, 50, 70, 96));
+        imagepng($img, $path, 3);
+    };
+    $thumbs = ['square' => [400, 400], 'aspect' => [900, 600], 'medium' => [600, 400]];
+    $parts = [];
+    $provided = [];
+    foreach ($thumbs as $kind => [$w, $h]) {
+        $path = "$work/solo-$kind.png";
+        $alphaThumb($path, $w, $h);
+        $parts["solo_thumb_$kind"] = $file($path);
+        $provided[$kind] = file_get_contents($path);
+    }
+    foreach ([
+        ['complete bundle', $parts, $keys['sybu'], array_keys($thumbs), $thumbs, $off],
+        ['invalid aspect and missing medium', ['solo_thumb_square' => $parts['solo_thumb_square'],
+            'solo_thumb_aspect' => $parts['solo_thumb_medium']], $keys['sybu'], ['square'], $thumbs, $off],
+        ['browser form', $parts + $csrf, '', [], $thumbs, $off],
+        ['server resizes original', $parts, $keys['sybu'], [],
+            ['square' => [400, 400], 'aspect' => [750, 500], 'medium' => [600, 400]],
+            ['max_width_landscape' => '750'] + $old + ['image_max_resolution' => 'custom']],
+    ] as [$label, $attachments, $key, $accepted, $boxes, $settings]) {
+        $set($settings + ['site_mode' => 'photoblog', 'active_skin' => 'new-horizon']);
+        $before = $last();
+        $said = $send('smack-post-solo.php', ['title' => "Solo $label", 'img_status' => 'published',
+            'img_file' => $file($native)] + $attachments, $key);
+        $id = $last();
+        $row = $id > $before ? $pdo->query("SELECT * FROM snap_images WHERE id={$id}")->fetch() : [];
+        foreach ($boxes as $kind => $box) {
+            $path = "$site/" . ($row["img_thumb_$kind"] ?? '');
+            $info = is_file($path) ? getimagesize($path) : false;
+            $check("Solo $label: $kind uses the expected PNG geometry",
+                $info && [$info[0], $info[1], $info['mime']] === [...$box, 'image/png'], $said);
+            $check("Solo $label: $kind is accepted or generated as expected",
+                $info && (file_get_contents($path) === $provided[$kind]) === in_array($kind, $accepted, true), $said);
+        }
+    }
+
     // ── the repair route: only ever larger, and reversible ───────────────────
-    $set(['site_mode' => 'photoblog', 'active_skin' => 'new-horizon']);
+    $set($old + ['image_max_resolution' => '4k', 'site_mode' => 'photoblog', 'active_skin' => 'new-horizon']);
     $image = $seed($small, 1900, 1425);
     $read = static fn(): array => $pdo->query("SELECT * FROM snap_images WHERE id={$image}")->fetch(PDO::FETCH_ASSOC);
     $was = $read();
