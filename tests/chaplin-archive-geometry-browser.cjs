@@ -11,7 +11,7 @@ const fs=require('node:fs');const assert=require('node:assert/strict');
  let checks=0;
  for(const width of [1920,1440,1024])for(const mode of ['cropped','square']){
   const page=await browser.newPage({viewport:{width,height:844}});
-  const tiles=[2/3,3/4,1,3/2,3/2].map((r,i)=>{
+  const tiles=[1/2,3/4,1,3/2,3].map((r,i)=>{
    if(mode==='square')r=1;
    const portrait=r<1?' chap-thumb-portrait':'';
    return `<a class="chap-archive-item" href="#${i}"><div class="chap-thumb${portrait}" style="aspect-ratio:${r}"><img alt="fixture ${i}" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3C/svg%3E"></div><h2 class="chap-archive-title">Fixture ${i}</h2></a>`;
@@ -32,6 +32,8 @@ const fs=require('node:fs');const assert=require('node:assert/strict');
     const column=before[index].link;
     assert(Math.abs(portrait.link.x+portrait.link.width/2-column.x-column.width/2)<1,'portrait stays centred in its column');
    }
+   const fits=await page.locator('.chap-thumb img').evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).objectFit));
+   assert(fits.every(fit=>fit==='contain'),'natural-aspect tiles show the entire photograph');
   }
   const photoAfter=await page.locator('#photo').boundingBox(); assert.equal(photoAfter.width,photoBefore.width); assert.equal(photoAfter.height,photoBefore.height);
   console.log(`PASS ${width}px ${mode}: ${after.length} shapes, unclipped frames, photo unchanged`);checks++;await page.close();
