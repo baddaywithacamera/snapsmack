@@ -97,8 +97,9 @@ function rf_demo_parity_is_placeholder(string $text): bool
     if (in_array($flat, ['', 'FILL', 'N A', 'NA', 'NONE', 'PENDING'], true)) {
         return true;
     }
+    $padded = ' ' . $flat . ' ';
     foreach (['FILL IN', 'FILLIN', 'TODO', 'TBD', 'TBC', 'XXX', 'PLACEHOLDER', 'FIXME'] as $marker) {
-        if (str_contains($flat, rf_demo_parity_normalise($marker))) {
+        if (str_contains($padded, ' ' . rf_demo_parity_normalise($marker) . ' ')) {
             return true;
         }
     }
