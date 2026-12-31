@@ -16,6 +16,7 @@ The library also provides practical organizer operations: drag/drop moves,
 copy, rename, new folders, Recycle Bin, and Explorer access.
 """
 
+from collections import OrderedDict
 import hashlib
 import os
 import shutil
@@ -522,6 +523,8 @@ class _ScanTask(QRunnable):
 
 
 class LibraryWindow(QMainWindow):
+    _MAX_ICON_CACHE = 400
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"Library (build {BUILD_VERSION})")
@@ -557,8 +560,9 @@ class LibraryWindow(QMainWindow):
         self._analysis_signals.finished.connect(self._analysis_finished)
         self._analysis_request = None
         self._items = {}          # path -> QListWidgetItem
-        self._icons = {}          # path -> QIcon (cached so re-sort never re-decodes)
+        self._icons = OrderedDict()  # path -> QIcon (bounded LRU cache)
         self._icon_versions = {}  # path -> (source mtime, saved-edit mtime)
+        self._pending_thumbs = set()
         self._stamps = {}         # path -> capture timestamp (float)
         self._paths = []          # all photo paths in the current folder
         self._people_filter = ""       # show only this person, if set
@@ -648,6 +652,12 @@ class LibraryWindow(QMainWindow):
         self.list.itemClicked.connect(self._show_info)
         self.list.currentItemChanged.connect(
             lambda cur, _prev: self._show_info(cur))
+        self._thumb_scroll_timer = QTimer(self)
+        self._thumb_scroll_timer.setSingleShot(True)
+        self._thumb_scroll_timer.setInterval(30)
+        self._thumb_scroll_timer.timeout.connect(self._request_visible_thumbnails)
+        self.list.verticalScrollBar().valueChanged.connect(
+            lambda _value: self._thumb_scroll_timer.start())
         self.list.itemSelectionChanged.connect(self._selection_changed)
         self.list.customContextMenuRequested.connect(self._photo_context_menu)
 
@@ -1060,7 +1070,11 @@ class LibraryWindow(QMainWindow):
             paths, favorite=self.favorite_check.isChecked(),
             rating=self.rating_combo.currentData() or 0,
             replace_tags=self.tags_edit.text())
-        self._populate()
+        for path in paths:
+            item = self._items.get(path)
+            if item is not None:
+                item.setText(self._item_label(path))
+        self._apply_filter(self.search.text())
         self.status.showMessage(f"Saved details for {len(paths)} photo(s)", 5000)
 
     def _add_selected_to_album(self):
@@ -1118,7 +1132,7 @@ class LibraryWindow(QMainWindow):
         if self._scan_token is not None:
             self._scan_token.cancelled = True
         self._paths = paths
-        self._icons.clear()
+        self._pending_thumbs.clear()
         self._stamps.clear()
         title = "All Catalog Photos" if kind == "catalog" else f"Album — {name}"
         self.setWindowTitle(f"{title} (build {BUILD_VERSION})")
@@ -1796,7 +1810,7 @@ class LibraryWindow(QMainWindow):
         self._scan_token = _ScanToken()
         self._populate_generation += 1  # cancel a pending incremental populate
         self._paths = []
-        self._icons.clear()
+        self._pending_thumbs.clear()
         self._stamps.clear()
         self.list.clear()
         self._items.clear()
@@ -1851,6 +1865,27 @@ class LibraryWindow(QMainWindow):
         except OSError:
             return 0.0
 
+    def _item_label(self, path):
+        details = self.catalog.details(path)
+        badges = ("♥ " if details["favorite"] else "") + \
+            ("★" * details["rating"])
+        label = os.path.basename(path)
+        return f"{badges}\n{label}" if badges else label
+
+    def _cached_icon(self, path, version):
+        if path in self._icons and self._icon_versions.get(path) == version:
+            self._icons.move_to_end(path)
+            return self._icons[path]
+        return None
+
+    def _cache_icon(self, path, icon, version):
+        self._icons[path] = icon
+        self._icons.move_to_end(path)
+        self._icon_versions[path] = version
+        while len(self._icons) > self._MAX_ICON_CACHE:
+            evicted, _ = self._icons.popitem(last=False)
+            self._icon_versions.pop(evicted, None)
+
     def _populate(self):
         # Rebuilding the grid used to drop the selection on the floor. The last
         # thumbnail of a folder settles the date sort by calling this, so a
@@ -1872,31 +1907,58 @@ class LibraryWindow(QMainWindow):
             end = min(offset + 150, len(paths))
             for path in paths[offset:end]:
                 version = self._thumbnail_version(path)
-                icon = (self._icons.get(path, placeholder)
-                        if self._icon_versions.get(path) == version else placeholder)
-                details = self.catalog.details(path)
-                badges = ("♥ " if details["favorite"] else "") + \
-                    ("★" * details["rating"])
-                label = os.path.basename(path)
-                if badges:
-                    label = f"{badges}\n{label}"
-                item = QListWidgetItem(icon, label)
+                icon = self._cached_icon(path, version) or placeholder
+                item = QListWidgetItem(icon, self._item_label(path))
                 item.setData(Qt.UserRole, path)
                 item.setToolTip(path)
                 self.list.addItem(item)
                 self._items[path] = item
-                if path not in self._icons or self._icon_versions.get(path) != version:
-                    self._start_thumbnail(path)
                 if chosen and os.path.normcase(os.path.abspath(path)) in chosen:
                     item.setSelected(True)
             if end < len(paths):
                 self.status.showMessage(
                     f"Showing {end} of {len(paths)} photos…")
+                self._request_visible_thumbnails()
                 QTimer.singleShot(0, lambda: add_batch(end))
             else:
                 self._apply_filter(self.search.text())
 
         add_batch()
+
+    def _request_visible_thumbnails(self):
+        """Decode thumbnails only for items near or inside the viewport."""
+        count = self.list.count()
+        if count == 0:
+            return
+        viewport_rect = self.list.viewport().rect()
+        has_viewport = viewport_rect.isValid() and viewport_rect.height() > 0
+        buffer_rect = (viewport_rect.adjusted(0, -viewport_rect.height(),
+                                              0, viewport_rect.height())
+                       if has_viewport else None)
+        fallback_budget = 40
+        for index in range(count):
+            item = self.list.item(index)
+            if item is None or item.isHidden():
+                continue
+            if has_viewport:
+                item_rect = self.list.visualItemRect(item)
+                if item_rect.isValid() and not item_rect.isEmpty():
+                    if not item_rect.intersects(buffer_rect):
+                        continue
+                elif fallback_budget <= 0:
+                    continue
+                else:
+                    fallback_budget -= 1
+            elif fallback_budget <= 0:
+                break
+            else:
+                fallback_budget -= 1
+            path = item.data(Qt.UserRole)
+            if not path or path in self._pending_thumbs:
+                continue
+            version = self._thumbnail_version(path)
+            if self._cached_icon(path, version) is None:
+                self._start_thumbnail(path)
 
     def _sort_changed(self, _index):
         self._sort = self.sort_combo.currentData()
@@ -1937,6 +1999,7 @@ class LibraryWindow(QMainWindow):
                 f"{shown} of {len(self._paths)} match “{text}”")
         elif self._folder:
             self.status.showMessage(f"{len(self._paths)} photo(s) in {self._folder}")
+        self._request_visible_thumbnails()
 
     def _placeholder_icon(self):
         pixmap = QPixmap(THUMB_SOURCE, THUMB_SOURCE)
@@ -1944,6 +2007,9 @@ class LibraryWindow(QMainWindow):
         return _untinted_icon(pixmap)
 
     def _start_thumbnail(self, path, attempt=0):
+        if attempt == 0 and path in self._pending_thumbs:
+            return
+        self._pending_thumbs.add(path)
         recovery = self._recovery_path(path)
         task = _ThumbTask(path, self._signals, attempt, recovery)
         extension = os.path.splitext(path)[1].lower()
@@ -1956,9 +2022,9 @@ class LibraryWindow(QMainWindow):
         pool.start(task)
 
     def _on_thumb(self, path, qimage, stamp):
+        self._pending_thumbs.discard(path)
         icon = _untinted_icon(QPixmap.fromImage(qimage))
-        self._icons[path] = icon
-        self._icon_versions[path] = self._thumbnail_version(path)
+        self._cache_icon(path, icon, self._thumbnail_version(path))
         self._stamps[path] = stamp
         item = self._items.get(path)
         if item is not None:
@@ -1972,6 +2038,7 @@ class LibraryWindow(QMainWindow):
         # Ordinary corrupt/unsupported files retain their placeholder. A RAW
         # conversion is an external process and can fail transiently, so retry
         # once in its serial queue instead of silently abandoning the tile.
+        self._pending_thumbs.discard(path)
         if path not in self._items:
             return
         if is_raw and attempt < 1:

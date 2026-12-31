@@ -413,22 +413,71 @@ class FaceStore:
         average-linkage on cosine similarity). Returns lists of refs, biggest
         first. Singletons are left out unless min_size=1."""
         refs = self.unnamed()
+        if not refs:
+            return []
         embs = [self.face(r)["emb"] for r in refs]
-        clusters = []          # each: {"refs": [...], "sum": [...], "n": int}
-        for ref, emb in zip(refs, embs):
-            best, best_sim = None, -1.0
-            for cluster in clusters:
-                centroid = [v / cluster["n"] for v in cluster["sum"]]
-                sim = cosine(emb, centroid)
-                if sim > best_sim:
-                    best, best_sim = cluster, sim
-            if best is not None and best_sim >= link:
-                best["refs"].append(ref)
-                best["sum"] = [a + b for a, b in zip(best["sum"], emb)]
-                best["n"] += 1
+        try:
+            import numpy as np
+        except ImportError:
+            clusters = []          # each: {"refs": [...], "sum": [...], "n": int}
+            for ref, emb in zip(refs, embs):
+                best, best_sim = None, -1.0
+                for cluster in clusters:
+                    centroid = [v / cluster["n"] for v in cluster["sum"]]
+                    sim = cosine(emb, centroid)
+                    if sim > best_sim:
+                        best, best_sim = cluster, sim
+                if best is not None and best_sim >= link:
+                    best["refs"].append(ref)
+                    best["sum"] = [a + b for a, b in zip(best["sum"], emb)]
+                    best["n"] += 1
+                else:
+                    clusters.append({"refs": [ref], "sum": list(emb), "n": 1})
+            groups = [c["refs"] for c in clusters if c["n"] >= min_size]
+            groups.sort(key=len, reverse=True)
+            return groups
+
+        vectors = np.asarray(embs, dtype=np.float64)
+        norms = np.linalg.norm(vectors, axis=1)
+        norms = np.where(norms == 0.0, 1e-9, norms)
+        unit_vectors = vectors / norms[:, None]
+
+        dim = vectors.shape[1]
+        capacity = min(len(refs), 64)
+        sums = np.empty((capacity, dim), dtype=np.float64)
+        unit_centroids = np.empty((capacity, dim), dtype=np.float64)
+        cluster_refs = []
+        count = 0
+
+        for idx, ref in enumerate(refs):
+            vec = vectors[idx]
+            uvec = unit_vectors[idx]
+            if count > 0:
+                sims = unit_centroids[:count] @ uvec
+                best_idx = int(np.argmax(sims))
+                best_sim = float(sims[best_idx])
             else:
-                clusters.append({"refs": [ref], "sum": list(emb), "n": 1})
-        groups = [c["refs"] for c in clusters if c["n"] >= min_size]
+                best_idx, best_sim = -1, -1.0
+            if best_idx >= 0 and best_sim >= link:
+                cluster_refs[best_idx].append(ref)
+                sums[best_idx] += vec
+                cnorm = float(np.linalg.norm(sums[best_idx])) or 1e-9
+                unit_centroids[best_idx] = sums[best_idx] / cnorm
+            else:
+                if count == capacity:
+                    capacity *= 2
+                    new_sums = np.empty((capacity, dim), dtype=np.float64)
+                    new_sums[:count] = sums[:count]
+                    sums = new_sums
+                    new_units = np.empty((capacity, dim), dtype=np.float64)
+                    new_units[:count] = unit_centroids[:count]
+                    unit_centroids = new_units
+                sums[count] = vec
+                unit_centroids[count] = uvec
+                cluster_refs.append([ref])
+                count += 1
+
+        groups = [group for group in cluster_refs if len(group) >= min_size]
         groups.sort(key=len, reverse=True)
         return groups
 

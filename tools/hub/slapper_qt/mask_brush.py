@@ -36,9 +36,11 @@ def qimage_l_to_pil(qimg):
     return Image.frombytes("L", (width, height), bytes(rows))
 
 
-def pil_to_qimage_l(pil, size):
-    pil = pil.convert("L").resize(size, Image.Resampling.LANCZOS)
-    data = pil.tobytes("raw", "L")
+def pil_to_qimage_l(pil, size, resampling=Image.Resampling.LANCZOS):
+    source = pil if pil.mode == "L" else pil.convert("L")
+    if source.size != size:
+        source = source.resize(size, resampling)
+    data = source.tobytes("raw", "L")
     return QImage(data, size[0], size[1], size[0],
                   QImage.Format_Grayscale8).copy()
 
@@ -52,7 +54,8 @@ def red_wash(mask, tint_white=False, alpha=110):
     mark what a model may rebuild, while a layer mask paints BLACK to hide part
     of a layer -- so on a layer mask, red is the hidden area.
     """
-    grey = np.asarray(mask.convert("L"), dtype=np.uint8)
+    source = mask if mask.mode == "L" else mask.convert("L")
+    grey = np.asarray(source, dtype=np.uint8)
     height, width = grey.shape
     if not width or not height:
         return None
@@ -62,10 +65,38 @@ def red_wash(mask, tint_white=False, alpha=110):
         return None
     # Qt wants premultiplied ARGB32 in BGRA byte order.
     red = (strength.astype(np.uint16) * 230 // 255).astype(np.uint8)
-    zero = np.zeros_like(strength)
-    argb = np.dstack((zero, zero, red, strength)).copy()
+    argb = np.zeros((height, width, 4), dtype=np.uint8)
+    argb[:, :, 2] = red
+    argb[:, :, 3] = strength
     return QImage(argb.data, width, height, width * 4,
                   QImage.Format_ARGB32_Premultiplied).copy()
+
+
+def update_red_wash_rect(overlay, mask, dirty_box, tint_white=False, alpha=110):
+    """Update only ``dirty_box`` inside an existing red-wash overlay QImage."""
+    left, top, right, bottom = dirty_box
+    left = max(0, int(left))
+    top = max(0, int(top))
+    right = min(mask.width, int(right))
+    bottom = min(mask.height, int(bottom))
+    if right <= left or bottom <= top:
+        return overlay
+    patch = red_wash(mask.crop((left, top, right, bottom)),
+                     tint_white=tint_white, alpha=alpha)
+    if overlay is None or overlay.size() != QSize(mask.width, mask.height):
+        if patch is None:
+            return None
+        overlay = QImage(mask.width, mask.height,
+                         QImage.Format_ARGB32_Premultiplied)
+        overlay.fill(Qt.transparent)
+    painter = QPainter(overlay)
+    painter.setCompositionMode(QPainter.CompositionMode_Source)
+    if patch is None:
+        painter.fillRect(left, top, right - left, bottom - top, Qt.transparent)
+    else:
+        painter.drawImage(left, top, patch)
+    painter.end()
+    return overlay
 
 
 class MaskStroke:
@@ -82,8 +113,10 @@ class MaskStroke:
         self.spacing = max(1.0, radius * .25)
         self.previous = None
         self.remaining = self.spacing
+        self.last_dirty_box = None
 
     def extend(self, mask, point):
+        self.last_dirty_box = None
         if self.previous is None:
             self._dab(mask, *point)
         else:
@@ -114,6 +147,14 @@ class MaskStroke:
         original = self.original[top:bottom, left:right]
         pixels = np.rint(original + (self.value - original) * covered * self.opacity)
         mask.paste(Image.fromarray(pixels.astype(np.uint8)), (left, top))
+        if self.last_dirty_box is None:
+            self.last_dirty_box = (left, top, right, bottom)
+        else:
+            prev_l, prev_t, prev_r, prev_b = self.last_dirty_box
+            self.last_dirty_box = (
+                min(prev_l, left), min(prev_t, top),
+                max(prev_r, right), max(prev_b, bottom),
+            )
 
 
 _OVERLAY_UNSET = object()
@@ -182,11 +223,16 @@ class MaskBrushCanvas(QWidget):
         return qimage_l_to_pil(self._baseline).resize(
             size, Image.Resampling.LANCZOS)
 
-    def sync_mask(self, mask):
+    def sync_mask(self, mask, interactive=False):
         """Display a full-size layer mask at the rail's existing scale."""
         if self._mask is not None:
-            self._mask = pil_to_qimage_l(mask, (self._mask.width(), self._mask.height()))
-            self._baseline = self._mask.copy()
+            resampling = (Image.Resampling.BILINEAR if interactive
+                          else Image.Resampling.LANCZOS)
+            self._mask = pil_to_qimage_l(
+                mask, (self._mask.width(), self._mask.height()),
+                resampling=resampling)
+            if not interactive:
+                self._baseline = self._mask.copy()
             self._cached_overlay = _OVERLAY_UNSET
             self.update()
 

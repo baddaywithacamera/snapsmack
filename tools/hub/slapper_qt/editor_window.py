@@ -2387,15 +2387,31 @@ class EditorWindow(QMainWindow):
                 self._store_mask(layer, self._canvas_mask, "brush",
                                  "Reveal all" if white else "Hide all")
 
-    def _refresh_mask_overlay(self):
+    def _refresh_mask_overlay(self, dirty_box=None):
         """Push the red wash for the mask being painted onto the photograph."""
         buffer = getattr(self, "_canvas_mask", None)
         if buffer is None or not self.paint_on_photo.isChecked():
             self.view.set_mask_overlay(None)
             return
-        self.view.set_mask_overlay(
-            mask_brush_module.red_wash(buffer, tint_white=False)
-            if self.show_mask_wash.isChecked() else None)
+        if not self.show_mask_wash.isChecked():
+            self.view.set_mask_overlay(None)
+            return
+        if dirty_box is not None:
+            overlay = mask_brush_module.update_red_wash_rect(
+                self.view._mask_overlay, buffer, dirty_box, tint_white=False)
+        else:
+            overlay = mask_brush_module.red_wash(buffer, tint_white=False)
+        self.view.set_mask_overlay(overlay)
+
+    def _flush_canvas_mask(self):
+        """Encode any pending painted mask buffer onto the active layer."""
+        if not getattr(self, "_canvas_mask_dirty", False):
+            return
+        buffer = getattr(self, "_canvas_mask", None)
+        layer = self._mask_layer()
+        if buffer is not None and layer is not None:
+            layer["mask"] = editor_engine._mask_to_text(buffer)
+        self._canvas_mask_dirty = False
 
     def _toggle_canvas_mask_paint(self, checked):
         layer = self._mask_layer()
@@ -2421,6 +2437,7 @@ class EditorWindow(QMainWindow):
                 "Painting the layer mask. X switches black and white. "
                 "[ and ] change the brush size.")
         else:
+            self._flush_canvas_mask()
             self.view.set_mask_paint_mode(False)
             self.view.set_mask_overlay(None)
             self._canvas_mask_stroke = None
@@ -2439,22 +2456,26 @@ class EditorWindow(QMainWindow):
                 self.brush_opacity.slider.value() / 100,
                 self.brush_flow.slider.value() / 100)
         self._canvas_mask_stroke.extend(self._canvas_mask, point)
+        dirty_box = self._canvas_mask_stroke.last_dirty_box
         if finished:
             self._canvas_mask_stroke = None
-        self.mask_brush.sync_mask(self._canvas_mask)
-        self._refresh_mask_overlay()
+        self.mask_brush.sync_mask(self._canvas_mask, interactive=not finished)
+        self._refresh_mask_overlay(dirty_box=dirty_box if not finished else None)
         layer = self._mask_layer()
-        layer["mask"] = editor_engine._mask_to_text(self._canvas_mask)
         layer["mask_enabled"] = True
         layer["mask_kind"] = "brush"
-        self.layers_panel.update_mask_thumbnail(layer, self._canvas_mask)
         if finished:
+            layer["mask"] = editor_engine._mask_to_text(self._canvas_mask)
+            self._canvas_mask_dirty = False
+            self.layers_panel.update_mask_thumbnail(layer, self._canvas_mask)
             self.doc.record("Paint mask on photo")
             self.layers_panel.rebuild()
             self.finish_interactive_render()
             self._update_title()
-        elif not self._render_timer.isActive():
-            self._render_timer.start()
+        else:
+            self._canvas_mask_dirty = True
+            if not self._render_timer.isActive():
+                self._render_timer.start()
 
     def _store_brush_mask(self, finished=True):
         """Merge a stroke made on the small rail preview into the real mask.
@@ -4672,6 +4693,7 @@ class EditorWindow(QMainWindow):
             return
         self._interactive_job_active = True
         self._interactive_render_pending = False
+        self._flush_canvas_mask()
         self._preview_generation += 1
         token = self._preview_generation
         self.doc.revision += 1
