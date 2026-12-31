@@ -7,13 +7,14 @@
 (function () {
     'use strict';
 
-    function start({ region, targets, source, runnerUrl, initialEvent, onError = () => {} }) {
+    function start({ region, targets, source, runnerUrl, initialEvent, canvas, onError = () => {} }) {
         const frame = document.createElement('iframe');
         frame.title = 'Local skin engine';
         frame.hidden = true;
         frame.setAttribute('sandbox', 'allow-scripts');
         const channel = new MessageChannel();
         const allowed = new Map();
+        const restoreStyle = new Map();
         for (const [name, target] of Object.entries(targets)) {
             if (region.contains(target.element) && target.element !== region) {
                 allowed.set(name, { element: target.element, classes: new Set(target.classes || []) });
@@ -22,6 +23,7 @@
         const route = window.location.href;
         let active = true;
         let ready = false;
+        const drawingTarget = canvas && region.contains(canvas) ? canvas.getContext('bitmaprenderer') : null;
         const startup = setTimeout(() => fail('The local engine did not start.'), 3000);
 
         function stop() {
@@ -30,6 +32,10 @@
             clearTimeout(startup);
             channel.port1.close();
             frame.remove();
+            for (const [element, properties] of restoreStyle) {
+                for (const [name, value] of properties) element.style[name] = value;
+            }
+            if (drawingTarget) drawingTarget.transferFromImageBitmap(null);
         }
 
         function fail(message) {
@@ -52,6 +58,11 @@
                 fail('The local engine stopped.');
                 return;
             }
+            if (data?.kind === 'drawing' && data.bitmap instanceof ImageBitmap) {
+                if (ready && drawingTarget && region.contains(canvas)) drawingTarget.transferFromImageBitmap(data.bitmap);
+                else data.bitmap.close();
+                return;
+            }
             if (!ready || data?.kind !== 'effect') return;
             const effect = data.effect;
             const target = allowed.get(effect?.target);
@@ -61,11 +72,28 @@
                 target.element.textContent = effect.value;
             } else if (effect.action === 'class' && target.classes.has(effect.value) && typeof effect.enabled === 'boolean') {
                 target.element.classList.toggle(effect.value, effect.enabled);
+            } else if (effect.action === 'visual') {
+                const { x, y, scale, brightness, opacity, border, glow } = effect;
+                const colour = typeof border === 'string' && /^#[0-9a-f]{6}$/i.test(border) ? border : null;
+                const properties = new Map();
+                if ([x, y, scale].every(Number.isFinite)) properties.set('transform', `translate(${x}px, ${y}px) scale(${scale})`);
+                if (Number.isFinite(brightness)) properties.set('filter', `brightness(${brightness})`);
+                if (Number.isFinite(opacity)) properties.set('opacity', String(opacity));
+                if (colour) properties.set('borderColor', colour);
+                if (colour && Number.isFinite(glow)) properties.set('boxShadow', `0 0 ${glow}px ${colour}`);
+                if (!restoreStyle.has(target.element)) restoreStyle.set(target.element, new Map());
+                const originals = restoreStyle.get(target.element);
+                for (const [name, value] of properties) {
+                    if (!originals.has(name)) originals.set(name, target.element.style[name]);
+                    target.element.style[name] = value;
+                }
             }
         };
 
         frame.addEventListener('load', () => {
-            if (active) frame.contentWindow.postMessage({ kind: 'start', source }, '*', [channel.port2]);
+            if (!active) return;
+            const drawingSize = drawingTarget ? [canvas.width, canvas.height] : null;
+            frame.contentWindow.postMessage({ kind: 'start', source, drawingSize }, '*', [channel.port2]);
         }, { once: true });
         frame.src = runnerUrl;
         document.body.append(frame);

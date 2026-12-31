@@ -17,7 +17,10 @@ const server = http.createServer((request, response) => {
     if (request.url === '/') {
         response.setHeader('Set-Cookie', 'host_only=fixture; SameSite=Lax');
         response.setHeader('Content-Type', 'text/html');
-        response.end('<div id="region"><span id="caption"></span></div><span id="outside">Outside</span><script src="/bridge.js"></script>');
+        response.end(`<style>#region { contain: paint; padding: 20px; } #photo { width: 100px; height: 40px; border: 3px solid black; }</style>
+            <div id="region"><span id="caption"></span><div id="photo"></div><canvas id="drawing" width="24" height="24"></canvas>
+            <button id="move">Move</button><input id="intensity" type="range" min="0" max="100"></div>
+            <span id="outside">Outside</span><script src="/bridge.js"></script>`);
     } else if (routes.has(request.url)) {
         const [type, body] = routes.get(request.url);
         response.setHeader('Content-Type', type);
@@ -35,6 +38,7 @@ const server = http.createServer((request, response) => {
     try {
         browser = await chromium.launch(process.env.SNAP_TEST_BROWSER ? { channel: process.env.SNAP_TEST_BROWSER } : {});
         const page = await browser.newPage();
+        page.setDefaultTimeout(5000);
         await page.goto(origin);
         await page.evaluate(url => {
             const region = document.getElementById('region');
@@ -78,7 +82,60 @@ const server = http.createServer((request, response) => {
         await page.waitForFunction(() => window.engineError === 'The local engine stopped.');
         assert.equal(await page.locator('iframe').count(), 0);
         assert.equal(await page.locator('#caption').textContent(), 'Ready: blocked');
-        console.log('Local skin engine display, containment, network restriction, stop and timeout passed.');
+        await page.evaluate(() => {
+            const region = document.getElementById('region');
+            const photo = document.getElementById('photo');
+            const canvas = document.getElementById('drawing');
+            let x = 0;
+            let intensity = 0.5;
+            const publish = () => window.visualEngine.display({ x, intensity, levels: [0.25, 0.75, 0.1] });
+            document.getElementById('move').onclick = () => { x += 12; publish(); };
+            document.getElementById('intensity').oninput = event => { intensity = Number(event.target.value) / 100; publish(); };
+            window.visualEngine = SnapLocalSkinEngine.start({
+                region, targets: { photo: { element: photo } }, canvas,
+                runnerUrl: '/runner.html',
+                initialEvent: { x, intensity, levels: [0.25, 0.75, 0.1] },
+                source: `function onDisplay(event, paint, canvas) {
+                    const gain = event.levels[1] * event.intensity;
+                    paint({ action: 'visual', target: 'photo', x: event.x, y: 0, scale: 1,
+                        brightness: 1 + gain, border: '#13a43e', glow: 12 * gain });
+                    const drawing = canvas.getContext('2d');
+                    drawing.fillStyle = '#13a43e';
+                    drawing.fillRect(0, 0, canvas.width, canvas.height);
+                }`,
+            });
+            window.nextLevels = level => window.visualEngine.display({ x, intensity, levels: [0.05, level, 0.2] });
+        });
+        await page.waitForFunction(() => document.getElementById('photo').style.filter === 'brightness(1.375)');
+        for (const level of [0.2, 0.4, 0.6]) {
+            await page.evaluate(value => window.nextLevels(value), level);
+            await page.waitForFunction(expected => {
+                const value = Number(document.getElementById('photo').style.filter.match(/brightness\(([^)]+)/)?.[1]);
+                return Math.abs(value - expected) < 0.001;
+            }, 1 + level / 2);
+        }
+        await page.click('#move');
+        await page.waitForFunction(() => document.getElementById('photo').style.transform.includes('12px'));
+        await page.locator('#intensity').evaluate(input => {
+            input.value = 80;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await page.waitForFunction(() => document.getElementById('photo').style.filter === 'brightness(1.6)');
+        assert.equal(await page.locator('#photo').evaluate(el => el.style.borderColor), 'rgb(19, 164, 62)');
+        const pixels = await page.locator('#drawing').screenshot();
+        const painted = await page.evaluate(async data => {
+            const blob = await fetch('data:image/png;base64,' + data).then(response => response.blob());
+            const image = await createImageBitmap(blob);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0);
+            return [...ctx.getImageData(10, 10, 1, 1).data];
+        }, pixels.toString('base64'));
+        assert.deepEqual(painted, [19, 164, 62, 255]);
+        await page.evaluate(() => window.visualEngine.stop());
+        assert.equal(await page.locator('#photo').evaluate(el => el.style.filter), '');
+        assert.equal(await page.locator('#outside').textContent(), 'Outside');
+        console.log('Local engine reacted to level frames, clicks and sliders, animated photo and border, and drew inside its canvas.');
     } finally {
         await browser?.close();
         server.close();
