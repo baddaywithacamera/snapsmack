@@ -61,6 +61,7 @@ class PreparedImage:
     img_exif:      str          # JSON string for snap_images.img_exif
     thumb_square_path: str = ''  # local t_ thumb (client-built); '' = let server gen
     thumb_aspect_path: str = ''  # local a_ thumb (client-built); '' = let server gen
+    thumb_medium_path: str = ''  # local m_ thumb (client-built); '' = let server gen
 
 
 # ---------------------------------------------------------------------------
@@ -274,17 +275,21 @@ def prepare(
     # upload endpoint falls back to server-side generation (no lost thumbs).
     thumb_sq_path = ''
     thumb_as_path = ''
+    thumb_med_path = ''
     try:
         thumbs = snap_thumbs.generate_thumbs(
             main_path,
             thumb_dir=os.path.join(output_dir, 'thumbs'),
+            include_medium=True,
         )
         if thumbs:
             thumb_sq_path = thumbs['sq_path']
             thumb_as_path = thumbs['asp_path']
+            thumb_med_path = thumbs['med_path']
     except Exception:
         thumb_sq_path = ''
         thumb_as_path = ''
+        thumb_med_path = ''
 
     return PreparedImage(
         main_path=main_path,
@@ -295,5 +300,6 @@ def prepare(
         img_exif=img_exif,
         thumb_square_path=thumb_sq_path,
         thumb_aspect_path=thumb_as_path,
+        thumb_medium_path=thumb_med_path,
     )
 # ===== SNAPSMACK EOF =====

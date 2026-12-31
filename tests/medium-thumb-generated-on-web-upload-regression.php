@@ -146,10 +146,9 @@ if ($exec === false || $execEnd === false) {
     }
 }
 
-// --- 6. and the desktop upload paths are NOT changed ---------------------
-// The owner's companion rule: SYBU makes m_ on the desktop under SS-1371. If
-// the shared generator started making it for every caller, the server would be
-// doing desktop work on shared hosting, which is the thing he ruled out.
+// --- 6. Desktop handoffs can request fallback only for missing slots ------
+// Ordinary callers keep the existing square/aspect contract. Desktop uploads
+// can supply an explicit array of already-stored derivatives under SS-1451.
 $gen = (string)@file_get_contents(dirname(__DIR__) . '/core/thumb-generator.php');
 $genStart = strpos($gen, 'function snapsmack_generate_thumbs(');
 $genBody = $genStart === false ? '' : substr($gen, $genStart, 6000);
@@ -159,6 +158,42 @@ if ($genBody === '') {
     $failures[] = 'the shared generator now writes m_ for every caller, which '
         . 'puts desktop-upload work on the server -- the opposite of the '
         . 'companion rule. Step (c) is web uploads only.';
+}
+if (extension_loaded('gd')) {
+    $fixture = sys_get_temp_dir() . '/ss1451-thumbs-' . bin2hex(random_bytes(8));
+    mkdir($fixture);
+    try {
+        $source = imagecreatetruecolor(1200, 800);
+        imagepng($source, $fixture . '/original.png');
+        unset($source);
+        $plain = snapsmack_generate_thumbs('original.png', $fixture);
+        $paths = snapsmack_import_thumb_paths('original.png');
+        if (!is_array($plain) || isset($plain['med_path']) || is_file($fixture . '/' . $paths['med_path'])) {
+            $failures[] = 'ordinary callers must still generate only square and aspect thumbnails';
+        }
+
+        // Deliberately different pixels make an accidental rewrite detectable.
+        $custom = imagecreatetruecolor(400, 400);
+        imagefill($custom, 0, 0, imagecolorallocate($custom, 0, 175, 0));
+        $square = $fixture . '/' . $paths['sq_path'];
+        imagejpeg($custom, $square, 80);
+        unset($custom);
+        $squareBefore = file_get_contents($square);
+        $completed = snapsmack_generate_thumbs('original.png', $fixture, imported_thumbs: ['sq_path' => $paths['sq_path']]);
+        $medium = @getimagesize($fixture . '/' . $paths['med_path']);
+        $aspect = @getimagesize($fixture . '/' . $paths['asp_path']);
+        if (($completed['med_path'] ?? '') !== $paths['med_path']
+            || !$medium || [$medium[0], $medium[1]] !== [600, 400]
+            || !$aspect || [$aspect[0], $aspect[1]] !== [900, 600]
+            || $squareBefore !== file_get_contents($square)) {
+            $failures[] = 'desktop fallback must preserve the supplied square and generate only missing aspect and medium JPEGs';
+        }
+    } finally {
+        foreach (glob($fixture . '/thumbs/*') ?: [] as $file) unlink($file);
+        if (is_dir($fixture . '/thumbs')) rmdir($fixture . '/thumbs');
+        if (is_file($fixture . '/original.png')) unlink($fixture . '/original.png');
+        rmdir($fixture);
+    }
 }
 
 // --- 7. THE PATH SEAN ACTUALLY POSTS THROUGH -----------------------------
