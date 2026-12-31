@@ -195,6 +195,31 @@ class _FileSignals(QObject):
     finished = Signal(object, object, str, bool, object)
 
 
+class _ImportSignals(QObject):
+    finished = Signal(object, object, str, str)
+
+
+class _ImportTask(QRunnable):
+    """Run photo import off the GUI thread."""
+
+    def __init__(self, paths, destination, date_folders, signals):
+        super().__init__()
+        self.paths = list(paths)
+        self.destination = destination
+        self.date_folders = bool(date_folders)
+        self.signals = signals
+
+    def run(self):
+        try:
+            outputs, skipped = import_photos(
+                self.paths, self.destination,
+                date_folders=self.date_folders, skip_duplicates=True)
+            error = ""
+        except (OSError, ValueError) as exc:
+            outputs, skipped, error = [], [], str(exc)
+        self.signals.finished.emit(outputs, skipped, self.destination, error)
+
+
 class _FileTask(QRunnable):
     """Run potentially slow cross-drive/network file work off the GUI thread."""
 
@@ -577,6 +602,8 @@ class LibraryWindow(QMainWindow):
         self._scan_signals.ready.connect(self._on_scan_ready)
         self._file_signals = _FileSignals()
         self._file_signals.finished.connect(self._on_transfer_finished)
+        self._import_signals = _ImportSignals()
+        self._import_signals.finished.connect(self._on_import_finished)
         self.catalog = Catalog()
 
         from . import prefs
@@ -1335,12 +1362,14 @@ class LibraryWindow(QMainWindow):
             QMessageBox.Yes)
         if organize == QMessageBox.Cancel:
             return
-        try:
-            outputs, skipped = import_photos(
-                paths, destination, date_folders=organize == QMessageBox.Yes,
-                skip_duplicates=True)
-        except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Import failed", str(exc))
+        self.status.showMessage(f"Importing {len(paths)} photo(s) into {destination}…")
+        self._pool.start(_ImportTask(
+            paths, destination, organize == QMessageBox.Yes,
+            self._import_signals))
+
+    def _on_import_finished(self, outputs, skipped, destination, error):
+        if error:
+            QMessageBox.warning(self, "Import failed", error)
             return
         self.status.showMessage(
             f"Imported {len(outputs)} photo(s); skipped {len(skipped)} duplicate/error(s)",

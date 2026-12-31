@@ -44,26 +44,67 @@ def capture_date(path):
     return datetime.datetime.fromtimestamp(os.path.getmtime(path))
 
 
+def _destination_candidates_by_size(destination, target_sizes):
+    """Index destination file paths by byte size, keeping only sizes in target_sizes."""
+    by_size = {}
+    if not target_sizes:
+        return by_size
+    stack = [destination]
+    while stack:
+        folder = stack.pop()
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(entry.path)
+                        elif entry.is_file(follow_symlinks=False):
+                            size = entry.stat(follow_symlinks=False).st_size
+                            if size in target_sizes:
+                                by_size.setdefault(size, []).append(entry.path)
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return by_size
+
+
 def import_photos(paths, destination, date_folders=False, skip_duplicates=True):
     """Atomically import files, optionally grouped YYYY/MM; return outputs/skips."""
     destination = os.path.abspath(destination)
     os.makedirs(destination, exist_ok=True)
-    known = set()
+    source_sizes = {}
+    candidates_by_size = {}
+    known_by_size = {}
+    hashed_sizes = set()
     if skip_duplicates:
-        for root, _dirs, files in os.walk(destination):
-            for name in files:
-                candidate = os.path.join(root, name)
-                try:
-                    known.add(photo_manager.content_hash(candidate))
-                except OSError:
-                    continue
+        for source in paths:
+            try:
+                source_sizes[source] = os.path.getsize(source)
+            except OSError:
+                continue
+        candidates_by_size = _destination_candidates_by_size(
+            destination, set(source_sizes.values()))
     outputs, skipped = [], []
     for source in paths:
         try:
-            digest = photo_manager.content_hash(source) if skip_duplicates else None
-            if digest and digest in known:
-                skipped.append(source)
-                continue
+            digest = None
+            size = source_sizes.get(source)
+            if skip_duplicates:
+                digest = photo_manager.content_hash(source)
+                if size is None:
+                    size = os.path.getsize(source)
+                if size not in hashed_sizes:
+                    bucket = known_by_size.setdefault(size, set())
+                    for candidate in candidates_by_size.get(size, ()):
+                        try:
+                            bucket.add(photo_manager.content_hash(candidate))
+                        except OSError:
+                            continue
+                    hashed_sizes.add(size)
+                if digest and digest in known_by_size.get(size, ()):
+                    skipped.append(source)
+                    continue
             target_dir = destination
             if date_folders:
                 date = capture_date(source)
@@ -72,8 +113,8 @@ def import_photos(paths, destination, date_folders=False, skip_duplicates=True):
             target = photo_manager.unique_path(
                 os.path.join(target_dir, os.path.basename(source)))
             outputs.append(photo_manager.atomic_copy(source, target, prefix=".snap-import-"))
-            if digest:
-                known.add(digest)
+            if digest and size is not None:
+                known_by_size.setdefault(size, set()).add(digest)
         except OSError as exc:
             skipped.append(f"{source}: {exc}")
     return outputs, skipped
