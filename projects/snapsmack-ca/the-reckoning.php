@@ -74,7 +74,7 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="number-card"><strong>320,108</strong><span>PHP, JavaScript, and CSS source lines</span></div>
                 <div class="number-card"><strong>503,310</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
                 <div class="number-card"><strong>887</strong><span>Python files for desktop applications and tooling</span></div>
-                <div class="number-card"><strong>32</strong><span>Skin directories as of December 31: 19 stable, 9 beta, and 4 in development</span></div>
+                <div class="number-card"><strong>32</strong><span>Skin directories as of December 31: 25 stable, 3 beta, and 4 in development</span></div>
                 <div class="number-card"><strong>81</strong><span>Published security audit register entries</span></div>
             </div>
         </div>
