@@ -131,7 +131,7 @@ if (!function_exists('snapsmack_forum_trailing_attachments')) {
 
 if (!function_exists('snapsmack_forum_normalize_search_response')) {
     /**
-     * Normalise GET /api/forum/search payload into unified rows + pagination flag.
+     * Normalise the forum-server search payload into unified rows + pagination flag.
      *
      * The forum API returns separate `threads` and `replies` arrays plus
      * `per_page` (default 20) without a `has_more` boolean. Reply rows carry

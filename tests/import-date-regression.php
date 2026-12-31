@@ -11,7 +11,37 @@ function id_check(string $label, bool $ok): void {
     echo "PASS {$label}\n";
 }
 $api = file_get_contents(__DIR__ . '/../core/flkrfckr-api.php');
-id_check('import API reads EXIF before stamping now', strpos($api, "flkrfckr_exif_date(dirname(__DIR__) . '/' . ltrim(\$img_file, '/')) ?: date('Y-m-d H:i:s')") !== false);
+$extract_fn = static function (string $name) use ($api): string {
+    $start = strpos((string)$api, "function {$name}(");
+    if ($start === false) return '';
+    $depth = 0;
+    $started = false;
+    $len = strlen((string)$api);
+    for ($i = $start; $i < $len; $i++) {
+        $ch = $api[$i];
+        if ($ch === '{') { $depth++; $started = true; }
+        elseif ($ch === '}') {
+            $depth--;
+            if ($started && $depth === 0) {
+                return substr((string)$api, $start, $i - $start + 1);
+            }
+        }
+    }
+    return '';
+};
+foreach (['flkrfckr_exif_date', 'flkrfckr_validate_date', 'flkrfckr_resolve_import_date'] as $fn) {
+    $code = $extract_fn($fn);
+    id_check("extract {$fn}", $code !== '');
+    eval($code);
+}
+id_check('import API uses flkrfckr_resolve_import_date', strpos((string)$api, 'flkrfckr_resolve_import_date(') !== false);
+id_check('import with no caller date gets EXIF date',
+    flkrfckr_resolve_import_date('', '/some.jpg', static fn(): string => '2004-08-15 11:22:33') === '2004-08-15 11:22:33');
+$before = date('Y-m-d H:i:s');
+$stamped = flkrfckr_resolve_import_date('', '/some.jpg', static fn(): ?string => null);
+$after = date('Y-m-d H:i:s');
+id_check('import with neither caller date nor EXIF stamps now',
+    $stamped >= $before && $stamped <= $after);
 id_check('EXIF helper prefers DateTimeOriginal and rejects 0000 dates', strpos($api, "['EXIF', 'DateTimeOriginal'], ['EXIF', 'DateTimeDigitized'], ['IFD0', 'DateTime']") !== false && strpos($api, "(int)\$m[1] >= 1900") !== false);
 $rep = file_get_contents(__DIR__ . '/../repair-image-dates.php');
 id_check('repair script is CLI only', strpos($rep, "php_sapi_name() !== 'cli'") !== false);

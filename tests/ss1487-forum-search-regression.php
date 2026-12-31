@@ -3,6 +3,9 @@
  * SS-1487 regression: Community Forum has a read-only GET search form wired to
  * GET search?q=...&page=..., displays board/title/date/link, and normalizes
  * SnapSmack -> SNAPSMACK in board descriptions.
+ *
+ * SNAPSMACK_EOF_HEADER
+ *     // ===== SNAPSMACK EOF =====
  */
 declare(strict_types=1);
 
@@ -93,3 +96,4 @@ $normFull = snapsmack_forum_normalize_search_response($fullPage);
 $assertTrue($normFull['has_more'] === true, 'has_more is derived as true when replies count reaches per_page');
 
 echo "PASS: ss1487 forum search regression ({$checks} checks)\n";
+// ===== SNAPSMACK EOF =====

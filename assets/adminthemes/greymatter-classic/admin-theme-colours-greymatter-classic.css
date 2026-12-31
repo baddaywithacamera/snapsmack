@@ -75,7 +75,7 @@ button[type="reset"], .btn-danger, .alert-error {
     color: var(--gm-ink);
 }
 
-.alert-success, .alert, .info-box {
+.alert-success, .alert:not(.alert-warning):not(.alert-error), .info-box {
     background-color: var(--gm-info);
     border-color: var(--gm-ink);
     color: var(--gm-ink);

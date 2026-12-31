@@ -2248,8 +2248,8 @@
         "thresholds": []
     },
     "import-date-regression.php": {
-        "assertions": 9,
-        "predicates": 12,
+        "assertions": 12,
+        "predicates": 13,
         "thresholds": [
             1900
         ]

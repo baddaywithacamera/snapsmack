@@ -2903,15 +2903,8 @@ input[type="text"].device-rename-input {
 }
 
 /* Search form */
-.forum-search-form {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-
-.forum-search-form input[type="search"] {
-    flex: 1;
-}
+.forum-search-form { display: flex; gap: 10px; align-items: center; }
+.forum-search-form input[type="search"] { flex: 1; }
 
 /* Thread list — Discourse-style rows */
 .forum-thread-list {
