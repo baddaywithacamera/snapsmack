@@ -1415,6 +1415,9 @@ if (!empty($google_families)) {
                         $o   = $item['meta'];
                         if ($o['type'] === 'spacer') { echo '<div class="lens-input-wrapper"></div>'; continue; }
                         $val = ($settings[$k] ?? '') !== '' ? $settings[$k] : ($o['default'] ?? '');
+                        if ($k === 'archive_layout') {
+                            $val = $settings[$target_skin . '__archive_layout'] ?? '';
+                        }
                         $inherits_archive_columns = false;
                         if (!empty($o['archive_appearance_fallback'])) {
                             $scoped_key = $target_skin . '__' . $k;
@@ -1524,7 +1527,10 @@ if (!empty($google_families)) {
                                 <?php $is_font = (($o['property'] ?? '') === 'font-family') || !empty($o['is_font']); ?>
                                 <select name="skin_opt[<?php echo $k; ?>]"
                                     <?php if ($is_font): ?>data-font-preview="1"<?php endif; ?>>
-                                    <?php if (!array_key_exists((string)$val, $o['options'])): ?>
+                                    <?php if ($k === 'archive_layout'): ?>
+                                        <option value="" <?php echo $val === '' ? 'selected' : ''; ?>>Use site default</option>
+                                    <?php endif; ?>
+                                    <?php if (($k !== 'archive_layout' || $val !== '') && !array_key_exists((string)$val, $o['options'])): ?>
                                         <option value="<?php echo htmlspecialchars((string)$val); ?>" selected>
                                             <?php echo htmlspecialchars((string)$val); ?> (skin default)
                                         </option>

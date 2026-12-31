@@ -989,6 +989,7 @@ function snapsmack_archive_grid_metrics(array $settings, string $grid_layout): a
         'cols' => $cols,
         'step' => $step,
         'thumb_width' => $map[$grid_layout][$step] ?? $map['square']['m'],
+        'saved_layout' => (string)($settings['_saved_archive_thumb_style'] ?? ''),
         // The complete grid class for the resolved style, so a layout prints
         // one value instead of hardcoding one. TRUE GRIT's layout carries
         // class="square-grid archive-grid h-feed tg-grid" written in by hand,

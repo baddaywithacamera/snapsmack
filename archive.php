@@ -68,7 +68,7 @@ try {
     $active_skin = snapsmack_visitor_skin($settings, (string)$active_skin);
 
     // Overlay skin-scoped settings so each skin retains its own customizations
-    snapsmack_apply_skin_settings($settings, $active_skin);
+    snapsmack_apply_skin_settings($settings, $active_skin, public_archive: true);
     $skin_view = snapsmack_prepare_skin_view($pdo, $settings, $active_skin);
 
     // Legacy archive.php links must not fall out of a strict skin into the old

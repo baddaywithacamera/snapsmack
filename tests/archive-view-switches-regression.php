@@ -17,6 +17,7 @@
 
 $root = dirname(__DIR__);
 require_once $root . '/core/archive-controls.php';
+require_once $root . '/core/skin-settings.php';
 $checks = 0; $fails = [];
 $check = static function (string $what, bool $ok, string $saw = '') use (&$checks, &$fails): void {
     $checks++;
@@ -68,6 +69,34 @@ foreach (['archive_view_thumbs_enabled', 'archive_view_masonry_enabled'] as $k) 
         str_contains($page, 'name="settings[' . $k . ']" value="0"') && str_contains($page, 'type="checkbox" name="settings[' . $k . ']" value="1"'));
     $check("$k: coerced to '0'/'1' on save", (bool)preg_match("/foreach \(\[[^\]]*'" . $k . "'[^\]]*\] as \\\$_k\)/s", $page));
 }
+
+echo "\nA SAVED SKIN LAYOUT TAKES PRECEDENCE ON PUBLIC PAGES\n";
+$site = ['archive_layout' => 'masonry', 'archive_thumb_style' => 'cropped'];
+$stored = $site + ['new-horizon__archive_layout' => 'square'];
+$public = $stored;
+snapsmack_apply_skin_settings($public, 'new-horizon', public_archive: true);
+$check('NEW HORIZON square selects thumbs and the square derivative',
+    $public['archive_layout'] === 'thumbs' && $public['archive_thumb_style'] === 'square');
+$check('a visitor who selected masonry still gets masonry',
+    snapsmack_archive_controls($public, $both, ['layout' => 'masonry'])['active'] === 'masonry');
+$admin = $stored;
+snapsmack_apply_skin_settings($admin, 'new-horizon');
+$check('the global editor still sees site defaults',
+    $admin['archive_layout'] === 'masonry' && $admin['archive_thumb_style'] === 'cropped');
+$clear = $site + ['new-horizon__archive_layout' => ''];
+snapsmack_apply_skin_settings($clear, 'new-horizon', public_archive: true);
+$check('clearing the scoped choice restores the site defaults',
+    $clear['archive_layout'] === 'masonry' && $clear['archive_thumb_style'] === 'cropped');
+$disabled = ['archive_layout' => 'none'] + $stored;
+snapsmack_apply_skin_settings($disabled, 'new-horizon', public_archive: true);
+$check('a site-wide archive disable remains effective', $disabled['archive_layout'] === 'none');
+$grit = ['archive_layout' => 'thumbs', 'archive_thumb_style' => 'square', 'true-grit__archive_layout' => 'masonry'];
+snapsmack_apply_skin_settings($grit, 'true-grit', public_archive: true);
+$check('TRUE GRIT does not start offering the unsupported masonry mode', $grit['archive_layout'] === 'thumbs');
+$slickr = ['archive_layout' => 'masonry', 'archive_thumb_style' => 'square', 'slickr__archive_layout' => 'cropped'];
+snapsmack_apply_skin_settings($slickr, 'slickr', public_archive: true);
+$check('SLICKR does not start offering the unsupported cropped mode',
+    $slickr['archive_layout'] === 'masonry' && $slickr['archive_thumb_style'] === 'square');
 
 echo "\n{$checks} checks, " . count($fails) . " failed\n";
 exit($fails ? 1 : 0);
