@@ -75,6 +75,9 @@ def test_library_status_reads_shared_catalog_counts_when_index_absent(tmp_path, 
         alb_labels = [win.alb.itemText(i) for i in range(win.alb.count())]
         assert "Street" in cat_labels
         assert "Night" in alb_labels
+        assert win.cat.isEnabled() is False
+        assert win.alb.isEnabled() is False
+        assert "sync GYSS" in win.cat.itemText(0)
     finally:
         win.close()
 
@@ -174,6 +177,98 @@ def test_browse_local_falls_back_to_shared_catalog_when_index_missing(tmp_path, 
         assert by_id[42].text() == "Shared Shot"
         assert not by_id[42].icon().isNull()
         assert any(it.text() == "Shared Two" for it in items)
+
+        # Even if a category/album filter is active, fallback rows are not emptied.
+        win.cat.addItem("Street", 1)
+        win.cat.setCurrentIndex(win.cat.count() - 1)
+        win.browse_local()
+        deadline = time.monotonic() + 10.0
+        while win.busy and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        assert win.photo_list.count() == 2
+    finally:
+        win.close()
+
+
+def test_push_and_enrich_exclude_negative_id_fallback_rows(tmp_path, monkeypatch):
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path / "home"))
+    site = "https://example.org"
+    for entry in (
+        {"asset_id": "a1", "orig_name": "shot1.jpg", "title": "Remote Shot", "source_ref": "img:42"},
+        {"asset_id": "a2", "orig_name": "shot2.jpg", "title": ""},
+    ):
+        snap_library.upsert_asset(site, entry)
+
+    class FakeApi:
+        def __init__(self):
+            self.batches = []
+            self.enriched = []
+
+        def ping(self):
+            return {"site_mode": "photoblog", "sort_detail_fields": ["alt", "hashtags", "colors", "orientation"]}
+
+        def batch(self, updates):
+            self.batches.append(updates)
+            return {"applied": len(updates), "conflicts": [], "failed": []}
+
+        def enrich(self, image_id, prompt, fields, a, b):
+            self.enriched.append(image_id)
+            return {}
+
+    from PySide6.QtWidgets import QMessageBox
+    monkeypatch.setattr(QMessageBox, "question", lambda *a, **kw: QMessageBox.Yes)
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **kw: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **kw: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "critical", lambda *a, **kw: QMessageBox.Ok)
+
+    app = QApplication.instance() or QApplication([])
+    win = gyss_qt.Window()
+    try:
+        win.profile = {"name": "Site", "site_url": site, "api_key": "k"}
+        win.api = FakeApi()
+        monkeypatch.setattr(win, "sync_library", lambda: None)
+        win.browse_local()
+        deadline = time.monotonic() + 10.0
+        while win.busy and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+
+        # Mark only the local-only (negative id) row dirty -> push() must not call batch().
+        for i in range(win.photo_list.count()):
+            it = win.photo_list.item(i)
+            p = dict(it.data(0x0100))
+            if p["id"] < 0:
+                p["dirty"] = True
+                it.setData(0x0100, p)
+        win.push()
+        assert win.api.batches == []
+
+        # Mark the remote (id=42) row dirty too -> push() only sends id=42.
+        for i in range(win.photo_list.count()):
+            it = win.photo_list.item(i)
+            p = dict(it.data(0x0100))
+            if p["id"] == 42:
+                p["dirty"] = True
+                it.setData(0x0100, p)
+        win.push()
+        deadline = time.monotonic() + 10.0
+        while win.busy and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        assert len(win.api.batches) == 1
+        assert [row["id"] for row in win.api.batches[0]] == [42]
+
+        # Clear dirty flags and select the local-only row -> enrich_sort_photo() must not call enrich().
+        for i in range(win.photo_list.count()):
+            it = win.photo_list.item(i)
+            p = dict(it.data(0x0100))
+            p["dirty"] = False
+            it.setData(0x0100, p)
+            it.setSelected(p["id"] < 0)
+        win.photo_list.setCurrentRow(0)
+        win.enrich_sort_photo()
+        assert win.api.enriched == []
     finally:
         win.close()
 

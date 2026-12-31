@@ -313,9 +313,14 @@ class Window(QMainWindow):
         elif self.mode=="photoblog":self.run(self.api.meta,lambda x:(setattr(self,"meta",x),self.fill_meta(),self.show_page(0)))
         else:self.show_page(4)
     def fill_meta(self):
+        index,_=self.local() if self.profile else ({"images":{}},{})
+        fallback_only=bool(self.profile and not index.get("images") and snap_library and snap_library.is_synced(self.profile["site_url"]))
+        first_label="All (sync GYSS to filter locally)" if fallback_only else "All"
+        tip="Category and album filters require a GYSS library sync." if fallback_only else ""
         for box,rows in ((self.cat,self.meta.get("categories",[])),(self.alb,self.meta.get("albums",[]))):
-            box.clear(); box.addItem("All",None)
+            box.clear(); box.addItem(first_label,None)
             for x in rows:box.addItem(str(x.get("name","")),x.get("id"))
+            box.setEnabled(not fallback_only); box.setToolTip(tip)
         for box,rows in ((self.edit_cats,self.meta.get("categories",[])),(self.edit_albums,self.meta.get("albums",[]))):
             box.clear()
             for x in rows:
@@ -627,10 +632,12 @@ class Window(QMainWindow):
         def work():
             self.worker.progress.emit("Reading local library",0,1)
             index,_=self.local(); rows=list(index.get("images",{}).values())
-            if not rows:
+            using_fallback=not rows
+            if using_fallback:
                 rows=self._shared_catalog_rows(site_url)
-            if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
-            if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
+            else:
+                if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
+                if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
             rows=sorted(rows,key=lambda x:(x.get("sort_order",0),-int(x.get("id",0))))
             total=len(rows); selected=rows[:limit]; thumbs={}
             for n,photo in enumerate(selected,1):
@@ -763,12 +770,18 @@ class Window(QMainWindow):
         current_ids=[self.photo_list.item(i).data(Qt.UserRole)["id"] for i in range(self.photo_list.count())]
         if any((self.photo_list.item(i).data(Qt.UserRole) or {}).get("dirty") for i in range(self.photo_list.count())) or current_ids!=list(self.original):
             QMessageBox.information(self,"Unpublished edits","Publish or save this arrangement before enriching, so a refresh cannot replace it.");return
-        jobs=[]
+        jobs=[]; local_only=0
         for item in selected:
             photo=item.data(Qt.UserRole)
+            if int(photo.get("id",0))<=0:
+                local_only+=1
+                continue
             fields=[key for key,empty in (("title",not photo.get("title")),("caption",not photo.get("description")),("alt",not photo.get("alt")),("tags",not photo.get("hashtags")),("colors",not photo.get("colors")),("color_mode",not photo.get("color_mode"))) if empty]
             if fields:jobs.append((dict(photo),fields))
-        if not jobs:QMessageBox.information(self,"Details already filled","The selected photographs have all the displayed details. Use Images for custom re-enrichment.");return
+        if not jobs:
+            if local_only:QMessageBox.information(self,"Local-only photographs",f"{local_only} selected photograph(s) exist only in the local shared library and have no site ID yet.")
+            else:QMessageBox.information(self,"Details already filled","The selected photographs have all the displayed details. Use Images for custom re-enrichment.")
+            return
         skipped=len(selected)-len(jobs)
         if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?"+(f"\n{skipped} already complete will be skipped." if skipped else "")+f"\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         self.cancel=False;self.sort_stop.setEnabled(True);self.sort_enrich.setEnabled(False)
@@ -818,15 +831,21 @@ class Window(QMainWindow):
             QMessageBox.information(self,"Use Grid for feed order","GRAMOFSMACK orders published posts, not individual photographs. Open Grid to arrange the feed.")
             self.show_page(3)
             return
-        dirty=[p for p in self.ordered() if p.get("dirty")]
-        if not dirty:QMessageBox.information(self,"Nothing to publish","No photographs have changed.");return
+        dirty_all=[p for p in self.ordered() if p.get("dirty")]
+        dirty=[p for p in dirty_all if int(p.get("id",0))>0]
+        local_dirty=len(dirty_all)-len(dirty)
+        if not dirty:
+            if local_dirty:QMessageBox.information(self,"Local-only photographs",f"{local_dirty} changed photograph(s) exist only in the local shared library and have no site ID, so they cannot be published.")
+            else:QMessageBox.information(self,"Nothing to publish","No photographs have changed.")
+            return
         detail_changed=any(any(p.get(key)!=self.original.get(int(p["id"]),{}).get(key) for key in ("alt","hashtags","colors","orientation")) for p in dirty)
         if detail_changed:
             try:capabilities=self.api.ping().get("sort_detail_fields",[])
             except Exception as exc:QMessageBox.warning(self,"Cannot verify site support",str(exc));return
             if not all(key in capabilities for key in ("alt","hashtags","colors","orientation")):
                 QMessageBox.warning(self,"Site update needed","This site has not yet received the GYSS detail-field update. Your ALT, hashtags and colour edits remain in this session; publish after the site updates.");return
-        if QMessageBox.question(self,"Publish changes?",f"Publish {len(dirty)} changed photographs to\n{self.profile['site_url']}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        note=f"\n\n({local_dirty} local-only photograph(s) without a site ID will be skipped.)" if local_dirty else ""
+        if QMessageBox.question(self,"Publish changes?",f"Publish {len(dirty)} changed photographs to\n{self.profile['site_url']}?{note}",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         u=[]
         for p in dirty:
             original=self.original.get(int(p["id"]),{})
