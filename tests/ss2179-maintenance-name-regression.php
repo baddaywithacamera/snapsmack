@@ -2,6 +2,9 @@
 /**
  * SS-2179 regression: Maintenance labels must stay Maintenance / System Maintenance
  * (not Site Upkeep) across both sidebars, smack-maintenance.php, and smack-help.php.
+ *
+ * SNAPSMACK_EOF_HEADER
+ *     // ===== SNAPSMACK EOF =====
  */
 declare(strict_types=1);
 
@@ -48,3 +51,4 @@ $assertTrue($help !== false && stripos($help, 'Site Upkeep') === false,
     'smack-help.php does not say Site Upkeep');
 
 echo "PASS: ss2179 maintenance name regression ({$checks} checks)\n";
+// ===== SNAPSMACK EOF =====
