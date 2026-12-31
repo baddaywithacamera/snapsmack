@@ -726,30 +726,43 @@ class SoloPoster:
             _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
         except Exception as e:  # noqa: BLE001 - said to the owner, nothing sent
             return SyncResult(False, message=str(e))
-        files = {"img_file": (form["source_file"], open(_up, "rb"), _mime(_up))}
-        # Forward client thumbs so the server can skip its GD pass once wired.
-        _opened = [files["img_file"][1]]
-        if im.thumb_square and os.path.isfile(im.thumb_square):
-            fh = open(im.thumb_square, "rb"); _opened.append(fh)
-            files["thumb_square"] = (os.path.basename(im.thumb_square), fh, "image/jpeg")
-        if im.thumb_aspect and os.path.isfile(im.thumb_aspect):
-            fh = open(im.thumb_aspect, "rb"); _opened.append(fh)
-            files["thumb_aspect"] = (os.path.basename(im.thumb_aspect), fh, "image/jpeg")
-
         try:
-            resp = self.conn.session.post(
-                f"{self.conn.base_url}/smack-post-solo.php",
-                data=form, files=files, timeout=120,
-            )
+            with ExitStack() as stack:
+                upload = stack.enter_context(open(_up, "rb"))
+                files = {"img_file": (form["source_file"], upload, _mime(_up))}
+                try:
+                    import snap_thumbs
+
+                    directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="coldsnap-solo-thumbs-"))
+                    thumbnails = snap_thumbs.generate_thumbs(
+                        _up, thumb_dir=directory, include_medium=True, preserve_format=True,
+                        focus_x=getattr(im, "focus_x", 50), focus_y=getattr(im, "focus_y", 50),
+                        zoom=getattr(im, "zoom", 100),
+                    ) or {}
+                    for key, kind in (("sq_path", "square"), ("asp_path", "aspect"), ("med_path", "medium")):
+                        path = thumbnails.get(key)
+                        if path:
+                            handle = stack.enter_context(open(path, "rb"))
+                            files["solo_thumb_" + kind] = (os.path.basename(path), handle, _mime(path))
+                except Exception:
+                    _log.warning("Could not prepare all Solo thumbnails. The site fills missing sizes.", exc_info=True)
+
+                url = f"{self.conn.base_url}/smack-post-solo.php"
+                resp = self.conn.session.post(url, data=form, files=files, timeout=120)
+                too_large = resp.status_code == 413 or (
+                    resp.status_code == 422
+                    and resp.text.startswith("No photograph arrived. This server accepts files up to ")
+                )
+                if len(files) > 1 and too_large:
+                    upload.seek(0)
+                    resp = self.conn.session.post(
+                        url, data=form, files={"img_file": files["img_file"]}, timeout=120,
+                    )
             resp.raise_for_status()
         except requests.RequestException as e:
             return SyncResult(False, message=f"network error: {e}")
-        finally:
-            for fh in _opened:
-                try:
-                    fh.close()
-                except Exception:
-                    pass
+        except OSError as e:
+            return SyncResult(False, message=f"could not read photograph: {e}")
 
         body = (resp.text or "").strip()
         confirmed = (body == "success" or body.startswith("success:")
