@@ -1,3 +1,5 @@
+// SNAPSMACK_EOF_HEADER
+// Last non-empty line must be the JavaScript SNAPSMACK EOF marker.
 /**
  * Visual controls for inline image shortcodes in the longform editor.
  * Prose remains plain text. Only [img:gID|size|align|width] entries become
@@ -33,7 +35,7 @@
     // the cards are rebuilt 120ms after every edit.
     var captionDrafts = {};
     var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right|none))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/gi;
-    var imageAlias = window.SnapShortcodeVocabulary?.names.img;
+    var imageAlias = globalThis.SnapShortcodeVocabulary?.names.img;
     if (imageAlias && /^[a-z][a-z0-9_-]*$/.test(imageAlias)) {
         var imageArgs = rx.source.slice('\\[img:'.length, -'\\]'.length);
         rx = new RegExp('(?:\\[img:|\\{\\{' + imageAlias + ':)' + imageArgs + '(?:\\]|\\}\\})', 'gi');
@@ -112,7 +114,7 @@
 
     function shortcode(block) {
         var tag = '[img:' + (block.gallery ? 'g' : '') + block.id + '|' + block.size + '|' + block.align + '|' + block.width + (block.decorative ? '|decorative' : '') + (block.rotation ? '|r' + block.rotation : '') + ']';
-        return window.SnapShortcodeVocabulary?.format(tag, block.grey) ?? tag;
+        return globalThis.SnapShortcodeVocabulary?.format(tag, block.grey) ?? tag;
     }
 
     function renderedBlock(block) {

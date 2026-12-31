@@ -93,9 +93,11 @@ function smackpress_mosaic_references(PDO $pdo, int $mosaic_id): array {
     $pattern = '/\[mosaic:\s*' . $mosaic_id . '\s*(?:\s+width=\d{2,4})?\s*\]/i';
     $found = ['posts' => [], 'pages' => []];
     $grey = '%{{' . (snap_shortcode_names()['mosaic'] ?? 'mosaic') . ':%';
-    foreach ([['posts', 'snap_posts'], ['pages', 'snap_pages']] as [$key, $table]) {
+    foreach (array_keys($found) as $key) {
         try {
-            $stmt = $pdo->prepare("SELECT id, content FROM {$table} WHERE content LIKE ? OR content LIKE ?");
+            $stmt = $key === 'posts'
+                ? $pdo->prepare('SELECT id, content FROM snap_posts WHERE content LIKE ? OR content LIKE ?')
+                : $pdo->prepare('SELECT id, content FROM snap_pages WHERE content LIKE ? OR content LIKE ?');
             $stmt->execute(['%[mosaic:%', $grey]);
         } catch (PDOException $e) {
             continue;   // A table this install does not have cannot hold a reference.

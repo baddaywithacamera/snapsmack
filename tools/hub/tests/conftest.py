@@ -45,10 +45,11 @@ def _clean_scratch(scratch):
 def pytest_configure(config):
     if not config.option.basetemp:
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        build = os.path.join(here, "build")
+        build = os.path.join(here, "build", "_pytest_tmp")
         os.makedirs(build, exist_ok=True)
-        scratch = tempfile.TemporaryDirectory(prefix="pytest-", dir=build)
-        config.add_cleanup(lambda: _clean_scratch(scratch))
-        config.option.basetemp = os.path.join(scratch.name, "session")
+        run_dir = tempfile.TemporaryDirectory(prefix="pytest-", dir=build)
+        config.add_cleanup(lambda: _clean_scratch(run_dir))
+        scratch = os.path.join(run_dir.name, "session")
+        config.option.basetemp = scratch
 
 # ===== SNAPSMACK EOF =====
