@@ -36,6 +36,12 @@ jobs:
           coverage: none
       - name: Render the static site
         run: php tools/_build/render-snapsmack-ca-static.php dist
+      # Report only: lists every page that differs from the live site, so a
+      # page published straight to the server and never committed is seen
+      # (OPAUDIT 063). It never blocks the build or changes either copy.
+      - name: Compare the build with the live site
+        run: php tools/_build/compare-snapsmack-ca-live.php dist
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
           name: snapsmack-ca-pages

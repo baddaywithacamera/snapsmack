@@ -87,6 +87,10 @@ $check('the request body is passed on for writes', str_contains($worker, 'init.b
 $wf = (string)file_get_contents($root . '/.github/workflows/snapsmack-ca-pages.yml');
 $check('the workflow builds with the render script', str_contains($wf, 'php tools/_build/render-snapsmack-ca-static.php dist'));
 $check('the workflow cannot deploy (deploy job is if: false)', (bool)preg_match('/\n  deploy:\n(?:.*\n){0,2}    if: false/', $wf));
+$check('every build is compared with the live site, report only',
+    str_contains($wf, 'php tools/_build/compare-snapsmack-ca-live.php dist') && str_contains($wf, 'continue-on-error: true'));
+$cmp = (string)@file_get_contents($root . '/tools/_build/compare-snapsmack-ca-live.php');
+$check('the comparison never writes to either copy and always exits 0', $cmp !== '' && str_contains($cmp, "exit(0);") && !str_contains($cmp, 'file_put_contents($file') && !str_contains($cmp, 'unlink'));
 $check('the workflow only reads the repository', str_contains($wf, "permissions:\n  contents: read"));
 
 echo "\n" . ($fails === [] ? "ALL PASS ({$checks} checks)\n" : count($fails) . " FAILED of {$checks}\n");
