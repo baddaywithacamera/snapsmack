@@ -124,4 +124,57 @@ def test_browse_local_loads_off_ui_thread_with_progress(tmp_path, monkeypatch):
     finally:
         win.close()
 
+
+def test_browse_local_falls_back_to_shared_catalog_when_index_missing(tmp_path, monkeypatch):
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path / "home"))
+    site = "https://example.org"
+    media_dir = snap_home.site_media_dir(site)
+    os.makedirs(media_dir, exist_ok=True)
+    from PIL import Image
+    Image.new("RGB", (16, 12), (200, 80, 40)).save(os.path.join(media_dir, "shot1.jpg"))
+
+    for entry in (
+        {
+            "asset_id": "a1",
+            "media_path": "shot1.jpg",
+            "orig_name": "shot1.jpg",
+            "title": "Shared Shot",
+            "source_ref": "img:42",
+            "width": 16,
+            "height": 12,
+        },
+        {
+            "asset_id": "a2",
+            "orig_name": "shot2.jpg",
+            "title": "Shared Two",
+            "width": 12,
+            "height": 16,
+        },
+    ):
+        snap_library.upsert_asset(site, entry)
+
+    app = QApplication.instance() or QApplication([])
+    win = gyss_qt.Window()
+    try:
+        win.profile = {"name": "Site", "site_url": site, "api_key": "k"}
+        idx_path, _ = win.paths()
+        assert not os.path.exists(idx_path)
+
+        win.browse_local()
+        deadline = time.monotonic() + 10.0
+        while win.busy and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+
+        assert win.busy is False
+        assert win.photo_list.count() == 2
+        items = [win.photo_list.item(i) for i in range(win.photo_list.count())]
+        by_id = {it.data(0x0100)["id"]: it for it in items}
+        assert 42 in by_id
+        assert by_id[42].text() == "Shared Shot"
+        assert not by_id[42].icon().isNull()
+        assert any(it.text() == "Shared Two" for it in items)
+    finally:
+        win.close()
+
 # ===== SNAPSMACK EOF =====

@@ -222,7 +222,8 @@ class Window(QMainWindow):
         # library; an empty in-memory session is not an empty photo collection.
         if n==1 and self.profile and not self.photo_list.count():
             index,_=self.local()
-            if index.get("images"):self.browse_local()
+            if index.get("images") or (snap_library and snap_library.is_synced(self.profile["site_url"])):
+                self.browse_local()
         if n==1:self.update_sort_empty_state()
         if n==2 and self.profile:self.load_organizer()
     def show_help(self):
@@ -587,6 +588,38 @@ class Window(QMainWindow):
         try:subprocess.Popen([exe],cwd=os.path.dirname(exe))
         except OSError as exc:QMessageBox.critical(self,"Could not open COLD SNAP",str(exc));return
         self.status.setText(f"● Sent {len(photos)} photographs to COLD TAKE")
+    def _shared_catalog_rows(self,site_url):
+        if not snap_library or not snap_library.is_synced(site_url):
+            return []
+        rows=[]
+        for idx,asset in enumerate(snap_library.all_assets(site_url)):
+            ref=str(asset.get("source_ref") or "").strip()
+            img_id=None
+            if ref.startswith("img:"):
+                try:
+                    img_id=int(ref.split(":",1)[1])
+                except (ValueError,IndexError):
+                    img_id=None
+            if img_id is None:
+                img_id=-(idx+1)
+            w=int(asset.get("width") or 0); h=int(asset.get("height") or 0)
+            orientation="portrait" if h>w else ("square" if w and w==h else "landscape")
+            local_path=snap_library.asset_file(site_url,asset["asset_id"]) or ""
+            rows.append({
+                "id":img_id,
+                "asset_id":asset.get("asset_id",""),
+                "filename":asset.get("orig_name") or "",
+                "title":asset.get("title") or asset.get("orig_name") or f"Asset {idx+1}",
+                "description":asset.get("description") or "",
+                "alt":asset.get("alt") or "",
+                "hashtags":"",
+                "sort_order":idx,
+                "orientation":orientation,
+                "category_ids":[],
+                "album_ids":[],
+                "local_thumb_path":local_path,
+            })
+        return rows
     def browse_local(self):
         if not self.profile or self.busy:return
         site_url=self.profile["site_url"]; cid=self.cat.currentData(); aid=self.alb.currentData(); limit=self.limit.value()
@@ -594,17 +627,18 @@ class Window(QMainWindow):
         def work():
             self.worker.progress.emit("Reading local library",0,1)
             index,_=self.local(); rows=list(index.get("images",{}).values())
+            if not rows:
+                rows=self._shared_catalog_rows(site_url)
             if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
             if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
             rows=sorted(rows,key=lambda x:(x.get("sort_order",0),-int(x.get("id",0))))
             total=len(rows); selected=rows[:limit]; thumbs={}
             for n,photo in enumerate(selected,1):
                 rel=photo.get("thumb_file")
-                if rel:
-                    tpath=os.path.join(site_root,rel.replace("/",os.sep))
-                    if os.path.exists(tpath):
-                        img=QImage(tpath)
-                        if not img.isNull():thumbs[int(photo["id"])]=img
+                tpath=os.path.join(site_root,rel.replace("/",os.sep)) if rel else photo.get("local_thumb_path","")
+                if tpath and os.path.exists(tpath):
+                    img=QImage(tpath)
+                    if not img.isNull():thumbs[int(photo["id"])]=img
                 if n==len(selected) or n%25==0:
                     self.worker.progress.emit("Loading local thumbnails",n,max(len(selected),1))
             return {"rows":selected,"total":total,"thumbs":thumbs}
@@ -634,7 +668,7 @@ class Window(QMainWindow):
             return response
         self.run(work,lambda r:(setattr(self,"photos",r.get("photos",[])),self.begin_sort()))
     def thumb(self,p):
-        rel=p.get("thumb_file"); path=os.path.join(snap_home.site_dir(self.profile["site_url"]),rel.replace("/",os.sep)) if rel else ""; pix=QPixmap(path) if path and os.path.exists(path) else QPixmap(); return QIcon(pix) if not pix.isNull() else QIcon()
+        rel=p.get("thumb_file"); path=os.path.join(snap_home.site_dir(self.profile["site_url"]),rel.replace("/",os.sep)) if rel else p.get("local_thumb_path",""); pix=QPixmap(path) if path and os.path.exists(path) else QPixmap(); return QIcon(pix) if not pix.isNull() else QIcon()
     def begin_sort(self,preloaded_thumbs=None):
         self.original={int(p["id"]):dict(p) for p in self.photos};self.photo_list.clear()
         for p in self.photos:
