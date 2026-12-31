@@ -3,58 +3,47 @@
   "purpose": "SECAUDIT 060 finding A parity ratchet. These are the KNOWN-MISSING parity candidates recorded at CMS 0.7.821D (commit 029d3ec4). The gate fails on anything worse than this file and fails when an entry here is fixed but not removed. Entries may only be deleted, never added, without an owner decision recorded in SECAUDIT 060.",
   "baseline_ref": "v0.7.772D",
   "recorded_at_cms": "0.7.821D",
-  "route_fallthrough_total": 31,
+  "route_fallthrough_total": 20,
   "uncovered_routes": {
     "aurora": [
-      "albums",
       "collection",
       "collections"
     ],
     "game-on": [
-      "albums",
       "collection",
       "collections"
     ],
     "heuristic": [
-      "albums",
       "collection",
       "collections"
     ],
     "instant-camera": [
-      "albums",
       "collection",
       "collections"
     ],
     "jive-turkey": [
-      "albums",
       "collection",
       "collections"
     ],
     "parade": [
-      "albums",
       "collection",
       "collections"
     ],
     "scroll": [
-      "albums",
       "collections"
     ],
     "show-n-tell": [
-      "albums",
       "collections"
     ],
     "sliders": [
-      "albums",
       "collection",
       "collections"
     ],
     "sudden-impact": [
-      "albums",
       "collection",
       "collections"
     ],
     "the-grid": [
-      "albums",
       "collection",
       "collections"
     ]
