@@ -486,10 +486,14 @@ class Window(QMainWindow):
                 try:synced_at=snap_library.synced_at(site_url) or ""
                 except Exception:pass
             if not cats:
-                try:cats=[{"id":rid,"name":name} for name,rid in snap_library.category_map(site_url).items()]
+                try:
+                    cmap=snap_library.category_map(site_url)
+                    cats=[{"id":cmap[name.lower()],"name":name} for name in snap_library.categories(site_url) if name.lower() in cmap]
                 except Exception:pass
             if not albs:
-                try:albs=[{"id":rid,"name":name} for name,rid in snap_library.album_map(site_url).items()]
+                try:
+                    amap=snap_library.album_map(site_url)
+                    albs=[{"id":amap[name.lower()],"name":name} for name in snap_library.albums(site_url) if name.lower() in amap]
                 except Exception:pass
         self.lib_status.setText(f"{count:,} photographs saved locally\nLast synced: {synced_at or 'never'}")
         self.meta={"categories":cats,"albums":albs};self.fill_meta()

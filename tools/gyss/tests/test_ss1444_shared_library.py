@@ -71,6 +71,10 @@ def test_library_status_reads_shared_catalog_counts_when_index_absent(tmp_path, 
         assert "3 photographs saved locally" in text
         assert snap_library.synced_at(site) in text
         assert "never" not in text
+        cat_labels = [win.cat.itemText(i) for i in range(win.cat.count())]
+        alb_labels = [win.alb.itemText(i) for i in range(win.alb.count())]
+        assert "Street" in cat_labels
+        assert "Night" in alb_labels
     finally:
         win.close()
 
@@ -83,9 +87,16 @@ def test_browse_local_loads_off_ui_thread_with_progress(tmp_path, monkeypatch):
     try:
         win.profile = {"name": "Site", "site_url": site, "api_key": "k"}
         idx_path, _ = win.paths()
-        os.makedirs(os.path.dirname(idx_path), exist_ok=True)
+        site_root = os.path.dirname(idx_path)
+        thumbs_dir = os.path.join(site_root, "thumbs")
+        os.makedirs(thumbs_dir, exist_ok=True)
+        from PIL import Image
+        Image.new("RGB", (16, 16), (40, 120, 200)).save(os.path.join(thumbs_dir, "1.jpg"))
         images = {
-            str(i): {"id": i, "title": f"Shot {i}", "sort_order": i, "orientation": 0}
+            str(i): {
+                "id": i, "title": f"Shot {i}", "sort_order": i, "orientation": 0,
+                **({"thumb_file": "thumbs/1.jpg"} if i == 1 else {}),
+            }
             for i in range(1, 26)
         }
         with open(idx_path, "w", encoding="utf-8") as handle:
@@ -105,6 +116,11 @@ def test_browse_local_loads_off_ui_thread_with_progress(tmp_path, monkeypatch):
         assert win.busy is False
         assert win.photo_list.count() == 25
         assert len(seen_progress) >= 2
+        shot1 = next(
+            win.photo_list.item(i) for i in range(win.photo_list.count())
+            if win.photo_list.item(i).data(0x0100)["id"] == 1
+        )
+        assert not shot1.icon().isNull()
     finally:
         win.close()
 
