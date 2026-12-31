@@ -2534,7 +2534,7 @@
         ]
     },
     "login-address-regression.php": {
-        "assertions": 51,
+        "assertions": 61,
         "predicates": 35,
         "thresholds": [
             30
@@ -4778,8 +4778,8 @@
         ]
     },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
-        "assertions": 34,
-        "predicates": 22,
+        "assertions": 36,
+        "predicates": 23,
         "thresholds": [
             5,
             1000
@@ -5217,7 +5217,7 @@
         ]
     },
     "ss1242-carousel-sweep-regression.php": {
-        "assertions": 3,
+        "assertions": 4,
         "predicates": 2,
         "thresholds": []
     },
@@ -5404,6 +5404,14 @@
             195
         ]
     },
+    "ss2154-slickr-calendar-toggle-real-install-regression.php": {
+        "assertions": 15,
+        "predicates": 0,
+        "thresholds": [
+            80,
+            100
+        ]
+    },
     "ss2164-dynamic-sql-regression.php": {
         "assertions": 15,
         "predicates": 4,
@@ -5441,8 +5449,8 @@
         ]
     },
     "ss2186-updater-reports-failed-public-copies-regression.php": {
-        "assertions": 28,
-        "predicates": 8,
+        "assertions": 36,
+        "predicates": 11,
         "thresholds": []
     },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {

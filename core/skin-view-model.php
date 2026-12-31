@@ -227,6 +227,7 @@ function snapsmack_prepare_slickr_profile(PDO $pdo, array $settings, array $navi
 {
     $profile = [
         'cover_url' => '', 'location' => trim((string)($settings['slickr_location'] ?? '')),
+        'calendar_enabled' => !empty($settings['archive_calendar_enabled']),
         'photo_count' => 0, 'photo_views' => 0, 'photostream_views' => 0,
         'album_views' => 0, 'total_views' => 0, 'launch_year' => 0,
         'cover_pos_x' => max(0, min(100, (int)($settings['slickr_cover_pos_x'] ?? 50))),

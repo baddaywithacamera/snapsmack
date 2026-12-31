@@ -141,8 +141,8 @@
             "description_sha256": "771ff4c71b934a80b7ddd0de96bf27ab61a20aff3e927d14a8a6b8f6d3e63055"
         },
         "slickr": {
-            "version": "0.9.3",
-            "files_sha256": "b5eeb5af7ecd7cb3fa0c4d5737ee1f6e518a3f2a820979afc64f42a49b4ef3ca",
+            "version": "0.9.4",
+            "files_sha256": "50979f5e2e46dfc38511ce46e4fd4178fe9e964c41645f2a61c3d2b346015493",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df",
             "description_sha256": "cbae4f877c80944bb118480462b16d99276bd2951dfa60638c231ee841781d5b"
         },
