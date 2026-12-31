@@ -84,6 +84,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {   // CSRF already enforced in auth-
             }
         }
 
+    } elseif ($action === 'reopen_round') {
+        $cur_win = pc_window($settings);
+        $week_key = trim((string)($_POST['reopen_week_key'] ?? '')) ?: (string)$cur_win['week_key'];
+        $start = trim((string)($_POST['reopen_start'] ?? '')) ?: (string)$cur_win['start'];
+        $reopen_mode = (string)($_POST['reopen_mode'] ?? 'extended');
+        if ($reopen_mode === 'open') {
+            sv_set_setting($pdo, $settings, 'photochallenge_open_since', $start);
+            sv_set_setting($pdo, $settings, 'photochallenge_open_week_key', $week_key);
+            sv_set_setting($pdo, $settings, 'photochallenge_window_mode', 'open');
+            $msg = "Round {$week_key} reopened (KEEP OPEN).";
+        } else {
+            $raw_until = trim((string)($_POST['reopen_until'] ?? ''));
+            try {
+                $until = (new DateTimeImmutable($raw_until, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'));
+            } catch (Throwable $e) {
+                $until = false;
+            }
+            if (!$until || $until <= new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
+                $msg_ok = false;
+                $msg = 'Round not reopened — choose a future closing date and time (UTC).';
+            } else {
+                sv_set_setting($pdo, $settings, 'photochallenge_open_since', $start);
+                sv_set_setting($pdo, $settings, 'photochallenge_open_week_key', $week_key);
+                sv_set_setting($pdo, $settings, 'photochallenge_extended_until', $until->format('Y-m-d H:i:s'));
+                sv_set_setting($pdo, $settings, 'photochallenge_window_mode', 'extended');
+                $msg = "Round {$week_key} reopened until " . $until->format('M j, Y H:i') . ' UTC.';
+            }
+        }
+
     } elseif ($action === 'save_settings') {
         $enabled = isset($_POST['pc_enabled']) ? '1' : '0';
         $tag = ltrim(strtolower(trim((string)($_POST['pc_tag'] ?? 'photofri'))), '#');
@@ -553,6 +582,22 @@ include 'core/sidebar.php';
             <input type="hidden" name="action" value="extend_window_24">
             <button type="submit" class="btn-smack">EXTEND 24 HOURS</button>
             <span class="dim">Keeps this same round and moves its closing time forward exactly one day.</span>
+        </form>
+        <?php endif; ?>
+        <?php if (!$win['open']): ?>
+        <?php $reopen_default_until = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+24 hours')->format('Y-m-d\\TH:i'); ?>
+        <form method="post" action="" class="photochallenge-s04" style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(128,128,128,0.2);">
+            <?php csrf_field(); ?>
+            <input type="hidden" name="action" value="reopen_round">
+            <input type="hidden" name="reopen_week_key" value="<?php echo $esc($win['week_key']); ?>">
+            <input type="hidden" name="reopen_start" value="<?php echo $esc($win['start']); ?>">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                <label><input type="radio" name="reopen_mode" value="extended" checked> Close at (UTC):</label>
+                <input type="datetime-local" name="reopen_until" value="<?php echo $esc($reopen_default_until); ?>" style="max-width:220px;">
+                <label><input type="radio" name="reopen_mode" value="open"> Keep open</label>
+                <button type="submit" class="btn-smack">REOPEN</button>
+            </div>
+            <span class="dim">Reopens round <code><?php echo $esc($win['week_key']); ?></code> while preserving its week key and existing entries.</span>
         </form>
         <?php endif; ?>
         <?php if ($test_on): ?>
