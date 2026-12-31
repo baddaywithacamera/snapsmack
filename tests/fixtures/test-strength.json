@@ -371,7 +371,7 @@
         ]
     },
     "archive-view-switches-regression.php": {
-        "assertions": 12,
+        "assertions": 19,
         "predicates": 3,
         "thresholds": [
             2,
@@ -661,7 +661,7 @@
         "thresholds": []
     },
     "brevo-test-send-regression.php": {
-        "assertions": 11,
+        "assertions": 13,
         "predicates": 0,
         "thresholds": []
     },
@@ -832,8 +832,8 @@
         ]
     },
     "chaplin-archive-geometry-browser.cjs": {
-        "assertions": 9,
-        "predicates": 5,
+        "assertions": 10,
+        "predicates": 6,
         "thresholds": []
     },
     "chaplin-archive-is-the-188d-code-regression.php": {
@@ -1752,6 +1752,13 @@
         "predicates": 15,
         "thresholds": []
     },
+    "flkrfckr-capture-date-handoff-regression.php": {
+        "assertions": 32,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
+    },
     "followers-only-posts-stay-out-of-the-reader-regression.php": {
         "assertions": 14,
         "predicates": 4,
@@ -2440,7 +2447,7 @@
         "thresholds": []
     },
     "legacy-archive-thumb-path-regression.php": {
-        "assertions": 16,
+        "assertions": 20,
         "predicates": 2,
         "thresholds": [
             2
@@ -2637,8 +2644,8 @@
         "thresholds": []
     },
     "longform-page-loads-the-engines-its-content-needs.php": {
-        "assertions": 13,
-        "predicates": 9,
+        "assertions": 15,
+        "predicates": 12,
         "thresholds": []
     },
     "longform-preview-sends-cover-state.test.js": {
@@ -3741,7 +3748,7 @@
         "thresholds": []
     },
     "public-repository-boundary-regression.php": {
-        "assertions": 8,
+        "assertions": 10,
         "predicates": 17,
         "thresholds": []
     },
@@ -4942,8 +4949,8 @@
         ]
     },
     "smacktalk-family-v2-regression.php": {
-        "assertions": 17,
-        "predicates": 25,
+        "assertions": 18,
+        "predicates": 26,
         "thresholds": [
             2,
             2
@@ -4984,7 +4991,7 @@
         ]
     },
     "smacktalk-show-featured-image-reaches-the-view-regression.php": {
-        "assertions": 67,
+        "assertions": 73,
         "predicates": 14,
         "thresholds": [
             30,
@@ -5650,8 +5657,8 @@
         ]
     },
     "strict-pages-get-owner-settings-regression.php": {
-        "assertions": 18,
-        "predicates": 24,
+        "assertions": 23,
+        "predicates": 32,
         "thresholds": [
             2,
             3
@@ -5728,7 +5735,7 @@
         "thresholds": []
     },
     "tag-infinite-next-url-regression.cjs": {
-        "assertions": 16,
+        "assertions": 19,
         "predicates": 0,
         "thresholds": []
     },
