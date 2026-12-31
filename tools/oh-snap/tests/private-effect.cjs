@@ -1,0 +1,92 @@
+// SNAPSMACK_EOF_HEADER
+// Real Ollama adapter through a loopback server. No provider keys or paid calls.
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../src');
+const engine = `function onDisplay(event, paint, canvas) {
+    paint({ action: 'visual', target: 'photo', x: 12 * event.moved, y: 0,
+        scale: 1, brightness: 1 + event.level * event.intensity, border: '#389dcf', glow: 10 * event.level });
+    const drawing = canvas.getContext('2d');
+    drawing.fillStyle = '#389dcf';
+    drawing.fillRect(0, 0, canvas.width, canvas.height);
+}`;
+let received;
+let requests = 0;
+const server = http.createServer(async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
+    if (req.method === 'POST' && req.url === '/api/generate') {
+        const parts = [];
+        for await (const part of req) parts.push(part);
+        received = JSON.parse(Buffer.concat(parts));
+        requests++;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ response: JSON.stringify({ source: engine }) }));
+        return;
+    }
+    const name = path.resolve(root, '.' + (req.url === '/' ? '/index.html' : req.url));
+    if (!name.startsWith(root + path.sep) || !fs.existsSync(name) || !fs.statSync(name).isFile()) {
+        res.writeHead(404).end();
+        return;
+    }
+    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+    res.setHeader('Content-Type', types[path.extname(name)] || 'application/octet-stream');
+    fs.createReadStream(name).pipe(res);
+});
+
+(async () => {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const cdp = process.env.OH_SNAP_NATIVE_CDP;
+    let browser;
+    try {
+        browser = cdp ? await chromium.connectOverCDP(cdp) : await chromium.launch({ channel: process.env.SNAP_TEST_BROWSER });
+        const page = cdp ? browser.contexts()[0].pages()[0] : await browser.newPage();
+        if (!cdp) await page.goto(origin);
+        await page.waitForSelector('[data-open-private-effect]');
+        await page.evaluate(endpoint => {
+            localStorage.setItem('ohsnap_settings', JSON.stringify({
+                ai_provider: 'ollama', ollama_endpoint: endpoint, ollama_model: 'preview-fixture',
+            }));
+            localStorage.removeItem('ohsnap_private_effect');
+        }, origin);
+        const words = 'Make the frame glow blue when the sound gets louder.';
+        await page.getByRole('button', { name: 'Private Effect', exact: true }).filter({ visible: true }).click();
+        await page.getByRole('textbox', { name: 'Describe the effect' }).fill(words);
+        await page.getByRole('button', { name: 'Make Effect' }).click();
+        await page.waitForFunction(() => document.getElementById('private-effect-status').textContent === 'Your effect is ready to preview.');
+        assert.equal(requests, 1);
+        assert.equal(received.model, 'preview-fixture');
+        assert.equal(received.prompt, 'user: ' + words);
+        assert.match(received.system, /onDisplay/);
+        assert.equal(await page.evaluate(() => localStorage.getItem('ohsnap_private_effect')), null);
+        await page.getByRole('button', { name: 'Preview', exact: true }).filter({ visible: true }).first().click();
+        await page.waitForFunction(() => /brightness\(1\.[1-9]/.test(document.getElementById('private-effect-photo').style.filter));
+        await page.getByRole('button', { name: 'Move Photo' }).click();
+        await page.waitForFunction(() => document.getElementById('private-effect-photo').style.transform.includes('12px'));
+        await page.getByRole('button', { name: 'Keep on This Computer' }).click();
+        await page.waitForFunction(() => document.getElementById('private-effect-status').textContent.startsWith('Kept on this computer'));
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('ohsnap_private_effect'))[0].source), engine);
+        assert.ok(await page.getByText('Install on My Site and Send for Review are unavailable in this build.').isVisible());
+        assert.equal((await page.locator('dialog').innerText()).includes('function onDisplay'), false);
+        await page.getByRole('button', { name: 'Stop Preview' }).click();
+        assert.equal(await page.locator('#private-effect-photo').evaluate(el => el.style.filter), '');
+        await page.reload();
+        await page.getByRole('button', { name: 'Private Effect', exact: true }).filter({ visible: true }).click();
+        assert.equal(await page.getByRole('button', { name: 'Preview', exact: true }).filter({ visible: true }).first().isEnabled(), true);
+        assert.equal(requests, 1);
+        console.log((cdp ? 'Native WebView2' : 'Browser') + ' private effect: adapter request, preview, off, private save and reload PASS.');
+    } finally {
+        await browser?.close();
+        server.close();
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+
+// ===== SNAPSMACK EOF =====

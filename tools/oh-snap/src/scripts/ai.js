@@ -69,7 +69,6 @@ Available CSS variables for this skin:
      *                               plainly it only has this skin's own variables.
      * @returns {Promise<Object>}    CSS variable overrides { '--var': 'val' }
      */
-    let conversation = [];
     async function send(userMessage, variables, library, referenceImage = null, project = null, situation = '') {
         const s        = OhSnapSettings.load();
         const provider = s.ai_provider;
@@ -78,7 +77,7 @@ Available CSS variables for this skin:
             throw new Error('No AI provider configured. Open Settings to add an API key.');
         }
 
-        conversation = (project?.ai_conversation || []).slice(-8);
+        const conversation = (project?.ai_conversation || []).slice(-8);
         const snapshot = {mode:project?.mode, overrides:project?.overrides || {}, user_css:(project?.user_css || '').slice(-30000), base_css:(project?.base_css || '').slice(0,15000)};
         const markup = ['photo','archive','page'].map(kind => window.OH_SNAP_CONTRACT.previews[kind]).join('\n').slice(0,22000);
         const systemPrompt = _systemPromptBase + _formatVariableList(variables)
@@ -93,20 +92,52 @@ Available CSS variables for this skin:
             return result;
         };
 
-        switch (provider) {
-            case 'claude':  return validate(_callClaude(s, systemPrompt, userMessage, referenceImage));
-            case 'gemini':  return validate(_callGemini(s, systemPrompt, userMessage, referenceImage));
-            case 'openai':  return validate(_callOpenAI(s, systemPrompt, userMessage, referenceImage));
-            case 'deepseek': if (referenceImage) throw new Error('DeepSeek reference-image input is not enabled; choose Claude, Gemini, or OpenAI.'); return validate(_callDeepSeek(s, systemPrompt, userMessage));
-            case 'kimi':    if (referenceImage) throw new Error('Kimi reference-image input is not enabled; choose Claude, Gemini, or OpenAI.'); return validate(_callKimi(s, systemPrompt, userMessage));
-            case 'ollama':  if (referenceImage) throw new Error('This Ollama adapter is text-only; remove the image or choose a vision provider.'); return validate(_callOllama(s, systemPrompt, userMessage));
-            default: throw new Error(`Unknown provider: ${provider}`);
+        return validate(_request(s, systemPrompt, userMessage, referenceImage, conversation, _parseResult));
+    }
+
+    async function privateEffect(words) {
+        const settings = OhSnapSettings.load();
+        const instructions = [
+            'Turn the photographer’s words into a private photo effect.',
+            'Respond only with a JSON object containing a source string, or an empty source if you cannot make the effect.',
+            'The source defines function onDisplay(event, paint, canvas). It runs in a worker with no access to the site, DOM or network.',
+            'event contains level (0 to 1), time (seconds), moved (click count), and intensity (0 to 1).',
+            'paint accepts {action:"visual",target:"photo",x,y,scale,brightness,opacity,border,glow}. The border uses a six-digit hex colour.',
+            'All of x, y, and scale must be numbers when positioning. Look at level on each frame to react to audio.',
+            'You can draw in the supplied canvas with its 2D context. Its drawing buffer starts blank on each frame.',
+            'Do not read or write any other resource. Return JavaScript only inside the source field.',
+        ].join('\n');
+        return _request(settings, instructions, words, null, [], _parseEffect);
+    }
+
+    function _parseEffect(text) {
+        const json = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        let response;
+        try { response = JSON.parse(json); }
+        catch { throw new Error('The AI did not return a usable private effect. Try describing it again.'); }
+        if (typeof response?.source !== 'string' || !response.source.trim()) {
+            throw new Error('The AI did not return a usable private effect. Try describing it again.');
         }
+        return response.source;
+    }
+
+    function _request(settings, system, words, image, conversation, parse) {
+        const common = [settings, system, words, image, conversation, parse];
+        switch (settings.ai_provider) {
+            case 'claude': return _callClaude(...common);
+            case 'gemini': return _callGemini(...common);
+            case 'openai': return _callOpenAI(...common);
+            case 'deepseek': if (!image) return _callDeepSeek(...common); break;
+            case 'kimi': if (!image) return _callKimi(...common); break;
+            case 'ollama': if (!image) return _callOllama(...common); break;
+            default: throw new Error('Choose an AI provider in Settings first.');
+        }
+        throw new Error('Choose Claude, Gemini or ChatGPT to include a reference image.');
     }
 
     // --- PROVIDERS ---
 
-    async function _callClaude(s, system, userMsg, image) {
+    async function _callClaude(s, system, userMsg, image, conversation, parse) {
         if (!s.claude_key) throw new Error('Claude API key not set. Open Settings.');
 
         const res = await _fetch('https://api.anthropic.com/v1/messages', {
@@ -128,10 +159,10 @@ Available CSS variables for this skin:
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `Claude error ${res.status}`);
 
-        return _parseResult((data.content || []).map(part => part.text || '').join(''));
+        return parse((data.content || []).map(part => part.text || '').join(''));
     }
 
-    async function _callGemini(s, system, userMsg, image) {
+    async function _callGemini(s, system, userMsg, image, conversation, parse) {
         if (!s.gemini_key) throw new Error('Gemini API key not set. Open Settings.');
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.gemini_model || 'gemini-4-hydrogen')}:generateContent`;
@@ -149,10 +180,10 @@ Available CSS variables for this skin:
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `Gemini error ${res.status}`);
 
-        return _parseResult((data.candidates?.[0]?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join(''));
+        return parse((data.candidates?.[0]?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join(''));
     }
 
-    async function _callOpenAI(s, system, userMsg, image) {
+    async function _callOpenAI(s, system, userMsg, image, conversation, parse) {
         if (!s.openai_key) throw new Error('OpenAI API key not set. Open Settings.');
 
         const res = await _fetch('https://api.openai.com/v1/chat/completions', {
@@ -176,10 +207,10 @@ Available CSS variables for this skin:
         if (!res.ok) throw new Error(data.error?.message || `OpenAI error ${res.status}`);
 
         const text = data.choices?.[0]?.message?.content || '{}';
-        return _parseResult(text);
+        return parse(text);
     }
 
-    async function _callDeepSeek(s, system, userMsg) {
+    async function _callDeepSeek(s, system, userMsg, image, conversation, parse) {
         if (!s.deepseek_key) throw new Error('DeepSeek API key not set. Open Settings.');
 
         const res = await _fetch('https://api.deepseek.com/v1/chat/completions', {
@@ -202,10 +233,10 @@ Available CSS variables for this skin:
         if (!res.ok) throw new Error(data.error?.message || `DeepSeek error ${res.status}`);
 
         const text = data.choices?.[0]?.message?.content || '{}';
-        return _parseResult(text);
+        return parse(text);
     }
 
-    async function _callKimi(s, system, userMsg) {
+    async function _callKimi(s, system, userMsg, image, conversation, parse) {
         if (!s.kimi_key) throw new Error('Kimi API key not set. Open Settings.');
 
         const res = await _fetch('https://api.moonshot.ai/v1/chat/completions', {
@@ -228,10 +259,10 @@ Available CSS variables for this skin:
         if (!res.ok) throw new Error(data.error?.message || `Kimi error ${res.status}`);
 
         const text = data.choices?.[0]?.message?.content || '{}';
-        return _parseResult(text);
+        return parse(text);
     }
 
-    async function _callOllama(s, system, userMsg) {
+    async function _callOllama(s, system, userMsg, image, conversation, parse) {
         const endpoint = (s.ollama_endpoint || 'http://localhost:11434').replace(/\/$/, '');
         const model    = s.ollama_model || 'llama3';
 
@@ -252,7 +283,7 @@ Available CSS variables for this skin:
         if (!res.ok) throw new Error(data.error || `Ollama error ${res.status}`);
 
         const text = data.response || '{}';
-        return _parseResult(text);
+        return parse(text);
     }
 
     // --- UTILS ---
@@ -377,7 +408,7 @@ Available CSS variables for this skin:
             : { ready: false, label, text: `${name} is chosen, but it has no key. Add one in Settings.` };
     }
 
-    return { send, describe };
+    return { send, describe, privateEffect };
 
 })();
 // ===== SNAPSMACK EOF =====
