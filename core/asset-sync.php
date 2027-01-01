@@ -242,7 +242,7 @@ function asset_sync_run(): ?string {
  *
  * Scripts and styles come inside every CMS package, so a missing one is put
  * back by running the CMS update again. Only fonts are fetched from the
- * remote repository, so only a font can be waiting to be registered there.
+ * remote repository. An owner cannot add one there, so they report it.
  *
  * @param array $missing  Output of asset_sync_check_all()
  * @return string  '' when every missing file is listed remotely
@@ -268,9 +268,10 @@ function asset_sync_unlisted_advice(array $missing): string {
             . ' back, go to System Updates and run the update again. If you are already on the latest version, press REAPPLY CURRENT VERSION there.';
     }
     if ($fonts) {
-        $advice[] = (count($fonts) === 1 ? 'This file has' : 'These files have')
-            . ' to be registered on Smack Central (Assets, then RESCAN DISK) before this site can fetch '
-            . (count($fonts) === 1 ? 'it' : 'them') . ': ' . implode(', ', $fonts) . '.';
+        $advice[] = (count($fonts) === 1 ? 'This font is' : 'These fonts are')
+            . ' missing from the list this site downloads from: ' . implode(', ', $fonts)
+            . '. Report it on the Community Forum (under Help in the admin menu) and name the '
+            . (count($fonts) === 1 ? 'file' : 'files') . '.';
     }
     return implode(' ', $advice);
 }

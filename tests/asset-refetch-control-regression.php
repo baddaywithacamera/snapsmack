@@ -104,9 +104,10 @@ foreach (['script' => $js, 'style' => $css] as $kind => $said) {
         "a missing {$kind} says run the update again, and does not mention Smack Central");
 }
 ar_test(str_contains($js, 'ss-engine-example.js'), 'the missing script is named');
-ar_test(str_contains($font, 'RESCAN DISK') && !str_contains($font, 'run the update again'),
-    'a missing font still says it must be registered on Smack Central');
-ar_test(str_contains($both, 'run the update again') && str_contains($both, 'RESCAN DISK')
+ar_test(str_contains($font, 'Community Forum') && str_contains($font, 'Example.ttf')
+    && !str_contains($font, 'Smack Central') && !str_contains($font, 'run the update again'),
+    'a missing font is named and says to report it on the Community Forum');
+ar_test(str_contains($both, 'run the update again') && str_contains($both, 'Community Forum')
     && strpos($both, 'ss-engine-example.js') < strpos($both, 'Example.ttf'),
     'with one of each, each file gets its own advice');
 ar_test(asset_sync_unlisted_advice([$gone('assets/js/a.js', ['url' => 'https://example.test/a.js'])]) === '',
