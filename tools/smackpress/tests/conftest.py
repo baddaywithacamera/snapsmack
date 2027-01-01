@@ -24,6 +24,8 @@ because that is exactly when somebody wants to look inside.
 
 import os
 import shutil
+import sys
+import tempfile
 
 _OURS = []
 
@@ -37,6 +39,19 @@ def pytest_configure(config):
         # Only a path we chose is ours to delete. A --basetemp the caller
         # passed is theirs, and they may be pointing it somewhere they keep.
         _OURS.append(scratch)
+    # Otherwise a test run changes the zoom and trays of the COLD SNAP you use.
+    try:
+        import PySide6  # noqa: F401
+    except ImportError:
+        return
+    shared = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
+    if shared not in sys.path:
+        sys.path.append(shared)
+    import snap_private_settings
+
+    folder = tempfile.TemporaryDirectory(prefix="snap-test-settings-", ignore_cleanup_errors=True)
+    config.add_cleanup(folder.cleanup)
+    snap_private_settings.use_folder(folder.name)
 
 
 def pytest_sessionfinish(session, exitstatus):

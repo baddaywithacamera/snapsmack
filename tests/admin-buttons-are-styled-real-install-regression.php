@@ -111,6 +111,12 @@ try {
     foreach (['core', 'assets', 'skins'] as $dir) $copy("$src/$dir", "$site/$dir");
     foreach (glob("$src/*.php") as $f) copy($f, "$site/" . basename($f));
     foreach (glob("$src/*.js") as $f) copy($f, "$site/" . basename($f));
+    // Opening the forum page registers a site that has no key. Without this, every
+    // run added a throwaway site to the real forum.
+    $live = "'https://snapsmack.ca/api/forum'";
+    $forum = (string)file_get_contents("$site/smack-forum.php");
+    if (substr_count($forum, $live) !== 1) throw new RuntimeException('the forum address moved; this test must not reach the live forum');
+    file_put_contents("$site/smack-forum.php", str_replace($live, "'http://127.0.0.1:9/api/forum'", $forum));
     file_put_contents("$site/core/db.php", "<?php\nrequire_once __DIR__ . '/constants.php';\n\$pdo = new PDO('mysql:host=127.0.0.1;port={$dbPort};dbname=ss2188;charset=utf8mb4','root','{$secret}',"
         . "[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);\n");
     // The owner, already signed in. Exists only in this throwaway copy.

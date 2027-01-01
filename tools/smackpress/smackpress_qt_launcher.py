@@ -13,6 +13,11 @@ if "--cli" in _cli_sys.argv:
     import app_cli as _desktop_cli
     raise SystemExit(_desktop_cli.main(_cli_sys.argv[_cli_sys.argv.index("--cli") + 1:]))
 
+# build.bat starts the finished program this way before it replaces the installed one.
+if "--self-check" in sys.argv:
+    from smackpress_qt.self_check import run
+    raise SystemExit(run(sys.argv[sys.argv.index("--self-check") + 1]))
+
 from smackpress_qt.app import main
 raise SystemExit(main())
 # ===== SNAPSMACK EOF =====
