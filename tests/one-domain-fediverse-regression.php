@@ -46,6 +46,9 @@ foreach ([
     ['https://EXAMPLE.com/ap/note/p/5~2',       $top,   true,  'the domain ignores case, and a later generation still counts'],
     ['https://example.com/alice/fediverse.php?ap=note&id=4', $alice, true, 'an old-style address still counts'],
     ['https://elsewhere.example/ap/note/i/388', $top,   false, 'another domain is refused'],
+    ['https://example.com:8443/alice/ap/note/i/388', $alice, false, 'the same folder on another port is another site'],
+    ['https://example.com:443/alice/ap/note/i/388', $alice, true, 'the usual port written out is the same site'],
+    ['http://example.com/alice/ap/note/i/388', $alice, true, 'an address from before the site moved to https still counts'],
     ['',                                        $top,   false, 'an empty address is refused'],
 ] as [$url, $settings, $want, $what]) $check($what, sv_url_is_ours($url, $settings) === $want);
 
@@ -84,6 +87,7 @@ $check('a site holding its own name is no clash', sc_fleet_alias_holder('https:/
 $check('a neighbour holding it is a clash, and is named', sc_fleet_alias_holder('https://example.com/bob/ap/actor', 'https://example.com/alice/') === 'example.com/bob');
 $check('the top site holding it is a clash', sc_fleet_alias_holder('https://example.com/ap/actor', 'https://example.com/alice') === 'example.com');
 $check('a folder site holding the top site\'s name is a clash', sc_fleet_alias_holder('https://example.com/alice/ap/actor', 'https://example.com') === 'example.com/alice');
+$check('the same folder on another port is a clash, and the port is shown', sc_fleet_alias_holder('https://example.com:8443/alice/ap/actor', 'https://example.com/alice') === 'example.com:8443/alice');
 $check('another domain holding it is a clash', sc_fleet_alias_holder('https://elsewhere.example/ap/actor', 'https://example.com/') === 'elsewhere.example');
 
 echo ($fails ? "FAIL: {$fails} check(s)" : 'PASS: sites that share a domain are told apart') . "\n";

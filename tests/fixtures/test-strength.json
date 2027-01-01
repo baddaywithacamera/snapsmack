@@ -3290,7 +3290,7 @@
         "thresholds": []
     },
     "one-domain-fediverse-regression.php": {
-        "assertions": 15,
+        "assertions": 16,
         "predicates": 1,
         "thresholds": []
     },
