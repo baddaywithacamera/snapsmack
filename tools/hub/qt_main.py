@@ -265,7 +265,9 @@ class ToolCard(QFrame):
         self.icon = QLabel(); self.icon.setFixedSize(42, 42); self.icon.setAlignment(Qt.AlignCenter)
         self.icon_path = _icon_path(name)
         if self.icon_path:
-            self.icon.setPixmap(QPixmap(self.icon_path).scaled(38, 38, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            # Read once: apply_scale runs on every step of a resize (SS-2257).
+            self.icon_source = QPixmap(self.icon_path)
+            self.icon.setPixmap(self.icon_source.scaled(38, 38, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         else:
             self.icon.setText("".join(word[0] for word in name.split()[:2]))
         self.row.addWidget(self.icon)
@@ -315,7 +317,7 @@ class ToolCard(QFrame):
         self.setFixedHeight(px(82)); self.row.setContentsMargins(px(16), px(13), px(13), px(13)); self.row.setSpacing(px(13)); self.words.setSpacing(px(3))
         self.icon.setFixedSize(px(42), px(42))
         if self.icon_path:
-            self.icon.setPixmap(QPixmap(self.icon_path).scaled(px(38), px(38), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.icon.setPixmap(self.icon_source.scaled(px(38), px(38), Qt.KeepAspectRatio, Qt.SmoothTransformation))
         else:
             self.icon.setStyleSheet(f"color:#63ef3d;font-size:{px(17)}px;font-weight:900;border:1px solid #3a513f;border-radius:{px(9)}px")
         self.launch.setMinimumHeight(px(36)); self.launch.setMinimumWidth(px(64))
