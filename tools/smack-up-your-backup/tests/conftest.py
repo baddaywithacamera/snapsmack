@@ -33,6 +33,8 @@ because that is exactly when somebody wants to look inside.
 """
 
 import os
+from pathlib import Path
+import sys
 import shutil
 
 import pytest
@@ -77,6 +79,11 @@ def pytest_configure(config):
         # Only a path we chose is ours to delete. A --basetemp the caller
         # passed is theirs, and they may be pointing it somewhere they keep.
         _OURS.append(scratch)
+
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "_shared"))
+    from snap_private_settings import use_pytest_folder
+
+    use_pytest_folder(config)
 
 
 def pytest_sessionfinish(session, exitstatus):
