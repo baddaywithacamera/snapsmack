@@ -37,8 +37,8 @@
     "version_file": "cronometer/cronometer.py"
   },
   "shots-fired": {
-    "version": "0.1.0",
-    "version_file": "shots-fired/main.py"
+    "version": "0.1.1",
+    "version_file": "shots-fired/shots_version.py"
   },
   "smack-your-mouth": {
     "version": "0.1.1",
