@@ -770,7 +770,7 @@
         "thresholds": []
     },
     "central-network-alert-report-level-regression.php": {
-        "assertions": 112,
+        "assertions": 114,
         "predicates": 38,
         "thresholds": [
             2,
@@ -1497,7 +1497,7 @@
     },
     "fediverse-forward-feedback-regression.php": {
         "assertions": 2,
-        "predicates": 19,
+        "predicates": 20,
         "thresholds": []
     },
     "fediverse-handles-survive-email-obfuscation-regression.php": {
@@ -1550,7 +1550,7 @@
     },
     "fediverse-thread-whole-everywhere-regression.php": {
         "assertions": 26,
-        "predicates": 21,
+        "predicates": 22,
         "thresholds": [
             3
         ]
@@ -3304,6 +3304,11 @@
     "ohsnap-regression.php": {
         "assertions": 26,
         "predicates": 10,
+        "thresholds": []
+    },
+    "one-domain-fediverse-regression.php": {
+        "assertions": 15,
+        "predicates": 1,
         "thresholds": []
     },
     "onyx-masonry-regression.php": {
