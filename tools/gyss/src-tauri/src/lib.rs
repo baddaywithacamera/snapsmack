@@ -254,9 +254,8 @@ async fn api_request(
         .build()
         .map_err(|e| e.to_string())?;
     // Mutual-auth A1 (SECAUDIT 054): name the site this request is meant for.
-    // The URL is built from the profile's site_url, so its host IS the intended
-    // site; the server refuses the write if it is not that site.
-    let site_host = host.to_ascii_lowercase();
+    // The same address rule also selects the profile's saved credential.
+    let site_host = shared_credentials::site_address::site_address(parsed.as_str())?;
     let mut request = if verb == "GET" { client.get(parsed) } else { client.post(parsed) };
     request = request
         .bearer_auth(api_key.trim())
