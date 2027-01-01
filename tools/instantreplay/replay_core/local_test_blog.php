@@ -25,19 +25,20 @@ declare(strict_types=1);
  * same moment as the kit.
  * Everything is deleted afterwards. The result is JSON on --out.
  *
- * Usage: php local_test_blog.php --root=<snapsmack> --mode=selftest|kit [--kit=<file>] [--photos=<folder>] [--keep-kit=<file>] --out=<json>
+ * Usage: php local_test_blog.php --root=<snapsmack> --mode=selftest|kit [--kit=<file>] [--photos=<folder>] [--keep-kit=<file>] [--keep-photos=<folder>] --out=<json>
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
  * Last non-empty line of this file MUST match the line above.
  */
 
-$opts = getopt('', ['root:', 'mode:', 'kit::', 'photos::', 'keep-kit::', 'seed-photos::', 'photo-kb::', 'out:']);
+$opts = getopt('', ['root:', 'mode:', 'kit::', 'photos::', 'keep-kit::', 'keep-photos::', 'seed-photos::', 'photo-kb::', 'out:']);
 $root = rtrim(str_replace('\\', '/', (string)($opts['root'] ?? '')), '/');
 $mode = (string)($opts['mode'] ?? 'selftest');
 $kitIn = (string)($opts['kit'] ?? '');
 $photosIn = (string)($opts['photos'] ?? '');
 $keepKit = (string)($opts['keep-kit'] ?? '');   // self-test: also save the backup kit here
+$keepPhotos = (string)($opts['keep-photos'] ?? '');   // self-test: and the photo file backup
 // Self-test size, for timing a big blog (PM room 21991): photo count and size of each.
 $seedPhotos = max(1, min(20000, (int)($opts['seed-photos'] ?? 4)));
 $photoKb = max(0, min(20480, (int)($opts['photo-kb'] ?? 0)));
@@ -125,7 +126,7 @@ $counts = static function (PDO $pdo): array {
 };
 $files = static function (string $dir): array {
     $out = [];
-    foreach (['img_uploads', 'media_assets', 'assets/img'] as $sub) {
+    foreach (['img_uploads', 'media_assets', 'uploads', 'assets/img'] as $sub) {
         $d = $dir . '/' . $sub;
         if (!is_dir($d)) continue;
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS)) as $f) {
@@ -247,6 +248,11 @@ try {
             if ($f->isFile()) copy($f->getPathname(), $photosIn . DIRECTORY_SEPARATOR . $f->getFilename());
         }
 
+        if ($keepPhotos !== '') {
+            @mkdir($keepPhotos, 0777, true);
+            foreach (new FilesystemIterator($photosIn, FilesystemIterator::SKIP_DOTS) as $f) copy($f->getPathname(), $keepPhotos . DIRECTORY_SEPARATOR . $f->getFilename());
+        }
+
         // DAMAGE it: the bad day.
         foreach (['snap_comments', 'snap_images', 'snap_posts', 'snap_pages'] as $t) { try { $pdo->exec("DELETE FROM {$t}"); } catch (Throwable $e) {} }
         $set->execute(['site_name', 'damaged']);
@@ -266,6 +272,7 @@ try {
         } catch (Throwable $e) { throw new RuntimeException('The kit could not be opened: ' . $e->getMessage()); }
         if (!is_array($man)) throw new RuntimeException('The kit has no readable manifest.json.');
         $report['kit_manifest_stats'] = $man['stats'] ?? [];
+        $kitFiles = is_array($man['files'] ?? null) ? $man['files'] : [];
         foreach (['site_mode' => (string)($man['site_mode'] ?? 'photoblog'), 'installed_version' => $version,
                   'site_uuid' => (string)($man['site_uuid'] ?? ''), 'site_url' => (string)($man['site_url'] ?? '')] as $k => $v) $set->execute([$k, $v]);
         $report['before'] = $state($pdo, $site);
@@ -348,8 +355,28 @@ try {
         foreach (['total_images' => 'snap_images', 'total_comments' => 'snap_comments', 'total_pages' => 'snap_pages'] as $k => $t) {
             if (isset($st[$k])) $check("Rows in {$t} (kit says {$k})", (string)(int)$st[$k], (string)($report['after']['tables'][$t] ?? 'missing'));
         }
-        $expectFiles = (int)($st['upload_files'] ?? 0) + (int)($st['media_files'] ?? 0);
-        $check('Photo and media files restored (kit lists)', (string)$expectFiles, (string)count(array_filter(array_keys($report['after']['files']), static fn($k) => !str_starts_with($k, 'assets/img'))));
+        // File by file against the kit's own list, not one total against another: a
+        // restore rebuilds thumbnails and writes a guard file, so a good one leaves
+        // MORE files than the kit lists, and a total can hide a lost photograph.
+        // A rebuilt thumbnail differs by nature, so for those only presence counts.
+        $listed = 0; $missingFiles = []; $hashed = 0; $changedFiles = [];
+        foreach ($kitFiles as $rel => $meta) {
+            $rel = (string)$rel;
+            if (!preg_match('~^(img_uploads|media_assets|uploads)/~', $rel)) continue;
+            $listed++;
+            $now = $report['after']['files'][$rel] ?? null;
+            if ($now === null) $missingFiles[] = $rel;
+            $sum = is_array($meta) ? (string)($meta['checksum'] ?? '') : '';
+            if ($sum === '' || preg_match('~/thumbs/[^/]+$~', $rel)) continue;
+            $hashed++;
+            if ($now !== null && 'sha256:' . $now !== $sum) $changedFiles[] = $rel;
+        }
+        $check("Photo and media files in the kit's list, back on disk", (string)$listed, (string)($listed - count($missingFiles)));
+        $check('Of those, files that differ from the kit (rebuilt thumbnails not counted)', '0', (string)count($changedFiles));
+        if ($hashed === 0 && $listed > 0) $report['notes'][] = 'The kit records no checksums, so only the presence of its files was checked.';
+        foreach ([['Missing', $missingFiles], ['Different', $changedFiles]] as [$word, $list]) {
+            if ($list) $report['notes'][] = $word . ': ' . implode(', ', array_slice($list, 0, 20)) . (count($list) > 20 ? ' and ' . (count($list) - 20) . ' more' : '');
+        }
     }
 
     // Each restored photo served by the restored blog over HTTP.

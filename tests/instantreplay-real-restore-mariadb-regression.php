@@ -58,7 +58,7 @@ $byName = static function (array $report, string $name): ?array {
 
 echo "INSTANT REPLAY: a real backup and restore onto a throwaway test blog\n\n";
 $kit = $tmp . DIRECTORY_SEPARATOR . 'kept-kit.tar.gz';
-[$self, $code, $tail] = $run(['--mode=selftest', '--keep-kit=' . $kit]);
+[$self, $code, $tail] = $run(['--mode=selftest', '--keep-kit=' . $kit, '--keep-photos=' . $tmp . DIRECTORY_SEPARATOR . 'photos']);
 $check('the self-test ran and reported', $self !== [] && ($self['error'] ?? null) === null, ($self['error'] ?? '') . ' ' . $tail);
 $check('the self-test verdict is PASS', ($self['verdict'] ?? '') === 'PASS' && $code === 0,
     json_encode(array_values(array_filter($self['checks'] ?? [], static fn($c) => !$c['passed']))));
@@ -79,6 +79,34 @@ $check('without the photo backup the verdict is FAIL', ($ctl['verdict'] ?? '') =
 $check('and the failing check is the photos', $c !== null && !$c['passed'], json_encode($c));
 $check('while the database rows still came back', ($byName($ctl, 'Rows in snap_images (kit says total_images)')['passed'] ?? false) === true,
     json_encode($byName($ctl, 'Rows in snap_images (kit says total_images)')));
+
+echo "\nOWN KIT: a good restore passes; a lost or altered photograph does not\n";
+$photos = $tmp . DIRECTORY_SEPARATOR . 'photos';
+$listName = "Photo and media files in the kit's list, back on disk";
+$sameName = 'Of those, files that differ from the kit (rebuilt thumbnails not counted)';
+$check('the self-test kept its photo backup', count(glob($photos . '/*.jpg') ?: []) === 4, $photos);
+[$good, $goodCode] = $run(['--mode=kit', '--kit=' . $kit, '--photos=' . $photos]);
+$check('the kit with its photographs is PASS', ($good['verdict'] ?? '') === 'PASS' && $goodCode === 0,
+    ($good['error'] ?? '') . json_encode(array_values(array_filter($good['checks'] ?? [], static fn($c) => !$c['passed']))));
+$c = $byName($good, $listName);
+$check('it counted the 4 files the kit lists', $c !== null && $c['expected'] === '4' && $c['actual'] === '4', json_encode($c));
+$check('though the restore left more files than that, thumbnails among them',
+    count(array_filter(array_keys($good['after']['files'] ?? []), static fn($k) => str_contains($k, '/thumbs/'))) > 0
+    || !extension_loaded('gd'), json_encode(array_keys($good['after']['files'] ?? [])));
+
+file_put_contents($photos . '/replay-2.jpg', "\0", FILE_APPEND);   // still a photograph, not the same file
+[$alt] = $run(['--mode=kit', '--kit=' . $kit, '--photos=' . $photos]);
+$c = $byName($alt, $sameName);
+$check('an altered photograph is FAIL and is named', ($alt['verdict'] ?? '') === 'FAIL' && $c !== null && $c['actual'] === '1'
+    && str_contains(implode(' ', $alt['notes'] ?? []), 'Different: img_uploads/2026/12/replay-2.jpg'), json_encode([$c, $alt['notes'] ?? []]));
+
+unlink($photos . '/replay-3.jpg');
+[$lost] = $run(['--mode=kit', '--kit=' . $kit, '--photos=' . $photos]);
+$c = $byName($lost, $listName);
+$check('a lost photograph is FAIL and is named', ($lost['verdict'] ?? '') === 'FAIL' && $c !== null && $c['actual'] === '3'
+    && str_contains(implode(' ', $lost['notes'] ?? []), 'Missing: img_uploads/2026/12/replay-3.jpg'), json_encode([$c, $lost['notes'] ?? []]));
+foreach (glob($photos . '/*') ?: [] as $f) @unlink($f);
+@rmdir($photos);
 
 echo "\nHOSTILE KIT: an entry named outside the kit is refused before unpacking\n";
 $tarEntry = static function (string $name, string $data, string $type = '0', string $link = ''): string {
