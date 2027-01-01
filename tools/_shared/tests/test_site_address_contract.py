@@ -10,6 +10,7 @@ import pytest
 SHARED = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SHARED))
 import snap_creds
+import snap_connections
 import snap_home
 import snap_native_creds
 import snap_profiles
@@ -119,6 +120,22 @@ def test_profile_save_waits_for_replacement_key_readback(scratch_profiles, monke
     snap_profiles.save(profile)
     assert "api_key_enc" not in json.loads(path.read_bytes())
     assert snap_profiles.load_by_site(ROOT)["api_key"] == "replacement"
+
+
+def test_inventory_reports_one_damaged_profile_and_lists_the_others(scratch_profiles, caplog):
+    path = Path(snap_home.profiles_dir()) / "member.example.test.json"
+    original = json.dumps({"schema": 1, "name": "Damaged Site", "site_url": ROOT,
+                           "api_key_enc": "YWJj$"}).encode()
+    path.write_bytes(original)
+    snap_profiles.save({"name": "Healthy Site", "site_url": BOB, "api_key": "working-key"})
+
+    assert [profile["name"] for profile in snap_profiles.list_profiles()] == ["Healthy Site"]
+    assert [profile["name"] for profile in snap_connections.list_connections()] == ["Healthy Site"]
+    assert "Damaged Site" in caplog.text
+    assert "YWJj$" not in caplog.text
+    assert path.read_bytes() == original
+    with pytest.raises(snap_creds.LegacyCredentialDecodeError):
+        snap_profiles.load_by_site(ROOT)
 
 
 # ===== SNAPSMACK EOF =====

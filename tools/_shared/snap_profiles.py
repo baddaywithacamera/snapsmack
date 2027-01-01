@@ -37,6 +37,7 @@ vault, and then atomically scrubbed from the profile.
 """
 
 import json
+import logging
 import os
 
 # snap_home is a sibling in tools/_shared; tools put _shared on sys.path before
@@ -47,6 +48,7 @@ import snap_site_settings
 
 
 SCHEMA = 2
+_log = logging.getLogger(__name__)
 
 # Keys that live at the top level of a canonical profile. Anything else a caller
 # hands us is preserved under "extras" so tool-specific fields travel with the
@@ -134,6 +136,10 @@ def _read_verified(path: str, requested_site: str | None = None):
     data = _read_metadata(path, requested_site)
     if not data:
         return None
+    return _prepare_profile(path, data)
+
+
+def _prepare_profile(path: str, data: dict):
     site = data["site_url"]
     if path == _path_for_site(site):
         return _migrate_secrets(path, data)
@@ -303,13 +309,19 @@ def list_profiles() -> list:
     """Every stored site, preferring an exact-address record over a legacy copy."""
     chosen = {}
     for path in _iter_files():
-        data = _read_verified(path)
-        if data:
-            identity = site_key(data["site_url"])
-            if identity not in chosen or path == _path_for_site(data["site_url"]):
-                chosen[identity] = data
-    return sorted((_from_disk(data) for data in chosen.values()),
-                  key=lambda profile: (profile.get("name") or "").lower())
+        data = _read_metadata(path)
+        if not data:
+            continue
+        site = data["site_url"]
+        identity = site_key(site)
+        if identity in chosen and path != _path_for_site(site):
+            continue
+        try:
+            chosen[identity] = _from_disk(_prepare_profile(path, data))
+        except snap_creds.LegacyCredentialDecodeError:
+            _log.warning("Skipped saved site %r because its legacy credential is unreadable.",
+                         data.get("name") or os.path.basename(path))
+    return sorted(chosen.values(), key=lambda profile: (profile.get("name") or "").lower())
 
 
 def load_by_site(site_url: str):
