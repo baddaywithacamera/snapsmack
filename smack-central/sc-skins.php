@@ -5,8 +5,8 @@
  *
  * Downloads the SnapSmack repo zip from GitHub for a reviewed commit,
  * extracts the skins/ directory, lets you pick which skins to package,
- * zips each one, signs with Ed25519, saves to RELEASES_DIR/skins/, and
- * updates the skin registry JSON at RELEASES_DIR/skins/registry.json.
+ * zips each one, signs with Ed25519 and publishes under RELEASES_DIR/skins/tracks/.
+ * Older sites continue to read the separate legacy registry and packages.
  *
  * No local repo clone required — pulls directly from GitHub.
  */
@@ -448,27 +448,23 @@ function sc_read_manifests(string $skins_dir): array {
 
 // ── Which feed: stable or dev ─────────────────────────────────────────────────
 //
-// STABLE (the default) is releases/skins/registry.json with its zips in
-// releases/skins/, exactly as before. DEV is releases/skins/registry-dev.json
-// with its zips and screenshots under releases/skins/dev/. A dev publish never
-// opens registry.json or anything directly in releases/skins/, so it cannot
-// change what a stable (BORING) site sees, and the stable prune below, which
-// keeps only the highest zip per slug in releases/skins/, never sees a dev zip.
-// Dev-track (BITCHIN') sites read both feeds (core/skin-registry.php). There is
-// no dev prune: dev zips accumulate until removed by hand (PM 20473).
+// Stable and dev feeds share a new root. The legacy registry and packages
+// outside that root stay available for CMS builds that still read them.
+// The stable prune only scans the new stable ZIP directory.
 // The form and link value is the word "development", never "dev": tests guard
 // that nothing on this page offers the dev BRANCH as a fetch ref.
 $feed = (($_POST['feed'] ?? $_GET['feed'] ?? 'stable') === 'development') ? 'dev' : 'stable';
 $feed_param = $feed === 'dev' ? 'development' : 'stable';
 $feed_label = $feed === 'dev' ? 'DEV' : 'STABLE';
-$feed_rel  = $feed === 'dev' ? 'skins/dev' : 'skins';
-$feed_dir  = rtrim(RELEASES_DIR, '/') . '/' . $feed_rel;
-$feed_url  = rtrim(defined('RELEASES_URL') ? RELEASES_URL : '', '/') . '/' . $feed_rel;
+$tracks_dir = rtrim(RELEASES_DIR, '/') . '/skins/tracks';
+$tracks_url = rtrim(defined('RELEASES_URL') ? RELEASES_URL : '', '/') . '/skins/tracks';
+$feed_dir   = $tracks_dir . ($feed === 'dev' ? '/dev' : '');
+$feed_url   = $tracks_url . ($feed === 'dev' ? '/dev' : '');
 $feed_json = $feed === 'dev' ? 'registry-dev.json' : 'registry.json';
 
 // ── Load existing registry ────────────────────────────────────────────────────
 
-$registry_path    = rtrim(RELEASES_DIR, '/') . '/skins/' . $feed_json;
+$registry_path    = $tracks_dir . '/' . $feed_json;
 $existing_registry = ['registry_version' => 1, 'generated' => '', 'skins' => []];
 if (file_exists($registry_path)) {
     $j = @file_get_contents($registry_path);
@@ -527,7 +523,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_skin'])) {
 
 // ── Prune old versioned zips — keep only the highest version per slug ──────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prune_old_packages'])) {
-    $skins_dir  = rtrim(RELEASES_DIR, '/') . '/skins/';
+    $skins_dir  = $tracks_dir . '/';
     $prune_log  = [];
     $prune_kept = [];
 
@@ -685,7 +681,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
         if (isset($_POST['promote_version'])) {
             $slug = is_string($_POST['fetch_slug'] ?? null) ? $_POST['fetch_slug'] : '';
             $requested = is_string($_POST['promote_version']) ? $_POST['promote_version'] : '';
-            $dev_root = rtrim(RELEASES_DIR, '/') . '/skins/';
+            $dev_root = $tracks_dir . '/';
             $dev_registry = json_decode((string)@file_get_contents($dev_root . 'registry-dev.json'), true);
             $published_dev = $dev_registry['skins'][$slug] ?? [];
             $hash = (string)($published_dev['package_sha256'] ?? '');
@@ -1130,7 +1126,7 @@ include __DIR__ . '/sc-layout-top.php';
     <div class="sc-card scq-skins-n06">
         <h2 class="sc-card-title">Housekeeping</h2>
         <p class="sc-dim scq-skins-n07">
-            Scans <code><?php echo htmlspecialchars(rtrim(RELEASES_DIR, '/') . '/skins/'); ?></code>
+            Scans <code><?php echo htmlspecialchars($tracks_dir . '/'); ?></code>
             and deletes old versioned zips, keeping only the highest version of each skin slug.
             The registry is not modified — only orphaned files are removed.
         </p>
@@ -1349,7 +1345,7 @@ include __DIR__ . '/sc-layout-top.php';
                         <td>
                             <input type="text" name="screenshot[<?php echo htmlspecialchars($slug); ?>]"
                                    value="<?php echo htmlspecialchars($reg_screenshot); ?>"
-                                   placeholder="https://snapsmack.ca/releases/skins/screenshots/<?php echo htmlspecialchars($slug); ?>.png"
+                                   placeholder="<?php echo htmlspecialchars($feed_url . '/screenshots/' . $slug . '.png', ENT_QUOTES); ?>"
                                    class="scq-skins-n25">
                         </td>
                     </tr>
@@ -1407,8 +1403,8 @@ include __DIR__ . '/sc-layout-top.php';
                 ✓ Registry updated: <code><?php echo htmlspecialchars($registry_path); ?></code>
             </p>
             <p class="sc-dim scq-skins-n31">
-                <?php echo $feed_label; ?> registry URL: <a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?>"
-                    target="_blank"><?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?></a>
+                <?php echo $feed_label; ?> registry URL: <a href="<?php echo htmlspecialchars($tracks_url . '/' . $feed_json); ?>"
+                    target="_blank"><?php echo htmlspecialchars($tracks_url . '/' . $feed_json); ?></a>
             </p>
         <?php endif; ?>
 
@@ -1485,7 +1481,7 @@ include __DIR__ . '/sc-layout-top.php';
             <?php endforeach; ?>
             </tbody>
         </table>
-        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?>" target="_blank" class="sc-dim scq-skins-n52">View <?php echo htmlspecialchars($feed_json); ?> ↗</a></p>
+        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars($tracks_url . '/' . $feed_json); ?>" target="_blank" class="sc-dim scq-skins-n52">View <?php echo htmlspecialchars($feed_json); ?> ↗</a></p>
     </div>
 <?php endif; ?>
 

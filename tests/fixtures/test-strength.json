@@ -4824,11 +4824,12 @@
         ]
     },
     "smack-central-skin-packager-request-token-regression.php": {
-        "assertions": 41,
-        "predicates": 19,
+        "assertions": 49,
+        "predicates": 21,
         "thresholds": [
             50,
             200,
+            302,
             302
         ]
     },
