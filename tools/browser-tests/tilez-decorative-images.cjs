@@ -7,7 +7,7 @@ const { chromium } = require('./runtime.cjs');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const output = process.env.SNAPSMACK_BROWSER_OUTPUT
-  || path.join(root, '_continuity/evidence/ss-1356-tilez-decorative');
+  || require('../_build/scratch-dir.cjs')('tilez-decorative-images');
 
 const html = `<!doctype html>
 <html><body class="page tilez-page-view tilez-v2"><div id="page">
