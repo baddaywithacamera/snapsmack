@@ -116,7 +116,7 @@ Content-Type: application/json
 
 | Method | Endpoint | Auth | Purpose |
 |--------|----------|------|---------|
-| POST | `/register` | None | Register an install; returns `api_key` and `is_moderator` |
+| POST | `/register` | None for a new address; the install's own key for a registered one | Register an install; returns its `api_key` |
 | GET | `/categories` | Install key | List active boards with thread/reply counts |
 | GET | `/threads?cat=N&page=N&tag=slug` | Install key | Thread listing — pinned first, then by activity. Includes excerpt, last-reply author, solved state, unread flag, tag list |
 | GET | `/threads/{id}` | Install key | Full thread + replies + reactions + tags + read state. Increments view count. |

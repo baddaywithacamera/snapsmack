@@ -1,5 +1,27 @@
 # Network Alert rollout checklist
 
+## Before any Central update: the forum
+
+A Central update also replaces the forum's files on the live website. Update only to a tag that contains commit `b559bbf07`. An older tag would put the old forum file back without saying so. Check with `git merge-base --is-ancestor b559bbf07 <tag>`, which must succeed.
+
+## First: the order that keeps Central reachable
+
+The updater installed with 0.7.1053 copies the new Central code first and adds the new tables afterwards, in one request. Every new Central page reads `sc_admin_totp`. If that request stops half way, no Central page opens, including the one that would finish the update. (SS-2227) So, before the first update:
+
+1. **Compare the live website with the repository.** That same old updater copies the whole `projects/snapsmack-ca` folder over the public website. Run `php tools/_build/render-snapsmack-ca-static.php <folder>` and then `php tools/_build/compare-snapsmack-ca-live.php <folder>`. Anything that exists only on the live site goes into the repository first. Pages that need a sign-in are not compared; check those by hand.
+2. **Back up the Central database** and check the backup opens.
+3. **Add the new tables to the Central database** by running `smack-central/schemas/sc-smackcent-canonical.sql` from the approved revision against it. It only adds what is missing.
+4. **Prove the sign-in table is there.** Run this against the Central database:
+
+   ```sql
+   SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) AS found
+     FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'sc_admin_totp';
+   ```
+
+   It must answer exactly `admin_id,secret,recovery_codes,last_step,enrolled_at`. An empty answer means stop: do not update the code.
+5. Only then update the Central code. Later updates add their tables before copying code, so this order is needed once.
+
 ## Before release
 
 - Reconfirm release authorization and the approved Central, website and receiver revisions.

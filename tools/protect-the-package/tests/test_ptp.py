@@ -27,6 +27,8 @@ if _TOOL_DIR not in sys.path:
 from ptp_dual_output import DualReleaseMetadata, build_dual_manifests, write_dual_manifests
 from ptp_keyring import EphemeralTestKeyring, default_keyring
 from ptp_packager import (
+    BuildResult,
+    _publication_files,
     build_release_from_git,
     build_skin_package_stub,
     package_release_from_source_zip,
@@ -228,6 +230,57 @@ class TestProtectThePackage(unittest.TestCase):
             self.assertTrue(result.ok, result.message)
             draft = json.loads((Path(result.publication_dir) / "release-publication-draft.json").read_bytes())
             self.assertEqual(draft["canonical_schema"]["missing"], ["snap_posts"])
+
+    def test_schema_check_agrees_with_central(self) -> None:
+        """SS-2232: a stable build was refused over a comment and the directory's own tables."""
+        central = (Path(_TOOL_DIR).parents[1] / "smack-central" / "sc-release.php").read_text(encoding="utf-8")
+        start = central.index("function sc_audit_schema_completeness(")
+        audit = central[start:central.index("\n}\n", start) + 3]
+        runner = "<?php\n" + audit + (
+            "echo json_encode(sc_audit_schema_completeness(file_get_contents($argv[1]), $argv[2]));"
+        )
+        schema = b"CREATE TABLE snap_posts (id INT);\n"
+        cases = {
+            "comments and page text": (b"""<p>Don't read from snap_page</p>
+<?php // Taken from snap_comment().
+# from snap_hash
+/* JOIN snap_block */
+$a = 'SELECT * FROM snap_posts'; ?> it's from snap_between <?php $b = 1;""", []),
+            "the directory's own tables": (
+                b'<?php $q = "SELECT 1 FROM snap_directory_listings JOIN snap_directory_feed_items";', []),
+            "a quoted table that is missing": (b"<?php $q = 'DELETE FROM snap_gone';", ["snap_gone"]),
+            "a table after a variable in the string": (
+                b'<?php $q = "SELECT {$row["id"]} FROM snap_late WHERE x = \\"y\\""; $z = \'it\\\'s\';', ["snap_late"]),
+            "a heredoc": (b"<?php\n$q = <<<SQL\n  SELECT 'a' FROM snap_here\n  SQL;\n$r = <<<'X'\nJOIN snap_now\nX;\n",
+                          ["snap_here", "snap_now"]),
+            "every page this repository ships": (None, []),
+        }
+        repo = Path(_TOOL_DIR).parents[1]
+        for name, (source, missing) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                package = Path(tmp) / "p.zip"
+                body = schema if source else (repo / "database/schema/snapsmack_canonical.sql").read_bytes()
+                with zipfile.ZipFile(package, "w") as archive:
+                    archive.writestr("database/schema/snapsmack_canonical.sql", body)
+                    if source:
+                        archive.writestr("index.php", source)
+                    else:
+                        for page in [*repo.glob("*.php"), *(repo / "core").glob("*.php")]:
+                            archive.write(page, page.relative_to(repo).as_posix())
+                result = BuildResult(ok=True, message="")
+                if missing:
+                    with self.assertRaisesRegex(ValueError, "tables: " + ", ".join(missing) + "$"):
+                        _publication_files(package, "v0.7.9", "0.7.9", result)
+                _, draft = _publication_files(package, "v0.7.9D", "0.7.9D", result)
+                (Path(tmp) / "s.sql").write_bytes(body)
+                (Path(tmp) / "run.php").write_text(runner, encoding="utf-8")
+                theirs = json.loads(subprocess.run(
+                    ["php", str(Path(tmp) / "run.php"), str(Path(tmp) / "s.sql"), str(package)],
+                    check=True, capture_output=True, text=True,
+                ).stdout)
+                ours = draft["canonical_schema"]
+                self.assertEqual(missing, ours["missing"])
+                self.assertEqual(theirs, {k: ours[k] for k in ("missing", "schema_count", "ref_count")})
 
     def test_evidence_helpers(self) -> None:
         self.assertTrue(sc_is_release_evidence_path("foo/bar-captures/a.txt"))
