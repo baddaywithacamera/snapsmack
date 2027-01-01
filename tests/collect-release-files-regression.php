@@ -78,6 +78,11 @@ try {
     $check('a file over the limit is set apart, not dropped', $big['refused'] === [] && isset($big['set']['oversize']['releases/skins/big.zip'], $big['files']['releases/skins/big.zip'])
         && !isset($big['set']['files']['releases/skins/big.zip']), $big['refused']);
 
+    srf_write($big, $tmp . '/out2');
+    $check('and sent on to where it is kept, with a real 404 page for anything unknown',
+        file_get_contents($tmp . '/out2/_redirects') === '/releases/skins/big.zip ' . SRF_OVERSIZE_BASE . "big.zip 302\n"
+        && is_file($tmp . '/out2.oversize/releases/skins/big.zip') && !is_file($tmp . '/out2/releases/skins/big.zip') && is_file($tmp . '/out2/404.html'));
+
     echo "BROKEN SETS\n";
     $z = 'releases/snapsmack-0.7.10.zip'; $reg = 'releases/skins/registry.json'; $am = 'releases/asset-manifest.json';
     $strange = sodium_crypto_sign_secretkey(sodium_crypto_sign_keypair());

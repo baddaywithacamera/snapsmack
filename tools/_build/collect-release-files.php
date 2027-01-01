@@ -33,6 +33,9 @@
  */
 
 const SRF_SITE = 'https://snapsmack.ca';
+// Where a file too big for the static host is kept: a GitHub Release, named here
+// so installed sites keep asking snapsmack.ca and are sent on.
+const SRF_OVERSIZE_BASE = 'https://github.com/baddaywithacamera/snapsmack/releases/download/release-files/';
 const SRF_MAX_FILE = 25 * 1024 * 1024;   // Cloudflare Pages, per file
 const SRF_RELEASES = ['releases/latest.json', 'releases/latest-dev.json',
     'releases/latest-fedistructure.json', 'releases/latest-fedistructure-dev.json'];
@@ -202,6 +205,11 @@ function srf_write(array $r, string $out): void {
         if (file_put_contents($to, $body) !== strlen($body)) throw new RuntimeException("cannot write {$to}");
     };
     foreach ($r['files'] as $file => $body) $put((isset($r['set']['oversize'][$file]) ? $out . '.oversize' : $out) . '/' . $file, $body);
+    // Without a 404 page Pages answers an unknown address with 200, and the router
+    // would take that for the file instead of asking the server.
+    $put($out . '/404.html', "<!doctype html><title>Not found</title>Not found\n");
+    $put($out . '/_redirects', implode('', array_map(static fn(string $f): string =>
+        '/' . implode('/', array_map('rawurlencode', explode('/', $f))) . ' ' . SRF_OVERSIZE_BASE . rawurlencode(basename($f)) . " 302\n", array_keys($r['set']['oversize']))));
     // Written last: no set.json means the folder is not a finished set.
     $put($out . '/releases/set.json', json_encode($r['set'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
 }
