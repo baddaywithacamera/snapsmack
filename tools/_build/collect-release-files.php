@@ -29,7 +29,8 @@
  * only to replace a lost copy, and a gap that is already live must not stop a release.
  *
  * Exit 0 = a complete set is in OUT, or nothing changed. Exit 1 = refused, and
- * OUT does not exist. A file over Pages' limit goes to OUT.oversize instead.
+ * OUT does not exist. A file over Pages' limit goes to OUT.oversize instead, named by
+ * its checksum: a replaced package gets a new address and the old one keeps its bytes.
  */
 
 const SRF_SITE = 'https://snapsmack.ca';
@@ -199,17 +200,23 @@ function srf_collect(string $origin, ?array $previous, string $releaseKey, strin
     return $r;
 }
 
+/** The name a big file is kept under: its checksum, so no two files ever share one. */
+function srf_oversize_name(string $file, string $sha256): string {
+    return $sha256 . (preg_match('/\.[a-z0-9]{1,8}$/', strtolower($file), $m) ? $m[0] : '');
+}
+
 function srf_write(array $r, string $out): void {
     $put = static function (string $to, string $body): void {
         if (!is_dir(dirname($to)) && !mkdir(dirname($to), 0777, true) && !is_dir(dirname($to))) throw new RuntimeException("cannot make a folder for {$to}");
         if (file_put_contents($to, $body) !== strlen($body)) throw new RuntimeException("cannot write {$to}");
     };
-    foreach ($r['files'] as $file => $body) $put((isset($r['set']['oversize'][$file]) ? $out . '.oversize' : $out) . '/' . $file, $body);
+    $big = array_map(static fn(array $f): string => $f['sha256'], $r['set']['oversize']);
+    foreach ($r['files'] as $file => $body) $put(isset($big[$file]) ? $out . '.oversize/' . srf_oversize_name($file, $big[$file]) : $out . '/' . $file, $body);
     // Without a 404 page Pages answers an unknown address with 200, and the router
     // would take that for the file instead of asking the server.
     $put($out . '/404.html', "<!doctype html><title>Not found</title>Not found\n");
     $put($out . '/_redirects', implode('', array_map(static fn(string $f): string =>
-        '/' . implode('/', array_map('rawurlencode', explode('/', $f))) . ' ' . SRF_OVERSIZE_BASE . rawurlencode(basename($f)) . " 302\n", array_keys($r['set']['oversize']))));
+        '/' . implode('/', array_map('rawurlencode', explode('/', $f))) . ' ' . SRF_OVERSIZE_BASE . srf_oversize_name($f, $big[$f]) . " 302\n", array_keys($r['set']['oversize']))));
     // Written last: no set.json means the folder is not a finished set.
     $put($out . '/releases/set.json', json_encode($r['set'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
 }

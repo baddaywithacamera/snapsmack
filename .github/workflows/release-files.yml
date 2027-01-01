@@ -60,21 +60,14 @@ jobs:
           else since="--previous=$FILES_URL/releases/set.json"; fi
           php tools/_build/collect-release-files.php out --origin=https://origin.snapsmack.ca --if-changed "$since"
           if [ -f out/releases/set.json ]; then echo "changed=yes" >> "$GITHUB_OUTPUT"; fi
-      # Before the deploy, so a redirect never points at a file not there yet.
+      # Before the deploy: each file is uploaded under a name made from its checksum,
+      # then downloaded again. A failure stops here and the live set stays.
       - name: Keep the oversize files on a GitHub Release
         if: steps.collect.outputs.changed == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          [ -d out.oversize ] || exit 0
-          gh release view release-files >/dev/null 2>&1 || gh release create release-files --target dev --prerelease \
-            --title "Large skin packages" --notes "Kept here for installed sites. Nothing to download by hand."
-          find out.oversize -type f | while read -r file; do
-            rm -rf have && mkdir have
-            gh release download release-files --dir have --pattern "$(basename "$file")" 2>/dev/null || true
-            cmp -s "$file" "have/$(basename "$file")" || gh release upload release-files "$file" --clobber
-          done
+        run: php tools/_build/keep-oversize-files.php out.oversize
       - name: Create the host project (already there is fine)
         if: steps.collect.outputs.changed == 'yes'
         uses: cloudflare/wrangler-action@v3
