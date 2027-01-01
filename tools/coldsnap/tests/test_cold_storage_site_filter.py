@@ -188,6 +188,56 @@ def test_folder_site_uses_its_own_catalogue(mode):
     assert sorted(a["asset_id"] for a in mode.assets_for("big.example.test")) == ["b1", "b2", "b3"]
 
 
+def test_only_saved_folder_site_can_view_the_old_host_catalogue(mode):
+    import snap_profiles
+
+    folder = "https://big.example.test/some/path"
+    snap_profiles.save({"site_url": folder})
+    rows = mode.assets_for(folder)
+    assert sorted(row["asset_id"] for row in rows) == ["b1", "b2", "b3"]
+    assert all(row["site"] == "big.example.test" and row["legacy_view"] for row in rows)
+    assert len(mode.assets_for(mode.ALL_SITES)) == 4
+
+
+def test_a_legacy_row_in_the_folder_view_cannot_save_to_a_site(mode):
+    from types import SimpleNamespace
+
+    def unexpected_connection():
+        raise AssertionError("A legacy catalogue row must stay read-only in the folder view")
+
+    view = SimpleNamespace(_sel={"legacy_view": True, "source_ref": "img:1"},
+                           _conn=unexpected_connection)
+    mode._save(view)
+
+
+def test_shared_host_keeps_old_photos_at_the_root_and_names_it_in_folder_view(mode, library, monkeypatch):
+    import snap_home
+    import snap_profiles
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication
+    from coldsnap_qt import cold_storage
+
+    root = "https://big.example.test/"
+    folder = root + "some/path"
+    snap_profiles.save({"site_url": root})
+    snap_profiles.save({"site_url": folder})
+    monkeypatch.setattr(cold_storage, "QSettings",
+                        lambda *_: QSettings(str(library / "view.ini"), QSettings.Format.IniFormat))
+    app = QApplication.instance() or QApplication([])
+    page = mode(lambda: {"url": folder})
+    try:
+        index = page.site_combo.findData(snap_home.site_key(folder))
+        assert index >= 0
+        page.site_combo.setCurrentIndex(index)
+        app.processEvents()
+        assert page._assets == []
+        assert not page.legacy_notice.isHidden()
+        assert page.legacy_notice.text() == "Older photos may be filed under big.example.test."
+        assert len(mode.assets_for(root)) == 3
+    finally:
+        page.close()
+
+
 # -- the existing search and sort still work on the tagged rows ------------
 
 def test_search_and_sort_still_apply_across_an_all_view(mode):
