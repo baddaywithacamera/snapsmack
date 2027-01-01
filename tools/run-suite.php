@@ -34,6 +34,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/_build/live-guard.php';
 
 const RS_TIMEOUT_SECONDS = 240;
+// Tests that need longer. Each was timed on its own before it was listed.
+const RS_LONGER_SECONDS = [
+    'calendar-starts-open-real-install-regression.php' => 1500,   // 649s, 782 checks, 1 January 2027
+];
 const RS_MARIADB_FIXTURE = 'C:\\snapsmack\\fixtures\\mariadb-11.4.14-winx64\\bin';
 
 /** The kinds of expiry condition the runner knows how to check. */
@@ -223,7 +227,7 @@ function rs_run_test(string $root, string $file): array
     );
     $read = static function () use ($log): string { $o = (string)@file_get_contents($log); @unlink($log); return $o; };
     if (!is_resource($proc)) return [127, false, $read()];
-    $deadline = microtime(true) + RS_TIMEOUT_SECONDS;
+    $deadline = microtime(true) + (RS_LONGER_SECONDS[basename($file)] ?? RS_TIMEOUT_SECONDS);
     while (true) {
         $st = proc_get_status($proc);
         if (!$st['running']) { proc_close($proc); return [(int)$st['exitcode'], false, $read()]; }
@@ -285,7 +289,7 @@ function rs_main(array $argv): int
         }
         $class = rs_classify($code === 0, $entry, $holds, $today, $output);
         $tally[$class]++;
-        $note = $timedOut ? ' (timed out after ' . RS_TIMEOUT_SECONDS . 's)' : '';
+        $note = $timedOut ? ' (timed out after ' . (RS_LONGER_SECONDS[basename($rel)] ?? RS_TIMEOUT_SECONDS) . 's)' : '';
         switch ($class) {
             case 'FAIL':
                 $lines[] = "FAIL      {$rel}{$note}"; break;
