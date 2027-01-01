@@ -44,7 +44,7 @@ $seedPhotos = max(1, min(20000, (int)($opts['seed-photos'] ?? 4)));
 $photoKb = max(0, min(20480, (int)($opts['photo-kb'] ?? 0)));
 $outFile = (string)($opts['out'] ?? '');
 $report = ['mode' => $mode, 'verdict' => 'FAIL', 'checks' => [], 'before' => null, 'after' => null,
-           'notes' => [], 'error' => null, 'restore' => null, 'kit_manifest_stats' => null];
+           'notes' => [], 'not_checked' => [], 'error' => null, 'restore' => null, 'kit_manifest_stats' => null];
 $emit = static function () use (&$report, $outFile): void {
     $json = json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     if ($outFile !== '') file_put_contents($outFile, $json); else echo $json, "\n";
@@ -371,8 +371,16 @@ try {
             $hashed++;
             if ($now !== null && 'sha256:' . $now !== $sum) $changedFiles[] = $rel;
         }
-        $check("Photo and media files in the kit's list, back on disk", (string)$listed, (string)($listed - count($missingFiles)));
-        $check('Of those, files that differ from the kit (rebuilt thumbnails not counted)', '0', (string)count($changedFiles));
+        // Nothing listed is only "nothing lost" when the kit itself counts no such files.
+        // An older or incomplete kit would otherwise pass both checks at zero.
+        $counted = isset($st['upload_files'], $st['media_files']) ? (int)$st['upload_files'] + (int)$st['media_files'] : null;
+        if ($listed === 0 && $counted !== 0) {
+            $report['not_checked'][] = 'Photo and media files: this kit has no list of them'
+                . ($counted === null ? '' : ", though it says there are {$counted}") . ', so nothing here shows whether they all came back unaltered.';
+        } else {
+            $check("Photo and media files in the kit's list, back on disk", (string)$listed, (string)($listed - count($missingFiles)));
+            $check('Of those, files that differ from the kit (rebuilt thumbnails not counted)', '0', (string)count($changedFiles));
+        }
         if ($hashed === 0 && $listed > 0) $report['notes'][] = 'The kit records no checksums, so only the presence of its files was checked.';
         foreach ([['Missing', $missingFiles], ['Different', $changedFiles]] as [$word, $list]) {
             if ($list) $report['notes'][] = $word . ': ' . implode(', ', array_slice($list, 0, 20)) . (count($list) > 20 ? ' and ' . (count($list) - 20) . ' more' : '');
@@ -397,6 +405,7 @@ try {
     $check('Photos the restored blog serves over HTTP', (string)count($rows), (string)$served);
 
     $report['verdict'] = array_reduce($report['checks'], static fn($ok, $c) => $ok && $c['passed'], $report['checks'] !== []) ? 'PASS' : 'FAIL';
+    if ($report['verdict'] === 'PASS' && $report['not_checked'] !== []) $report['verdict'] = 'NOT FULLY CHECKED';
     // What a PASS does and does not prove (Muse, room 22014).
     $report['scope'] = 'A PASS proves that this backup restores and comes back complete on a throwaway copy '
         . 'on this computer. It does not prove the kit is safe to open, and the throwaway copy is set up '
