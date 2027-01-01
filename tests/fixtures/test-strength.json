@@ -4421,7 +4421,7 @@
         ]
     },
     "skin-feed-split-regression.php": {
-        "assertions": 157,
+        "assertions": 173,
         "predicates": 48,
         "thresholds": []
     },
@@ -4579,7 +4579,7 @@
         ]
     },
     "skin-publish-one-step-at-a-time-regression.php": {
-        "assertions": 48,
+        "assertions": 52,
         "predicates": 7,
         "thresholds": []
     },
@@ -4610,12 +4610,13 @@
         ]
     },
     "skin-release-tracks-regression.php": {
-        "assertions": 18,
-        "predicates": 23,
+        "assertions": 20,
+        "predicates": 24,
         "thresholds": [
             80,
             80,
             100,
+            200,
             200,
             200,
             200,
