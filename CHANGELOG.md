@@ -12,6 +12,7 @@
 
 ## 0.7.1056D - opened
 
+- **Signing in with a recovery code at the two-factor step asks for a new password again.** A change made on 31 December, never released, sent you straight to the dashboard instead. (SS-2225)
 - **SNAP HQ 0.7.65 fits a maximised window again.** On a 1920x1080 screen the tiles grew 44 pixels taller than the window, so HQ scrolled. It now works out how far to grow from the height its tiles really need.
 - Skin packages: SVG and JSON files are now read by content before a skin is installed or packaged. An SVG that is not well-formed, or that carries a script, an event handler, a script link, an outside reference or embedded content, and a JSON file that does not parse, stop the install or packaging and are named. Every shipped skin passes. (SS-2162, SECAUDIT 063 B)
 - Fleet: running a site's scheduled tasks from outside (what CRONOMETER does) now needs the hub's full management key for that site. A key the hub holds for a different site, or a backup-only key, is refused. If CRONOMETER shows a site as refused after this update, its profile has no full key for that site: in SNAP HQ, run discovery again (Settings) or add the site again, then refresh. (SS-1055)
