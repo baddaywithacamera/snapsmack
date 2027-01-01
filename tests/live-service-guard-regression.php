@@ -39,6 +39,13 @@ try {
     for ($i = 0; $i < 60; $i++) { if ($s = @fsockopen('127.0.0.1', $port, $n, $e, 0.2)) { fclose($s); break; } usleep(100000); }
     [$out, $asked] = $run($curl("http://127.0.0.1:{$port}/port"));
     $check('a test\'s own site on this computer still answers', $asked === [] && str_starts_with($out, '200'), $out);
+    file_put_contents($guard['dir'] . '/echo.php', '<?php echo $_SERVER["REQUEST_METHOD"], " ", $_GET["q"] ?? "", " ", file_get_contents("php://input");');
+    [$out, $asked] = $run("echo file_get_contents('http://127.0.0.1:{$port}/echo.php?q=a');");
+    $check('and answers a plain PHP web read', $asked === [] && $out === 'GET a', $out);
+    [$out, $asked] = $run("stream_context_set_default(['http' => ['method' => 'POST', 'content' => 'body']]); echo file_get_contents('http://localhost:{$port}/echo.php?q=b'), ' ', \$http_response_header[0];");
+    $check('with its method, body and headers', $asked === [] && str_contains($out, 'POST b body HTTP/1.'), $out);
+    [$out, $asked] = $run("echo @file_get_contents('https://own.invalid/x', false, stream_context_create(['http' => ['timeout' => 3]])) === false ? 'refused' : 'read';");
+    $check('a secure PHP read with its own settings is refused and written down', $asked === ['own.invalid'] && $out === 'refused', $out . implode(',', $asked));
     proc_terminate($web); proc_close($web);
 
     $js = $guard['dir'] . '/child.cjs';
@@ -48,6 +55,7 @@ try {
     $check('Node is refused and written down', $asked === ['node.invalid'] && str_contains($out, 'refused'), $out . ' ' . implode(',', $asked));
     file_put_contents($js, "const cp = require('child_process'); cp.spawn(process.execPath, ['-e', 'console.log(process.argv.slice(1).join(\" \"))', '--', '--remote-debugging-port=0'], {stdio: 'inherit'});");
     $out = (string)shell_exec('node ' . escapeshellarg($js) . ' 2>&1');
+    $check('the release run names the test that asked', str_contains((string)file_get_contents($root . '/tools/release-flow.php'), 'if ($asked = lg_hits($guard))'));
     $check('a browser started by a test is told to find no outside address', str_contains($out, 'host-resolver-rules') || str_contains($out, 'bad option'), $out);
 } finally {
     $dir = $guard['dir'];

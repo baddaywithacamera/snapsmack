@@ -782,6 +782,7 @@ function rf_tests(?string $checkout = null): void {
     $guard = lg_start();   // no test may reach a live service (SS-2242)
     foreach ($tests as $test) {
         rf_run([PHP_BINARY, $test]);
+        if ($asked = lg_hits($guard)) echo 'REFUSED   ' . basename($test) . ' asked for ' . implode(', ', $asked) . "\n";
     }
     lg_stop($guard);
     rf_run([PHP_BINARY, '-l', $checkout . '/smack-central/sc-release.php']);

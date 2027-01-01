@@ -15,7 +15,8 @@ declare(strict_types=1);
  *
  * COVERS: PHP curl, PHP's own web reads, Python, Node, and the browsers Node
  * starts. DOES NOT COVER: a test started by hand without a runner, a child PHP
- * started with -n, or code that opens a raw socket or names its own proxy.
+ * started with -n, a plain http:// read by PHP with its own settings, or code
+ * that opens a raw socket or names its own proxy.
  */
 
 /** Start the guard for this process and everything it starts afterwards. */
@@ -30,7 +31,24 @@ function lg_start(): array
     $port = (int)@file_get_contents("{$dir}/port");
     if ($port === 0) throw new RuntimeException('the live-service guard did not start, so no test may run');
 
-    file_put_contents("{$dir}/prepend.php", "<?php stream_context_set_default(['http' => ['proxy' => 'tcp://127.0.0.1:{$port}', 'request_fulluri' => true]]);\n");
+    // PHP's own web reads do not know the "not for this computer" setting, so the
+    // listener passes those on. Secure reads are replaced outright, because code
+    // that brings its own settings would otherwise go straight out.
+    file_put_contents("{$dir}/prepend.php", <<<PHP
+<?php
+stream_context_set_default(['http' => ['proxy' => 'tcp://127.0.0.1:{$port}', 'request_fulluri' => true]]);
+if (in_array('https', stream_get_wrappers(), true)) {
+    final class SnapTestGuardHttps {
+        public \$context;
+        public function stream_open(string \$path): bool {
+            file_put_contents('{$dir}/asked', strtolower((string)parse_url(\$path, PHP_URL_HOST)) . "\\n", FILE_APPEND);
+            return false;
+        }
+    }
+    stream_wrapper_unregister('https');
+    stream_wrapper_register('https', 'SnapTestGuardHttps', STREAM_IS_URL);
+}
+PHP);
     file_put_contents("{$dir}/guard.ini", "auto_prepend_file=\"{$dir}/prepend.php\"\n");
     // A browser does not read the proxy settings, so it is told to find no outside address.
     file_put_contents("{$dir}/guard.cjs", "const cp = require('child_process'); const real = cp.spawn;\n"
@@ -75,18 +93,52 @@ if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === '--listen' && realpath((string)$a
     $server = stream_socket_server('tcp://127.0.0.1:0');
     file_put_contents("{$dir}/port", substr(strrchr((string)stream_socket_get_name($server, false), ':'), 1));
     $until = time() + 6 * 3600;   // a runner that was stopped cannot stop us, so we stop ourselves
+    $peer = [];      // each open connection and the other end it is joined to
+    $waiting = [];   // connections whose request has not fully arrived
+    $socket = [];
+    $close = static function ($s) use (&$peer, &$waiting, &$socket): void {
+        unset($peer[(int)$s], $waiting[(int)$s], $socket[(int)$s]);
+        fclose($s);
+    };
     while (is_dir($dir) && time() < $until) {
-        $client = @stream_socket_accept($server, 5);
-        if (!$client) continue;
-        stream_set_timeout($client, 2);
-        $line = (string)fgets($client, 4096);
-        // "CONNECT host:443 HTTP/1.1" or "GET http://host/path HTTP/1.1"
-        $target = explode(' ', trim($line))[1] ?? '';
-        $host = str_contains($target, '://') ? (string)parse_url($target, PHP_URL_HOST) : (string)preg_replace('/:\d+$/', '', $target);
-        if ($host !== '') file_put_contents("{$dir}/asked", strtolower($host) . "\n", FILE_APPEND);
-        for ($i = 0; $i < 60 && !in_array(fgets($client, 8192), ["\r\n", "\n", false], true); $i++);
-        fwrite($client, "HTTP/1.1 403 Refused by the SNAPSMACK test guard\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-        fclose($client);
+        $read = [$server, ...array_values($socket)];
+        $w = $x = null;
+        if (!@stream_select($read, $w, $x, 5)) continue;
+        foreach ($read as $s) {
+            if ($s === $server) {
+                if ($c = @stream_socket_accept($server, 0)) { $socket[(int)$c] = $c; $waiting[(int)$c] = ''; }
+                continue;
+            }
+            if (!isset($socket[(int)$s])) continue;   // closed earlier in this round
+            $data = (string)fread($s, 65536);
+            $other = $peer[(int)$s] ?? null;
+            if ($other !== null) {
+                if ($data !== '') @fwrite($other, $data);
+                elseif (feof($s)) { $close($other); $close($s); }
+                continue;
+            }
+            $waiting[(int)$s] .= $data;
+            if (!str_contains($waiting[(int)$s], "\r\n\r\n")) {
+                if (feof($s) || strlen($waiting[(int)$s]) > 262144) $close($s);
+                continue;
+            }
+            // "CONNECT host:443 HTTP/1.1" or "GET http://host/path HTTP/1.1"
+            [$line, $rest] = explode("\r\n", $waiting[(int)$s], 2);
+            [$verb, $target] = explode(' ', $line) + ['', ''];
+            $url = parse_url(str_contains($target, '://') ? $target : "http://{$target}") ?: [];
+            $host = strtolower((string)($url['host'] ?? ''));
+            if ($verb !== 'CONNECT' && in_array($host, ['127.0.0.1', 'localhost'], true)) {
+                $up = @stream_socket_client('tcp://127.0.0.1:' . ($url['port'] ?? 80), $n, $e, 2);
+                if (!$up) { @fwrite($s, "HTTP/1.1 502 Nothing answers there\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); $close($s); continue; }
+                fwrite($up, $verb . ' ' . ($url['path'] ?? '/') . (isset($url['query']) ? '?' . $url['query'] : '') . " HTTP/1.1\r\n" . $rest);
+                unset($waiting[(int)$s]);
+                $socket[(int)$up] = $up; $peer[(int)$up] = $s; $peer[(int)$s] = $up;
+                continue;
+            }
+            if ($host !== '') file_put_contents("{$dir}/asked", $host . "\n", FILE_APPEND);
+            @fwrite($s, "HTTP/1.1 403 Refused by the SNAPSMACK test guard\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            $close($s);
+        }
     }
 }
 // ===== SNAPSMACK EOF =====
