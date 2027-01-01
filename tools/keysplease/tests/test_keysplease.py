@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QEventLoop, QTimer
-from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QPushButton
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +75,7 @@ def test_unavailable_actions_direct_users_to_site_admin(app):
     window.table.selectRow(0)
     assert not window.preview_revoke_btn.isEnabled()
     assert "API Keys page" in window.preview_revoke_btn.toolTip()
+    assert not any("Rotate Fleet Login" in button.text() for button in window.findChildren(QPushButton))
     assert window.preview_batch("revoke") == []
     assert window.execute_batch() == 0
     provider.revoke_key.assert_not_called()
@@ -108,15 +109,6 @@ def test_window_records_refusal_without_claiming_a_change(app, tmp_path):
     assert window.table.item(0, 7).text() == "ACTIVE"
     rows = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines()]
     assert rows[-1]["outcome"] == "Site did not verify the change."
-    window.close()
-
-
-def test_fleet_rotation_without_step_up_warns_instead_of_raising(app, monkeypatch):
-    shown = []
-    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: shown.append(a[1])))
-    window = MainWindow(FakeKeysProvider(), background=False)
-    window.rotate_fleet_login_address()
-    assert shown == ["Step-Up Required"]
     window.close()
 
 

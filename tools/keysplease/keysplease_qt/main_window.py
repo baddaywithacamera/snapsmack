@@ -110,6 +110,7 @@ class MainWindow(QMainWindow):
         self.clear_auth_btn.clicked.connect(self.clear_session_auth)
         a_row.addWidget(self.clear_auth_btn)
         root.addWidget(auth_bar)
+        auth_bar.setVisible(key_actions_available)
 
         # Key ledger table (multi-row selection for batch preview)
         self.table = QTableWidget(0, 9)
@@ -147,9 +148,6 @@ class MainWindow(QMainWindow):
         self.preview_delete_btn.clicked.connect(lambda: self.preview_batch("delete"))
         actions_row.addWidget(self.preview_delete_btn)
 
-        self.rotate_fleet_btn = QPushButton("Rotate Fleet Login Address")
-        self.rotate_fleet_btn.clicked.connect(self.rotate_fleet_login_address)
-        actions_row.addWidget(self.rotate_fleet_btn)
         p_col.addLayout(actions_row)
 
         self.preview_list = QListWidget()
@@ -278,7 +276,6 @@ class MainWindow(QMainWindow):
         self.preview_delete_btn.setEnabled(can_delete)
         self.preview_revoke_btn.setEnabled(self._key_actions_available and ready and any(r.is_active for r in sel))
         self.refresh_btn.setEnabled(ready)
-        self.rotate_fleet_btn.setEnabled(ready)
         self._sync_execute_btn()
 
     def preview_batch(self, action: str) -> list[SiteKeyRecord]:
@@ -371,42 +368,6 @@ class MainWindow(QMainWindow):
             notice += f" · {problem}"
         self.refresh_keys(notice=notice)
         return count
-
-    def rotate_fleet_login_address(self):
-        from keysplease_core.fleet_login import generate_fleet_login_slug, save_to_keepassxc
-        from PySide6.QtWidgets import QInputDialog, QMessageBox
-
-        pw = self.pw_input.text()
-        totp = self.totp_input.text().strip()
-        if not pw.strip() or not (len(totp) == 6 and totp.isascii() and totp.isdigit()):
-            QMessageBox.warning(self, "Step-Up Required", "Enter the hub password and a six-digit authenticator code first.")
-            return
-
-        choices = [read.site_url for read in self._provider.site_reads]
-        if not choices:
-            QMessageBox.warning(self, "No Discovered Sites", "Run discovery in SNAP HQ and refresh first.")
-            return
-        hub_url, ok = QInputDialog.getItem(self, "Rotate Fleet Login Address", "Hub URL:", choices, 0, False)
-        if not ok:
-            return
-        slug = generate_fleet_login_slug(24)
-        self.clear_session_auth()
-
-        def finished(res, error):
-            if error:
-                QMessageBox.critical(self, "Fleet Rotation Failed", str(error))
-                return
-            self.status_lbl.setText(f"Fleet login rotated on {hub_url}.")
-            kdbx, save = QInputDialog.getText(
-                self, "Fleet Login Rotated",
-                f"New address:\n{hub_url}/{slug}\n\nEnter a .kdbx path to save it in KeePassXC, or leave it blank:",
-            )
-            if save and kdbx.strip():
-                saved, message = save_to_keepassxc(kdbx.strip(), f"SnapSmack Fleet ({hub_url})", hub_url, slug)
-                if not saved:
-                    QMessageBox.warning(self, "KeePassXC", message)
-
-        self._start_task(lambda: self._provider.rotate_login(hub_url, slug, pw, totp), finished)
 
 
 # ===== SNAPSMACK EOF =====
