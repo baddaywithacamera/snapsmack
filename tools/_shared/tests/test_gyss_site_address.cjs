@@ -22,6 +22,8 @@ async function checkFrontend(directory) {
     const legacyBytes = JSON.stringify({schema: 2, site_url: alice, name: 'Alice', extras: {notes: 'Keep this'}});
     const files = new Map([[legacy, legacyBytes], ['/fixture/config_files/gyss/profiles/.migrated_to_shared', 'done']]);
     const vault = new Map([[keyRoot, 'fixture-old-key-with-no-proven-owner']]);
+    let vaultWrite = 'accept';
+    const actions = [];
     const context = vm.createContext({TextEncoder, TextDecoder, atob, btoa, console});
 
     async function invoke(command, args = {}) {
@@ -35,10 +37,18 @@ async function checkFrontend(directory) {
         case 'read_file':
             if (!files.has(args.path)) throw new Error('not found');
             return files.get(args.path);
-        case 'write_file': files.set(args.path, args.content); return;
+        case 'write_file': actions.push('file write'); files.set(args.path, args.content); return;
         case 'shared_site_credential': throw new Error('no discovered credential');
-        case 'gyss_vault_get': return vault.get(args.account) || '';
-        case 'gyss_vault_set': vault.set(args.account, args.secret); return;
+        case 'gyss_vault_get':
+            actions.push('vault read');
+            if (directory.includes('linux')) assert.equal(keys.get(args.siteUrl), args.account);
+            return vault.get(args.account) || '';
+        case 'gyss_vault_set':
+            actions.push('vault write');
+            if (directory.includes('linux')) assert.equal(keys.get(args.siteUrl), args.account);
+            if (vaultWrite === 'reject') throw new Error('vault unavailable');
+            if (vaultWrite === 'accept') vault.set(args.account, args.secret);
+            return;
         default: throw new Error(`Unexpected command: ${command}`);
         }
     }
@@ -73,6 +83,33 @@ async function checkFrontend(directory) {
     await assert.rejects(saveProfile({site_url: root, api_key: 'fixture-root'}), /legacy profile/);
     assert.equal(files.get(legacy), legacyBytes);
     assert.equal(vault.get(keyRoot), 'fixture-old-key-with-no-proven-owner');
+
+    const oldRoot = {schema: 1, site_url: root, api_key_enc: btoa('old-key'),
+                     extras: {api_key_gyss: 'old-gyss', api_key_local: 'other-tool-key'}};
+    const oldRootBytes = JSON.stringify(oldRoot);
+    files.set(legacy, oldRootBytes);
+    await saveProfile({site_url: root, name: 'Metadata only'});
+    assert.equal(JSON.parse(files.get(legacy)).api_key_enc, oldRoot.api_key_enc);
+    assert.deepEqual(JSON.parse(files.get(legacy)).extras, oldRoot.extras);
+    files.set(legacy, oldRootBytes);
+
+    const replacement = {site_url: root, name: 'Root', api_key: 'verified-new-key'};
+    vaultWrite = 'reject';
+    await assert.rejects(saveProfile(replacement), /vault unavailable/);
+    assert.equal(files.get(legacy), oldRootBytes);
+    vaultWrite = 'ignore';
+    await assert.rejects(saveProfile(replacement), /Could not verify/);
+    assert.equal(files.get(legacy), oldRootBytes);
+
+    vaultWrite = 'accept';
+    actions.length = 0;
+    await saveProfile(replacement);
+    assert.deepEqual(actions, ['vault write', 'vault read', 'file write']);
+    assert.equal(JSON.parse(files.get(legacy)).api_key_enc, undefined);
+    assert.equal(JSON.parse(files.get(legacy)).extras.api_key_local, 'other-tool-key');
+    files.set(bobPath, '{damaged');
+    await saveProfile({site_url: bob, name: 'Recovered', api_key: 'new-bob-key'});
+    assert.equal(JSON.parse(files.get(bobPath)).name, 'Recovered');
 }
 
 (async () => {
