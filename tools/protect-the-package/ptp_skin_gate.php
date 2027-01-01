@@ -98,6 +98,14 @@ define('RELEASES_URL', rtrim((string)$config['releases_url'], '/'));
 // sc_read_manifests(), exactly as the authority defines it.
 eval(ptp_cut($page, 'function sc_read_manifests(string $skins_dir): array {', "\n// ── Load existing registry"));
 
+// Use the authority's package directory. Authorities before separate skin
+// feeds wrote directly to skins/. A package without screenshots still needs
+// its output directory created before the build block opens the ZIP.
+$package_dir = $feed_dir ?? (rtrim(RELEASES_DIR, '/') . '/skins');
+if (!is_dir($package_dir) && !@mkdir($package_dir, 0755, true) && !is_dir($package_dir)) {
+    ptp_fail('could not create the skin package output folder');
+}
+
 // The per-skin build block: from the manifest lookup to the end of the
 // success result. Two textual changes, each asserted to happen exactly once,
 // make it runnable here without changing a rule:
@@ -135,6 +143,7 @@ $privkey = '';
 $_POST = [];
 $published_zips = [];
 $previous_zips = [];
+$promotion = null; // This workflow packages reviewed source directly.
 
 $results = [];
 foreach ((array)$config['slugs'] as $slug) {
@@ -156,7 +165,7 @@ foreach ((array)$config['slugs'] as $slug) {
     eval('foreach ([1] as $__ptp) { ' . $block . ' }');
     $result = $build_results[0] ?? ['slug' => $slug, 'ok' => false, 'msg' => 'The build block produced no result.'];
     if (!empty($result['ok'])) {
-        $result['zip_path'] = rtrim(RELEASES_DIR, '/') . '/skins/' . $result['zip_name'];
+        $result['zip_path'] = rtrim($package_dir, '/') . '/' . $result['zip_name'];
         $result['registry_entry'] = $existing_registry['skins'][$slug];
     }
     $results[] = $result;

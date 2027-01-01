@@ -132,7 +132,7 @@ PY);
     $fragPath = (string)($runResult['fragment'] ?? '');
     $fragment = $fragPath !== '' && is_file($fragPath) ? (json_decode((string)file_get_contents($fragPath), true) ?: []) : [];
     $entry = $fragment['skins'][$slug] ?? null;
-    $zip = "$out/skins/{$slug}-{$version}.zip";
+    $zip = "$out/skins/tracks/{$slug}-{$version}.zip";
     $check('the offline skin packager built and signed the skin', $code === 0 && is_array($entry) && is_file($zip),
         trim($err . ' ' . $o));
 
@@ -198,8 +198,12 @@ PY);
 
     // ── 5. publish: ZIP, screenshots, registry, the old stable package ──────
     require_once $root . '/core/skin-screenshots.php';
-    $feedDir = "$work/releases/skins";
+    $legacyDir = "$work/releases/skins";
+    $feedDir = "$legacyDir/tracks";
     mkdir($feedDir, 0777, true);
+    $legacyRegistry = json_encode(['skins' => [$slug => $published]]);
+    file_put_contents("$legacyDir/registry.json", $legacyRegistry);
+    file_put_contents("$legacyDir/{$slug}-{$previous}.zip", 'legacy package');
     $oldZip = "$feedDir/{$slug}-{$previous}.zip";
     file_put_contents($oldZip, 'previous package');
     $registryFile = "$feedDir/registry.json";
@@ -209,7 +213,7 @@ PY);
         ? ['ok' => true, 'dir' => "$src/skins/$s", 'baseline' => $baseline, 'meta' => $manifest]
         : ['ok' => false, 'msg' => 'wrong commit asked for'];
     $pubEnv = ['pubkey' => $pub, 'authority_root' => $root, 'feed' => 'stable', 'feed_dir' => $feedDir,
-               'feed_url' => 'https://releases.invalid/releases/skins', 'registry_path' => $registryFile,
+               'feed_url' => 'https://releases.invalid/releases/skins/tracks', 'registry_path' => $registryFile,
                'registry' => $liveRegistry, 'fetch' => $fetch];
     $res = sc_skin_signed_publish($fragment, ["{$slug}-{$version}.zip" => $zip], $pubEnv);
     $row = $res['results'][0] ?? [];
@@ -222,13 +226,16 @@ PY);
         ($placedEntry['version'] ?? '') === $version && ($placedEntry['source_commit'] ?? '') === $commit
         && ($placedEntry['download_size'] ?? 0) === filesize($zip)
         && ($placedEntry['package_sha256'] ?? '') === hash_file('sha256', $zip)
-        && ($placedEntry['download_url'] ?? '') === "https://releases.invalid/releases/skins/{$slug}-{$version}.zip"
+        && ($placedEntry['download_url'] ?? '') === "https://releases.invalid/releases/skins/tracks/{$slug}-{$version}.zip"
         && ($placedEntry['signature'] ?? '') === strtolower((string)$entry['signature']), json_encode($placedEntry));
     $shotsPlanned = snapsmack_skin_screenshot_package_plan("$src/skins/$slug");
     $shotsCopied = $shotsPlanned !== [];
     foreach ($shotsPlanned as $shot) foreach ($shot['publish'] as $n) $shotsCopied = $shotsCopied && is_file("$feedDir/screenshots/$slug/$n");
     $check('publish: every screenshot the packager plans is copied out', $shotsCopied, json_encode(array_column($shotsPlanned, 'publish')));
     $check('publish: the previous stable package is removed', !is_file($oldZip));
+    $check('publish: the legacy registry and package are unchanged',
+        file_get_contents("$legacyDir/registry.json") === $legacyRegistry
+        && file_get_contents("$legacyDir/{$slug}-{$previous}.zip") === 'legacy package');
     $check('publish: an installed site would accept it (signature over the placed bytes)',
         sodium_crypto_sign_verify_detached(sodium_hex2bin((string)$placedEntry['signature']),
             (string)file_get_contents("$feedDir/{$slug}-{$version}.zip"), sodium_hex2bin($pub)));
@@ -236,7 +243,7 @@ PY);
     $check('publish: the same version cannot be published twice', ($again['results'][0]['ok'] ?? true) === false,
         json_encode($again['results']));
     // A registry that cannot be written leaves no package behind.
-    $feed2 = "$work/releases2/skins";
+    $feed2 = "$work/releases2/skins/tracks";
     mkdir($feed2, 0777, true);
     $bad = sc_skin_signed_publish($fragment, ["{$slug}-{$version}.zip" => $zip], array_merge($pubEnv,
         ['feed_dir' => $feed2, 'registry_path' => "$work/no-such-dir/registry.json", 'registry' => $liveRegistry]));

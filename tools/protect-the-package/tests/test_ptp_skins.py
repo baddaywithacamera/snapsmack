@@ -64,6 +64,8 @@ class SkinFixture:
         shutil.copy2(REPO / "tools" / "_build" / "generate-skin-version-baseline.php",
                      self.repo / "tools" / "_build" / "generate-skin-version-baseline.php")
         shutil.copytree(REPO / "skins" / SKIN, self.repo / "skins" / SKIN)
+        # Use a fixed version so the two preceding versions always exist.
+        self.set_manifest(version="0.2.96")
         (self.repo / "tests" / "fixtures").mkdir(parents=True)
         # The authority release declares the version its tag names, as a real
         # release commit does (verify_authority checks it).
@@ -232,7 +234,8 @@ class PtpSkinsTests(unittest.TestCase):
         self.assertTrue((result / "TEST-DRAFT.txt").exists())
         entry = json.loads((result / "registry-fragment.json").read_text(encoding="utf-8"))["skins"][SKIN]
         self.assertEqual(entry["version"], version)
-        package, = (result / "skins").glob("*.zip")
+        package, = (result / "skins" / "tracks").glob("*.zip")
+        self.assertTrue(entry["download_url"].endswith(f"/skins/tracks/{package.name}"))
         install_root = self.fx.tmp / "install"
         skins = install_root / "skins"
         skins.mkdir(parents=True)
@@ -277,7 +280,7 @@ echo json_encode(skin_registry_install($argv[3], $argv[4], $argv[5], $argv[6], (
         # The wording is the AUTHORITY release's own: "1.0 or above" from
         # 1033D, "0.8 or above" before it. Either way it is the series rule.
         self.assertRegex(row.message, r"is at (1\.0|0\.8) or above")
-        self.assertEqual(list((self.fx.tmp / "out" / "skins").glob("*.zip")), [])
+        self.assertEqual(list((self.fx.tmp / "out" / "skins").rglob("*.zip")), [])
 
     def test_a_skipped_version_is_refused(self):
         self.fx.publish_registry(self.fx.previous(self.fx.version(), back=2))
@@ -334,7 +337,7 @@ echo json_encode(skin_registry_install($argv[3], $argv[4], $argv[5], $argv[6], (
         with self.assertRaisesRegex(RuntimeError, "does not match the public key"):
             self.fx.package("HEAD", self.key, public=other)
         self.assertFalse((self.fx.tmp / "out" / "skins").exists()
-                         and list((self.fx.tmp / "out" / "skins").glob("*.zip")))
+                         and list((self.fx.tmp / "out" / "skins").rglob("*.zip")))
 
 
 class AuthorityVerificationTests(unittest.TestCase):
