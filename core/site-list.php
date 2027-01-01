@@ -17,30 +17,50 @@
  * Last non-empty line of this file MUST match the line above.
  */
 
-/** [host, host with an unusual port, folders]. Dots, doubled slashes and %41 are resolved, so one address has one spelling. */
+/**
+ * [host, host with an unusual port, path]. This is the rule in core/api-site-scope.php
+ * and tools/_shared/snap_site_scope.py, kept here too because the other two programs
+ * have neither. tools/_shared/tests/fixtures/site-addresses.json holds them together:
+ * http and https decide which port is usual, %61 is "a" but %2F stays as it is, and
+ * folders keep their capitals. A name without http:// or https:// keeps its port.
+ */
 function snap_site_list_parts(string $url): array {
-    $u = parse_url($url) ?: [];
+    $url = (string)preg_replace('/[?#].*$/s', '', trim($url));
+    $scheme = preg_match('#^([a-z][a-z0-9+.-]*)://#i', $url, $m) ? strtolower($m[1]) : '';
+    $u = parse_url($scheme === '' ? "https://{$url}" : $url) ?: [];
     $host = strtolower(rtrim((string)($u['host'] ?? ''), '.'));
     $port = (int)($u['port'] ?? 0);
-    $folders = [];
-    foreach (explode('/', (string)($u['path'] ?? '')) as $part) {
-        $part = rawurldecode($part);
-        if ($part === '..') array_pop($folders);
-        elseif ($part !== '' && $part !== '.') $folders[] = $part;
-    }
-    return [$host, in_array($port, [0, 80, 443], true) ? $host : "{$host}:{$port}", $folders];
+    if ($port === (['http' => 80, 'https' => 443][$scheme] ?? 0)) $port = 0;
+    $path = (string)preg_replace_callback('/%([0-9a-f]{2})|[^a-z0-9\/:@!$&\'()*+,;=._~%-]/i', static function (array $m): string {
+        if (!isset($m[1])) return sprintf('%%%02X', ord($m[0]));
+        $char = chr((int)hexdec($m[1]));
+        return preg_match('/^[a-z0-9._~-]$/iD', $char) ? $char : strtoupper($m[0]);
+    }, (string)($u['path'] ?? ''));
+    return [$host, $port ? "{$host}:{$port}" : $host, $path];
 }
 
 /** The entry that names exactly the site at this address. '' when it has none. */
 function snap_site_list_entry(string $site_url): string {
-    [$host, $at, $folders] = snap_site_list_parts($site_url);
-    return $host === '' ? '' : $at . '/' . implode('/', $folders);
+    [$host, $at, $path] = snap_site_list_parts($site_url);
+    if ($host === '') return '';
+    $path = rtrim($path, '/');
+    if (preg_match('#^(.*)/[^/]*\.php$#i', $path, $m)) $path = $m[1];
+    return $at . ($path === '' ? '/' : $path);
 }
 
-/** The entry for the site an actor belongs to. Other software is taken to be at the top of its domain. */
+/**
+ * The entry for the site an actor belongs to. Other software is taken to be at the
+ * top of its domain. An actor's address is a stranger's own words, so /bob/../alice
+ * and //alice are read as the folder they really reach.
+ */
 function snap_site_list_actor_site(string $actor_url): string {
-    [$host, $at, $folders] = snap_site_list_parts($actor_url);
+    [$host, $at, $path] = snap_site_list_parts($actor_url);
     if ($host === '') return '';
+    $folders = [];
+    foreach (explode('/', $path) as $part) {
+        if ($part === '..') array_pop($folders);
+        elseif ($part !== '' && $part !== '.') $folders[] = $part;
+    }
     $last = count($folders) - 1;
     if ($last >= 0 && $folders[$last] === 'fediverse.php') $folders = array_slice($folders, 0, $last);
     elseif ($ap = array_keys($folders, 'ap', true)) $folders = array_slice($folders, 0, end($ap));
@@ -48,16 +68,10 @@ function snap_site_list_actor_site(string $actor_url): string {
     return $at . '/' . implode('/', $folders);
 }
 
-/** Every entry that covers this actor: the domain, its own site, and each folder above it. */
+/** Every entry that covers this actor: its whole domain, or its own site. Never a site in a folder above it. */
 function snap_site_list_keys(string $actor_url): array {
-    [$host, $at, $folders] = snap_site_list_parts($actor_url);
-    if ($host === '') return [];
-    $keys = [$host, $at, snap_site_list_actor_site($actor_url)];
-    for ($i = 1; $i <= min(count($folders), 20); $i++) {
-        $folder = $at . '/' . implode('/', array_slice($folders, 0, $i));
-        array_push($keys, $folder, $folder . '/');   // an entry put in by hand may end in a slash
-    }
-    return array_values(array_unique($keys));
+    [$host, $at] = snap_site_list_parts($actor_url);
+    return $host === '' ? [] : array_values(array_unique([$host, $at, snap_site_list_actor_site($actor_url)]));
 }
 
 /**
@@ -72,18 +86,16 @@ function snap_site_list_lookup(string $actor_url): array {
 /** Is one of these stored entries a key? The database ignores capitals; folders do not. */
 function snap_site_list_covers(array $entries, array $keys): bool {
     foreach ($entries as $entry) {
-        [$host, $rest] = explode('/', trim((string)$entry), 2) + ['', null];
-        if (in_array(strtolower($host) . ($rest === null ? '' : '/' . $rest), $keys, true)) return true;
+        if (in_array(snap_site_list_typed((string)$entry), $keys, true)) return true;
     }
     return false;
 }
 
 /** What an owner typed, as an entry. '' when it is not an address. */
 function snap_site_list_typed(string $typed): string {
-    $typed = (string)preg_replace('#^https?://#i', '', trim($typed));
-    if (!preg_match('#^[^\s/?\#@]+(/[^\s?\#]*)?$#u', $typed)) return '';
-    if (!str_contains($typed, '/')) return strtolower(rtrim($typed, '.'));
-    $entry = snap_site_list_entry('https://' . $typed);
+    if (!preg_match('#^(https?://)?[^\s/?\#@]+(/[^\s?\#]*)?$#iu', trim($typed), $m)) return '';
+    $entry = snap_site_list_entry($typed);
+    if (!isset($m[2])) $entry = rtrim($entry, '/');   // only a domain: everybody on it
     return strlen($entry) > 255 ? '' : $entry;
 }
 // ===== SNAPSMACK EOF =====

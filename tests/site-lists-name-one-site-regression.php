@@ -66,16 +66,22 @@ $cases = [
     'shared.example' => [[$top, $alice, $bob, $old], [$masto, 'https://notshared.example/ap/actor']],
     'Shared.Example' => [[$top, $alice], [$masto]],
     'shared.example/alice' => [[$alice, $old, 'https://shared.example/%61lice/ap/actor', 'https://shared.example/bob/../alice/ap/actor', 'https://shared.example//alice/ap/actor'],
-        [$top, $bob, 'https://shared.example/alice2/ap/actor', 'https://shared.example/Alice/ap/actor', 'https://shared.example/alice/../bob/ap/actor', 'https://shared.example:8443/alice/ap/actor']],
+        [$top, $bob, 'https://shared.example/alice/gallery/ap/actor', 'https://shared.example/alice2/ap/actor', 'https://shared.example/Alice/ap/actor', 'https://shared.example/alice/../bob/ap/actor', 'https://shared.example:8443/alice/ap/actor']],
     'shared.example/alice/' => [[$alice], [$bob, $top]],
     'shared.example/' => [[$top], [$alice, $bob, $old]],
+    // A second site inside Alice's folder is a different site.
+    'shared.example/alice/gallery' => [['https://shared.example/alice/gallery/ap/actor'], [$alice, $top]],
+    'http://shared.example:80/alice' => [[$alice], [$bob]],
+    'https://shared.example:80/alice' => [['https://shared.example:80/alice/ap/actor'], [$alice]],
+    'shared.example/a%2Fb' => [['https://shared.example/a%2fb/ap/actor'], ['https://shared.example/a/b/ap/actor']],
     'social.example/' => [[$masto], [$top]],
 ];
 foreach ($lists as $name => [$insert, $covers, $table]) {
     foreach ($cases as $entry => [$yes, $no]) {
         $db->exec("DELETE FROM {$table}");
         $check("{$name}, empty: nobody", !$covers($alice));
-        $db->prepare($insert)->execute([$entry]);
+        // The forms clean what an owner types; older entries were stored as they are.
+        $db->prepare($insert)->execute([str_contains($entry, '://') ? snap_site_list_typed($entry) : $entry]);
         $wrong = array_merge(array_filter($yes, static fn($a) => !$covers($a)), array_filter($no, $covers));
         $check("{$name}: '{$entry}'", $wrong === [], implode(' ', $wrong));
     }
@@ -102,13 +108,24 @@ foreach ([[$alice, 'shared.example/alice'], [$top, 'shared.example/'], [$old, 's
     $got = snap_site_list_actor_site($actor);
     $check("the button for '{$actor}' names one site", $got === $want && ($want === '' || snap_site_list_covers([$got], snap_site_list_keys($actor))), $got);
 }
-foreach (['https://Blog.Example/Alice/' => 'blog.example/Alice', 'https://blog.example' => 'blog.example/', 'https://blog.example:8443/a' => 'blog.example:8443/a'] as $site => $want) {
+foreach (['https://Blog.Example/Alice/' => 'blog.example/Alice', 'https://blog.example' => 'blog.example/', 'https://blog.example:8443/a' => 'blog.example:8443/a',
+    'http://blog.example:80/a' => 'blog.example/a', 'http://blog.example:443/a' => 'blog.example:443/a', 'https://blog.example/a/api.php?x=1' => 'blog.example/a'] as $site => $want) {
     $check("the fleet join names {$site}", snap_site_list_entry($site) === $want, snap_site_list_entry($site));
 }
-foreach (['Example.com' => 'example.com', ' https://example.com/alice/ ' => 'example.com/alice', 'example.com/' => 'example.com/', 'two words' => '', '' => '', '/alice' => '',
+foreach (['Example.com' => 'example.com', ' https://example.com/alice/ ' => 'example.com/alice', 'example.com/' => 'example.com/', 'https://example.com:443' => 'example.com',
+    'http://example.com:443' => 'example.com:443', 'https://example.com/' => 'example.com/', 'two words' => '', '' => '', '/alice' => '',
     'example.com/' . str_repeat('a', 300) => ''] as $typed => $want) {
     $check('typed: ' . substr($typed, 0, 30), snap_site_list_typed((string)$typed) === $want, snap_site_list_typed((string)$typed));
 }
+
+// The lists, the site's own check and the desktop tools read one address the same way.
+require_once "{$root}/core/api-site-scope.php";
+$addresses = json_decode((string)file_get_contents("{$root}/tools/_shared/tests/fixtures/site-addresses.json"), true);
+foreach (array_merge(array_column($addresses, 'address'), ['http://a.example:443/x', 'https://a.example:80/', 'https://a.example/a%2fb/', 'https://a.example/%7Ebob/Sub/']) as $address) {
+    if (!str_contains($address, '/')) continue;   // a bare domain names no one site
+    $check("one rule: {$address}", snap_site_list_entry($address) === snap_api_site_scope_site($address), snap_site_list_entry($address) . ' / ' . snap_api_site_scope_site($address));
+}
+$check('the shared addresses were read', count((array)$addresses) >= 14);
 
 // Blocking changes the members it covers, and nobody else.
 $db->exec('CREATE TABLE pc_participants (actor_url TEXT)');
