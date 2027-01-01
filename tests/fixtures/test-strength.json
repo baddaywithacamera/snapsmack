@@ -4448,6 +4448,13 @@
             601
         ]
     },
+    "site-lists-name-one-site-regression.php": {
+        "assertions": 14,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
+    },
     "site-mode-guard-regression.php": {
         "assertions": 26,
         "predicates": 30,

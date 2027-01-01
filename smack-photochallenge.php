@@ -210,10 +210,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {   // CSRF already enforced in auth-
     } elseif ($action === 'block_domain') {
         require_once 'core/reauth.php';
         $ra = reauth_verify($pdo,(string)($_POST['reauth_password'] ?? ''),(string)($_POST['reauth_totp'] ?? ''));
-        if (!$ra['ok']) $msg = 'Domain unchanged — ' . $ra['error'];
+        if (!$ra['ok']) $msg = 'Nothing blocked — ' . $ra['error'];
         else {
-            pc_block($pdo,$settings,'domain',(string)($_POST['domain'] ?? ''),(string)($_POST['reason'] ?? ''));
-            $msg = 'Domain blocked and matching participants withdrawn.';
+            $pc_blocked = pc_block($pdo,$settings,'domain',(string)($_POST['domain'] ?? ''),(string)($_POST['reason'] ?? ''));
+            if ($pc_blocked === '') $msg = 'Nothing blocked — that is not a web address.';
+            elseif (!str_contains($pc_blocked, '/')) $msg = "Blocked everything on {$pc_blocked}. Matching participants are withdrawn.";
+            else $msg = 'Blocked only the site at ' . rtrim($pc_blocked, '/') . '. Its participants are withdrawn.';
         }
     } elseif ($action === 'rescan_participants') {
         // Recover entries missed during an inbound outage — pull each participant's
@@ -781,12 +783,13 @@ include 'core/sidebar.php';
         <h3>PARTICIPANTS</h3>
         <form method="post" class="photochallenge-s18">
             <input type="hidden" name="action" value="block_domain">
-            <input type="text" name="domain" placeholder="example.social" required>
+            <input type="text" name="domain" placeholder="example.social/alice" aria-label="Site or domain to block" required>
             <input type="text" name="reason" placeholder="Reason">
             <input type="password" name="reauth_password" placeholder="Password for <?php echo $reauth_site; ?>" aria-label="Password for <?php echo $reauth_site; ?>" required>
             <input type="text" name="reauth_totp" placeholder="2FA code for <?php echo $reauth_site; ?>" aria-label="2FA code for <?php echo $reauth_site; ?>">
-            <button class="btn-smack" type="submit">BLOCK DOMAIN</button>
+            <button class="btn-smack" type="submit">BLOCK</button>
         </form>
+        <p class="dim"><code>example.social/alice</code> blocks only the site in that folder. <code>example.social/</code> blocks only the site at the top. <code>example.social</code>, with no slash, blocks everyone on that domain.</p>
         <?php if (!$roster): ?>
             <p class="dim">No participants yet. They join by following this blog once the challenge is ON.</p>
         <?php else: ?>

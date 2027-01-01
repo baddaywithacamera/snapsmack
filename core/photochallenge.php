@@ -22,6 +22,7 @@
  * Last non-empty line of this file MUST match the line above.
  * Missing or different = truncated/corrupted. Restore before saving.
  */
+require_once __DIR__ . '/site-list.php';
 
 if (!function_exists('pc_enabled')) {
 
@@ -558,25 +559,29 @@ function pc_ensure_tables(PDO $pdo): void {
 }
 
 function pc_is_blocked(PDO $pdo, string $actor_url): bool {
-    $domain = strtolower((string)(parse_url($actor_url,PHP_URL_HOST) ?: ''));
-    $q = $pdo->prepare("SELECT 1 FROM pc_blocklist WHERE (kind='actor' AND value=?) OR (kind='domain' AND value=?) LIMIT 1");
-    $q->execute([$actor_url,$domain]);
-    return (bool)$q->fetchColumn();
+    $q = $pdo->prepare("SELECT 1 FROM pc_blocklist WHERE kind='actor' AND value=? LIMIT 1");
+    $q->execute([$actor_url]);
+    if ($q->fetchColumn()) return true;
+    $q = $pdo->prepare("SELECT value FROM pc_blocklist WHERE kind='domain' AND (value IN (?, ?) OR value LIKE ?)");
+    $q->execute(snap_site_list_lookup($actor_url));
+    return snap_site_list_covers($q->fetchAll(PDO::FETCH_COLUMN), snap_site_list_keys($actor_url));
 }
 
-function pc_block(PDO $pdo, array $settings, string $kind, string $value, string $reason = ''): void {
-    if (!in_array($kind,['actor','domain'],true)) return;
-    $value = $kind === 'domain' ? strtolower(trim($value)) : trim($value);
-    if ($value === '') return;
+/** Returns what was blocked, or '' when nothing was. A "domain" may be one site: core/site-list.php. */
+function pc_block(PDO $pdo, array $settings, string $kind, string $value, string $reason = ''): string {
+    if (!in_array($kind,['actor','domain'],true)) return '';
+    $value = $kind === 'domain' ? snap_site_list_typed($value) : trim($value);
+    if ($value === '') return '';
     $pdo->prepare("INSERT INTO pc_blocklist(kind,value,reason) VALUES(?,?,?)
         ON DUPLICATE KEY UPDATE reason=VALUES(reason),blocked_at=NOW()")
         ->execute([$kind,$value,substr($reason,0,255)]);
     if ($kind === 'actor') pc_set_participant_state($pdo,$settings,$value,'blocked');
     else {
-        $q = $pdo->prepare("SELECT actor_url FROM pc_participants WHERE LOWER(SUBSTRING_INDEX(SUBSTRING_INDEX(actor_url,'/',3),'/',-1))=?");
-        $q->execute([$value]);
-        foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $actor) pc_set_participant_state($pdo,$settings,(string)$actor,'blocked');
+        foreach ($pdo->query('SELECT actor_url FROM pc_participants')->fetchAll(PDO::FETCH_COLUMN) as $actor) {
+            if (snap_site_list_covers([$value], snap_site_list_keys((string)$actor))) pc_set_participant_state($pdo,$settings,(string)$actor,'blocked');
+        }
     }
+    return $value;
 }
 
 /**

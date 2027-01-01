@@ -979,7 +979,9 @@ if ($action === 'fediverse') {
         array_map(fn($f) => [$f['address'], 'true', 'false', ''], $following));
     $csv_blocked   = $csv([], array_map(fn($b) => [$b['address']], $blocked_accounts));
     $csv_muted     = $csv(['Account address', 'Hide notifications'], []);   // we have no mutes; empty on purpose
-    $csv_domains   = $csv([], array_map(fn($d) => [$d['domain']], $blocked_domains));
+    $csv_domains   = $csv([], array_map(fn($d) => [$d['domain']],
+        // Other software can only block a whole domain, so a block on one site stays out of this file.
+        array_values(array_filter($blocked_domains, fn($d) => !str_contains((string)$d['domain'], '/')))));
 
     $aka = [];
     foreach (preg_split('/[\s,]+/', (string)($settings['fediverse_moving_from'] ?? '')) as $a) {

@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/ap.php';
+require_once __DIR__ . '/site-list.php';
 
 const RELAY_PUBLIC = 'https://www.w3.org/ns/activitystreams#Public';
 
@@ -12,19 +13,31 @@ function relay_domain_of(string $url): string {
     return strtolower((string)(parse_url($url, PHP_URL_HOST) ?: ''));
 }
 
-function relay_is_blocked(string $domain): bool {
-    if ($domain === '') return true;
-    $s = relay_db()->prepare("SELECT 1 FROM relay_blocklist WHERE domain = ? LIMIT 1");
-    $s->execute([$domain]);
-    return (bool)$s->fetchColumn();
+/** Does a list cover this actor? An entry is a domain, or one site on it: site-list.php. */
+function relay_list_covers(string $table, string $actor_url): bool {
+    $s = $table === 'relay_allowlist'
+        ? relay_db()->prepare('SELECT domain FROM relay_allowlist WHERE domain IN (?, ?) OR domain LIKE ?')
+        : relay_db()->prepare('SELECT domain FROM relay_blocklist WHERE domain IN (?, ?) OR domain LIKE ?');
+    $s->execute(snap_site_list_lookup($actor_url));
+    return snap_site_list_covers($s->fetchAll(PDO::FETCH_COLUMN), snap_site_list_keys($actor_url));
 }
 
-/** Allowed to auto-activate: open mode, or the domain is on the allowlist. */
-function relay_is_allowed(string $domain): bool {
-    if (relay_setting('open_mode', 'allowlist') === 'open') return true;
-    $s = relay_db()->prepare("SELECT 1 FROM relay_allowlist WHERE domain = ? LIMIT 1");
-    $s->execute([$domain]);
-    return (bool)$s->fetchColumn();
+function relay_is_blocked(string $actor_url): bool {
+    return relay_domain_of($actor_url) === '' || relay_list_covers('relay_blocklist', $actor_url);
+}
+
+/** Allowed to auto-activate: open mode, or the site is on the allowlist. */
+function relay_is_allowed(string $actor_url): bool {
+    return relay_setting('open_mode', 'allowlist') === 'open' || relay_list_covers('relay_allowlist', $actor_url);
+}
+
+/** Move every subscriber an entry covers to another state, from $from or from any. */
+function relay_set_state_for(string $entry, string $state, string $from = ''): void {
+    $set = relay_db()->prepare('UPDATE relay_subscribers SET state = ? WHERE id = ?');
+    foreach (relay_db()->query('SELECT id, actor_url, state FROM relay_subscribers')->fetchAll() as $r) {
+        if ($from !== '' && $r['state'] !== $from) continue;
+        if (snap_site_list_covers([$entry], snap_site_list_keys((string)$r['actor_url']))) $set->execute([$state, $r['id']]);
+    }
 }
 
 function relay_audience_is_public(array $activity, array $obj): bool {
@@ -53,7 +66,7 @@ function relay_active_inboxes(string $except_actor = ''): array {
 function relay_handle_follow(array $activity, array $actor_doc): int {
     $actor_id = (string)($actor_doc['id'] ?? '');
     $domain   = relay_domain_of($actor_id);
-    if (relay_is_blocked($domain)) { relay_log('Follow', $actor_id, null, 'refused: blocked'); return 202; }
+    if (relay_is_blocked($actor_id)) { relay_log('Follow', $actor_id, null, 'refused: blocked'); return 202; }
 
     $obj = is_array($activity['object'] ?? null) ? ($activity['object']['id'] ?? '') : ($activity['object'] ?? '');
     if ($obj !== RELAY_PUBLIC && $obj !== relay_actor_url()) {
@@ -67,7 +80,7 @@ function relay_handle_follow(array $activity, array $actor_doc): int {
     $shared = $actor_doc['endpoints']['sharedInbox'] ?? null;
     if ($shared !== null && !relay_url_is_public((string)$shared)) $shared = null;
 
-    $state     = relay_is_allowed($domain) ? 'active' : 'pending';
+    $state     = relay_is_allowed($actor_id) ? 'active' : 'pending';
     $follow_id = (string)($activity['id'] ?? '');
     relay_db()->prepare(
         "INSERT INTO relay_subscribers (actor_url, domain, inbox_url, shared_inbox_url, follow_id, state)
@@ -113,8 +126,7 @@ function relay_handle_undo(array $activity, array $actor_doc): int {
 /** Public Create/Announce from an active subscriber → fan out to all others. */
 function relay_handle_fanout(array $activity, array $actor_doc, string $type): int {
     $actor_id = (string)($actor_doc['id'] ?? '');
-    $domain   = relay_domain_of($actor_id);
-    if (relay_is_blocked($domain)) { relay_log($type, $actor_id, null, 'dropped: blocked'); return 202; }
+    if (relay_is_blocked($actor_id)) { relay_log($type, $actor_id, null, 'dropped: blocked'); return 202; }
 
     $s = relay_db()->prepare("SELECT 1 FROM relay_subscribers WHERE actor_url = ? AND state = 'active' LIMIT 1");
     $s->execute([$actor_id]);

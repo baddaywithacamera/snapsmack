@@ -728,15 +728,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'fleet
         // password+TOTP. Without this every join would sit pending.
         $fj_note = '';
         $fj_host = strtolower((string)(parse_url((string)$fj_node['site_url'], PHP_URL_HOST) ?: ''));
-        if ($fj_host !== '') {
+        $fj_site = snap_site_list_entry((string)$fj_node['site_url']);   // this site only, not its neighbours
+        if ($fj_site !== '') {
             if ($sc_is_hub_install) {
                 try {
                     $pdo->prepare("INSERT IGNORE INTO snap_relay_allowlist (domain, note) VALUES (?, 'fleet join')")
-                        ->execute([$fj_host]);
+                        ->execute([$fj_site]);
                 } catch (Throwable $e) { /* allowlist absent: admission stays pending */ }
             } elseif ($fj_relay_node !== null) {
                 $fj_adm = sc_fleet_call((string)$fj_relay_node['site_url'], (string)$fj_relay_node['api_key_local'],
-                                        'multisite/fediverse/relay-admit', 'POST', ['domain' => $fj_host]);
+                                        'multisite/fediverse/relay-admit', 'POST',
+                                        // A relay on an older version reads only the domain.
+                                        ['site' => $fj_site, 'domain' => $fj_host]);
                 if (!is_array($fj_adm) || empty($fj_adm['ok'])) {
                     $fj_note = ' (pre-admission on the relay not confirmed — the join may sit PENDING until approved there)';
                 }
