@@ -16,6 +16,10 @@
  * so). A new package therefore never takes the place of an old one, and the
  * addresses already live keep their bytes whatever happens in this run.
  *
+ * NOTHING IS EVER DELETED OR OVERWRITTEN HERE. A public "not found" can be stale, and
+ * an upload can be refused because the file is there after all; clearing the name on
+ * either would take a live address down. A broken upload is named and left for a person.
+ *
  * Exit 0 = every file is there, byte for byte, at its public address. Exit 1 = one
  * is not, and the job must stop before it publishes the set that names it.
  */
@@ -34,27 +38,23 @@ function kof_keep(string $dir, string $base, callable $gh, callable $fetch, int 
         }
         [$status, $sum] = $fetch($base . $name);
         if ($status === 200 && $sum === $m[1]) continue;   // kept by an earlier run
-        // Only a clear "not there" or wrong bytes is a reason to write. A network
-        // fault must never lead to removing a file that live addresses use.
-        if ($status !== 200 && $status !== 404) { $problems[] = "{$name}: its address answered " . ($status ?: 'nothing'); continue; }
+        if ($status === 200) { $problems[] = "{$name}: its address gives other bytes. Look at that file on the GitHub Release"; continue; }
+        if ($status !== 404) { $problems[] = "{$name}: its address answered " . ($status ?: 'nothing'); continue; }
         if (!$haveRelease) {
             if ($gh(['release', 'view', 'release-files']) !== 0
                 && $gh(['release', 'create', 'release-files', '--target', 'dev', '--prerelease', '--title', 'Large skin packages',
                     '--notes', 'Kept here for installed sites. Nothing to download by hand.']) !== 0) return ['the GitHub Release could not be made'];
             $haveRelease = true;
         }
-        // Wrong bytes under a checksum name, or the stub of an upload that died: clear it, then upload.
-        if ($status === 200) $gh(['release', 'delete-asset', 'release-files', $name, '--yes']);
-        if ($gh(['release', 'upload', 'release-files', $file]) !== 0) {
-            $gh(['release', 'delete-asset', 'release-files', $name, '--yes']);
-            if ($gh(['release', 'upload', 'release-files', $file]) !== 0) { $problems[] = "{$name} could not be uploaded"; continue; }
-        }
+        // A refused upload may mean the file is already there, so the address decides either way.
+        $sent = $gh(['release', 'upload', 'release-files', $file]) === 0;
         for ($i = 0; $i < $tries; $i++) {
             if ($i) sleep($wait);
             [$status, $sum] = $fetch($base . $name);
             if ($status === 200 && $sum === $m[1]) continue 2;
         }
-        $problems[] = "{$name} was uploaded but does not download correctly";
+        $problems[] = $name . ($sent ? ' was uploaded but does not download correctly' : ' could not be uploaded, and is not at its address')
+            . '. If the GitHub Release lists it unfinished, remove that one by hand';
     }
     return $problems;
 }

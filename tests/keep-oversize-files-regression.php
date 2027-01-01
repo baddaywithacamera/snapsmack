@@ -25,16 +25,18 @@ $play = static function (array $w) use ($dir, $live): array {
         $w['calls'][] = $a[1];
         if ($a[1] === 'view') return $w['release'] ? 0 : 1;
         if ($a[1] === 'create') { $w['release'] = true; return 0; }
-        if ($a[1] === 'delete-asset') { unset($w['assets'][$a[3]], $w['stub']); return 0; }
-        if ($w['upload'] === 'fails' || !empty($w['stub'])) return 1;
+        if ($a[1] !== 'upload' || in_array('--clobber', $a, true)) { $w['removed'] = true; return 0; }
+        if ($w['upload'] === 'fails' || isset($w['assets'][basename($a[3])])) return 1;
         $w['assets'][basename($a[3])] = $w['upload'] === 'damaged' ? 'cut off' : file_get_contents($a[3]);
         return 0;
     };
     $fetch = static function (string $url) use (&$w): array {
         $body = $w['assets'][basename($url)] ?? null;
+        if (($w['stale'] ?? 0) > 0) { $w['stale']--; return [404, hash('sha256', '')]; }
         return [$w['status'] ?? ($body === null ? 404 : 200), hash('sha256', (string)$body)];
     };
     $w['problems'] = kof_keep($dir, 'https://example.test/', $gh, $fetch, 2, 0);
+    $GLOBALS['removed'] = !empty($GLOBALS['removed']) || !empty($w['removed']);
     return $w;
 };
 $keptOld = static fn(array $w): bool => ($w['assets'][$live] ?? null) === 'old package';
@@ -50,9 +52,13 @@ $check('a failed upload stops the job, and the old one stays', $w['problems'] !=
 $w = $play(['upload' => 'damaged']);
 $check('an upload that does not download correctly stops the job', str_contains(implode($w['problems']), 'does not download correctly') && $keptOld($w), $w);
 $w = $play(['assets' => [$live => 'old package', $name => 'cut off']]);
-$check('wrong bytes under the right name are replaced', $w['problems'] === [] && $w['assets'][$name] === 'new package' && $keptOld($w), $w);
-$w = $play(['stub' => true]);
-$check('the stub of a dead upload is cleared and the upload repeated', $w['problems'] === [] && $w['assets'][$name] === 'new package', $w);
+$check('wrong bytes under the right name stop the job and are left alone', $w['problems'] !== [] && $w['calls'] === [] && $w['assets'][$name] === 'cut off', $w);
+// Codex, room 23611: the file is there, its address says "not found" for a while, and GitHub refuses a second copy.
+$there = [$live => 'old package', $name => 'new package'];
+$w = $play(['assets' => $there, 'stale' => 1]);
+$check('a stale "not found" and a refused upload: the file stays and is then accepted', $w['problems'] === [] && $w['assets'] === $there, $w);
+$w = $play(['assets' => $there, 'stale' => 9]);
+$check('if the address never recovers the job stops, and the file still stays', $w['problems'] !== [] && $w['assets'] === $there, $w);
 foreach ([0, 503] as $status) {
     $w = $play(['assets' => [$live => 'old package', $name => 'new package'], 'status' => $status]);
     $check('no clear answer (' . ($status ?: 'nothing') . ') stops the job and changes nothing', $w['problems'] !== [] && $w['calls'] === [], $w);
@@ -60,6 +66,7 @@ foreach ([0, 503] as $status) {
 file_put_contents("$dir/skin-1.0.zip", 'x');
 $w = $play([]);
 $check('a file not named by its checksum is refused', str_contains(implode($w['problems']), 'skin-1.0.zip is not named') && !isset($w['assets']['skin-1.0.zip']), $w);
+$check('nothing was deleted or overwritten in any of these', empty($GLOBALS['removed']));
 foreach (glob("$dir/*") as $f) unlink($f); rmdir($dir);
 
 $job = (string)file_get_contents(dirname(__DIR__) . '/.github/workflows/release-files.yml');
