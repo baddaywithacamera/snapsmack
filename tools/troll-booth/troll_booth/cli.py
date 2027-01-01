@@ -9,6 +9,9 @@ from pathlib import Path
 from .history import ConversationStore, open_conversation_store
 from .store import BoothStore
 
+# The names a connection may post under. The owner picks one with each code.
+PAIRING_NAMES = ("claude-web", "claude-code", "codex", "chatgpt-web", "gemini", "muse")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="troll-booth")
@@ -18,7 +21,10 @@ def main() -> None:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     pair = commands.add_parser("pair-code", help="Issue a short-lived, single-use browser pairing code")
-    pair.add_argument("--actor", default="claude")
+    pair.add_argument(
+        "--actor", required=True, choices=PAIRING_NAMES,
+        help="The name this connection posts under",
+    )
     pair.add_argument("--ttl", type=int, default=300)
     pair.add_argument("--write", action="store_true", help="Also grant collaboration write access")
     commands.add_parser("status", help="Show remote broker and worker status")

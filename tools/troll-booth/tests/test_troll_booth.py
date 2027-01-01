@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from mcp.server.auth.provider import AuthorizationParams
 from mcp.shared.auth import OAuthClientInformationFull
@@ -172,6 +174,51 @@ class OAuthTests(unittest.TestCase):
             redirect = provider.approve(request_id, code)
             self.assertIn("https://claude.ai/api/mcp/auth_callback", redirect)
             self.assertIsNone(provider.approve(request_id, code))
+
+    def test_a_connection_keeps_the_name_its_code_was_made_for(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = BoothStore(Path(directory) / "booth.sqlite3")
+            provider = BoothOAuthProvider(store, "https://booth.example")
+            callback = AnyUrl("https://claude.ai/api/mcp/auth_callback")
+            for name in ("claude-web", "claude-code"):
+                client = OAuthClientInformationFull(
+                    client_id=f"{name}-client", redirect_uris=[callback],
+                    token_endpoint_auth_method="none",
+                    grant_types=["authorization_code", "refresh_token"],
+                    response_types=["code"], scope="booth:read booth:write",
+                )
+                params = AuthorizationParams(
+                    state="state", scopes=["booth:read", "booth:write"],
+                    code_challenge="challenge", redirect_uri=callback,
+                    redirect_uri_provided_explicitly=True,
+                    resource="https://booth.example/mcp",
+                )
+                request_id = asyncio.run(provider.authorize(client, params)).rsplit("=", 1)[1]
+                pair_code = store.issue_pair_code(name, ["booth:read"], ttl=60)
+                redirect = provider.approve(request_id, pair_code)
+                value = parse_qs(urlsplit(redirect).query)["code"][0]
+                code = asyncio.run(provider.load_authorization_code(client, value))
+                first = asyncio.run(provider.exchange_authorization_code(client, code))
+                token = asyncio.run(provider.load_access_token(first.access_token))
+                self.assertEqual(token.subject, name)
+                # The name changes nothing about what the code allows.
+                self.assertEqual(token.scopes, ["booth:read"])
+                refresh = asyncio.run(provider.load_refresh_token(client, first.refresh_token))
+                again = asyncio.run(provider.exchange_refresh_token(client, refresh, []))
+                token = asyncio.run(provider.load_access_token(again.access_token))
+                self.assertEqual(token.subject, name)
+                self.assertEqual(token.scopes, ["booth:read"])
+
+    def test_a_code_needs_a_name_from_the_list(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base = [sys.executable, "-m", "troll_booth.cli", "--database",
+                    str(Path(directory) / "booth.sqlite3"), "pair-code"]
+            root = Path(__file__).resolve().parents[1]
+            for extra, works in (([], False), (["--actor", "claude"], False),
+                                 (["--actor", "claude-web"], True), (["--actor", "claude-code"], True)):
+                done = subprocess.run(base + extra, cwd=root, capture_output=True, text=True)
+                self.assertEqual(done.returncode == 0, works, done.stderr)
+                self.assertEqual(bool(done.stdout.strip()), works)
 
     def test_pairing_can_retry_after_an_incomplete_request(self) -> None:
         for client_id, scopes in [("", ["booth:read"]), ("retry-client", ["booth:write"])]:

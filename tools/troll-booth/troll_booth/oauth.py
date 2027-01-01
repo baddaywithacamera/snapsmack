@@ -17,6 +17,18 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from .store import BoothStore
 
 
+class NamedAuthorizationCode(AuthorizationCode):
+    """Carries the name stored with the owner's pairing code."""
+
+    actor: str
+
+
+class NamedRefreshToken(RefreshToken):
+    """Keeps that name when the connection renews its access."""
+
+    actor: str
+
+
 @dataclass
 class PendingApproval:
     client: OAuthClientInformationFull
@@ -36,9 +48,9 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
         self.public_url = public_url.rstrip("/")
         self.clients: dict[str, OAuthClientInformationFull] = {}
         self.pending: dict[str, PendingApproval] = {}
-        self.codes: dict[str, AuthorizationCode] = {}
+        self.codes: dict[str, NamedAuthorizationCode] = {}
         self.tokens: dict[str, AccessToken] = {}
-        self.refresh_tokens: dict[str, RefreshToken] = {}
+        self.refresh_tokens: dict[str, NamedRefreshToken] = {}
 
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
         return self.clients.get(client_id)
@@ -76,7 +88,8 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
         if "booth:write" in identity["scopes"] and "booth:write" not in allowed:
             allowed.append("booth:write")
         code_value = f"code_{secrets.token_urlsafe(24)}"
-        code = AuthorizationCode(
+        code = NamedAuthorizationCode(
+            actor=identity["actor"],
             code=code_value,
             client_id=client_id,
             scopes=allowed,
@@ -104,9 +117,10 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
             scopes=authorization_code.scopes,
             expires_at=int(time.time()) + 3600,
             resource=authorization_code.resource,
-            subject="claude",
+            subject=authorization_code.actor,
         )
-        refresh = RefreshToken(
+        refresh = NamedRefreshToken(
+            actor=authorization_code.actor,
             token=refresh_value,
             client_id=authorization_code.client_id,
             scopes=authorization_code.scopes,
@@ -145,7 +159,7 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
             scopes=granted,
             expires_at=int(time.time()) + 3600,
             resource=refresh_token.resource,
-            subject="claude",
+            subject=refresh_token.actor,
         )
         self.tokens[access_value] = access
         return OAuthToken(access_token=access_value, token_type="Bearer", expires_in=3600, scope=" ".join(granted))

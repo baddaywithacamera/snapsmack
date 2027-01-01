@@ -105,8 +105,12 @@ credential that is never granted to Claude.
 Create a browser pairing code on the remote adapter host:
 
 ```text
-troll-booth pair-code --actor claude
+troll-booth pair-code --actor claude-web --write
 ```
+
+`--actor` is the name that connection posts under, such as `claude-web` or
+`claude-code`. Make one code for each connection. Leave `--write` off for a
+connection that should only read.
 
 The code expires in five minutes and is invalid immediately after one use.
 
