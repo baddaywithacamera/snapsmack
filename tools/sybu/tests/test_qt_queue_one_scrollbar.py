@@ -63,4 +63,24 @@ def test_post_page_keeps_its_preferred_height_so_buttons_are_not_squashed():
     assert host.height() >= host.sizeHint().height()
     w.close()
 
+def test_review_columns_keep_a_minimum_and_use_wider_windows():
+    app, w = _window(1040, 700)
+    w._show(1)
+    _settle(app)
+    columns = (2, 3, 4, 5, 6)
+    minimum = (135, 130, 180, 160, 120)
+    assert tuple(w.table.columnWidth(column) for column in columns) == minimum
+    assert w.table.horizontalScrollBar().maximum() > 0
+
+    w.resize(2560, 1080)
+    _settle(app)
+    assert all(w.table.columnWidth(column) > width for column, width in zip(columns, minimum))
+    assert w.table.horizontalScrollBar().maximum() == 0
+
+    w.resize(1040, 700)
+    _settle(app)
+    assert tuple(w.table.columnWidth(column) for column in columns) == minimum
+    w.close()
+
+
 # ===== SNAPSMACK EOF =====
