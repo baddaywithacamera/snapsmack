@@ -81,6 +81,10 @@ function sv_site_relative(string $url, string $site_url): ?string {
     $s = parse_url($site_url) ?: [];
     $host = strtolower((string)($u['host'] ?? ''));
     if ($host === '' || $host !== strtolower((string)($s['host'] ?? ''))) return null;
+    // Another port is another site. A missing port means the usual one.
+    $port = static fn(array $p): int => (int)($p['port'] ?? (strtolower((string)($p['scheme'] ?? '')) === 'http' ? 80 : 443));
+    $usual = static fn(array $p): bool => in_array($port($p), [80, 443], true);
+    if ($port($u) !== $port($s) && !($usual($u) && $usual($s))) return null;
     $base = rtrim((string)($s['path'] ?? ''), '/') . '/';
     $path = (string)($u['path'] ?? '');
     if ($path . '/' === $base) return '';

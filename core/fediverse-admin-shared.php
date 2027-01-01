@@ -651,7 +651,8 @@ function sc_fleet_alias_holder(string $actor_url, string $site_url): string {
     if ($actor_url === '' || $site_url === '') return '';
     if (in_array(sv_site_relative($actor_url, $site_url), ['ap/actor', 'fediverse.php'], true)) return '';
     $p = parse_url($actor_url) ?: [];
-    return strtolower((string)($p['host'] ?? '')) . preg_replace('#/(?:ap/actor|fediverse\.php)$#', '', (string)($p['path'] ?? ''));
+    return strtolower((string)($p['host'] ?? ''))
+        . (isset($p['port']) && !in_array($p['port'], [80, 443], true) ? ':' . $p['port'] : '') . preg_replace('#/(?:ap/actor|fediverse\.php)$#', '', (string)($p['path'] ?? ''));
 }
 
 function sc_fleet_status_row(array $node): array {
