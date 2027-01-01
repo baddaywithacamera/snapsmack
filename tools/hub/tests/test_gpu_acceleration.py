@@ -33,4 +33,14 @@ def test_small_preview_stays_on_cpu(monkeypatch):
     yy, xx = np.mgrid[:32, :32].astype(np.float32)
     assert gpu_acceleration.resample(source, xx, yy) is None
 
+def test_a_build_without_the_graphics_parts_says_so_plainly(monkeypatch):
+    monkeypatch.setitem(sys.modules, "cupy", None)
+    monkeypatch.setattr(gpu_acceleration, "_MODE", "auto")
+    monkeypatch.setattr(gpu_acceleration, "_CUPY", None)
+    monkeypatch.setattr(gpu_acceleration, "_ERROR", "")
+    monkeypatch.setattr(gpu_acceleration, "_PROBED", False)
+    result = gpu_acceleration.status()
+    assert result["available"] is False
+    assert result["label"] == "CPU fallback — NVIDIA acceleration add-on is not installed"
+
 # ===== SNAPSMACK EOF =====
