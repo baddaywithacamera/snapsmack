@@ -12,6 +12,19 @@ const engine = `function onDisplay(event, paint, canvas) {
     paint({ action: 'visual', target: 'photo', x: 12 * event.moved, y: 0,
         scale: 1, brightness: 1 + event.level * event.intensity, border: '#389dcf', glow: 10 * event.level });
 }`;
+const refusalCases = [
+    { prompt: 'Simulate a bad key.', http: 400,
+        body: { error: { code: 'api_key_invalid', message: 'API key not valid: synthetic-credential' } },
+        expected: 'Ollama rejected the credentials. Check the API key in Settings.' },
+    { prompt: 'Simulate insufficient credit.', http: 429,
+        body: { error: { code: 'insufficient_quota', message: 'Billing account detail: synthetic-credential' } },
+        expected: 'Ollama reported a billing or credit problem. Check your account balance and billing settings.' },
+    { prompt: 'Simulate a busy provider.', http: 429,
+        body: { error: 'Too many requests for bearer synthetic-credential' },
+        expected: 'Ollama is limiting requests. Try again after its rate limit resets.' },
+    { prompt: 'Simulate a server failure.', http: 503, body: '<html>synthetic-credential</html>',
+        expected: 'Ollama could not process the request (HTTP 503). Try again when the service is responding.' },
+];
 let received;
 let requests = 0;
 const server = http.createServer(async (req, res) => {
@@ -24,6 +37,13 @@ const server = http.createServer(async (req, res) => {
         for await (const part of req) parts.push(part);
         received = JSON.parse(Buffer.concat(parts));
         requests++;
+        const refusal = refusalCases.find(test => received.prompt.includes(test.prompt));
+        if (refusal) {
+            res.writeHead(refusal.http, {
+                'Content-Type': typeof refusal.body === 'string' ? 'text/html' : 'application/json',
+            }).end(typeof refusal.body === 'string' ? refusal.body : JSON.stringify(refusal.body));
+            return;
+        }
         res.setHeader('Content-Type', 'application/json');
         const noOp = received.prompt.includes('Do nothing to the photo.');
         const prose = received.prompt.includes('This fixture returns prose.');
@@ -87,6 +107,15 @@ const server = http.createServer(async (req, res) => {
         const wordsBox = page.getByRole('textbox', { name: 'Describe the effect' });
         const make = page.getByRole('button', { name: 'Make Effect' });
         const preview = page.getByRole('button', { name: 'Preview', exact: true }).filter({ visible: true }).first();
+        for (const { prompt, expected } of refusalCases) {
+            const before = requests;
+            await wordsBox.fill(prompt);
+            await make.click();
+            await page.waitForFunction(text => document.getElementById('private-effect-status').textContent === text, expected);
+            assert.equal(requests, before + 1, 'the provider request is not retried');
+            assert.equal((await page.locator('dialog').innerText()).includes('synthetic-credential'), false);
+            assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('ohsnap_private_effect'))[0].source), engine);
+        }
         await wordsBox.fill('This fixture returns prose.');
         await make.click();
         await page.waitForFunction(() => document.getElementById('private-effect-status').textContent.startsWith('The AI replied without an effect'));
@@ -96,7 +125,7 @@ const server = http.createServer(async (req, res) => {
         await preview.click();
         await page.waitForFunction(() => document.getElementById('private-effect-status').textContent.includes('has not changed the preview yet'));
         assert.equal(await page.getByRole('button', { name: 'Keep on This Computer' }).isEnabled(), false);
-        assert.equal(requests, 3);
+        assert.equal(requests, 3 + refusalCases.length);
         console.log((cdp ? 'Native WebView2' : 'Browser') + ' private effect: adapter request, preview, off, private save and reload PASS.');
     } finally {
         await browser?.close();
