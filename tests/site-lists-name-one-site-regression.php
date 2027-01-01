@@ -125,7 +125,11 @@ foreach (array_merge(array_column($addresses, 'address'), ['http://a.example:443
     if (!str_contains($address, '/')) continue;   // a bare domain names no one site
     $check("one rule: {$address}", snap_site_list_entry($address) === snap_api_site_scope_site($address), snap_site_list_entry($address) . ' / ' . snap_api_site_scope_site($address));
 }
-$check('the shared addresses were read', count((array)$addresses) >= 14);
+$check('the shared addresses were read', count((array)$addresses) >= 17);
+foreach ((array)$addresses as $a) {
+    if (str_contains($a['address'], '/')) $check("shared value: {$a['case']}", snap_site_list_entry($a['address']) === $a['site_address'], snap_site_list_entry($a['address']));
+}
+$check('a broken port is no address', snap_site_list_typed('https://a.example:99999/x') === '' && snap_site_list_keys('https://a.example:port/ap/actor') === []);
 
 // Blocking changes the members it covers, and nobody else.
 $db->exec('CREATE TABLE pc_participants (actor_url TEXT)');

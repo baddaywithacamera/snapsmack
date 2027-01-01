@@ -138,6 +138,11 @@ def shared_home():
 
 
 @app.api
+def site_storage_key(args):
+    return snap_home.site_key(str(args.get("siteUrl") or ""))
+
+
+@app.api
 def shared_site_credential(args):
     site = str(args.get("siteUrl") or "")
     if args.get("keyType") != "gyss":

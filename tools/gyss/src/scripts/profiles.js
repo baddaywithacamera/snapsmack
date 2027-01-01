@@ -3,7 +3,7 @@
 //
 // Connection profiles live in the ONE shared cross-tool store:
 //     <root>\shared_library\profiles\<site_key>.json
-// keyed by hostname via siteKey() — the SAME path snap_profiles.py (SYBU / SUYB /
+// keyed by site address via siteKey() — the SAME path snap_profiles.py (SYBU / SUYB /
 // COLD SNAP) and the Hub's Discover Fleet write. Set a blog up in ANY tool, or hit
 // Discover Fleet in the Hub, and it shows up here; save one here and the others see
 // it. Before this, GYSS kept its own private profiles in config_files\gyss\profiles\
@@ -17,7 +17,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { join } from '@tauri-apps/api/path';
-import { sharedHome, siteKey } from './paths.js';
+import { legacySiteKey, sharedHome, siteKey } from './paths.js';
 
 // ===== SNAPSMACK EOF =====  (header reference only — JS marker at bottom)
 
@@ -78,7 +78,16 @@ async function readProfile(path) {
     if (!data || typeof data !== 'object' || !String(data.site_url || '').trim()) {
         throw new Error('not a profile');
     }
+    const name = profileFilename(path);
+    const key = await siteKey(data.site_url);
+    if (name !== `${key}.json` && name !== `${legacySiteKey(data.site_url)}.json`) {
+        throw new Error('Profile address does not match its filename.');
+    }
     return data;
+}
+
+function profileFilename(path) {
+    return String(path).split(/[\\/]/).pop();
 }
 
 /** List all saved profiles (no raw key). Runs the one-time legacy migration first. */
@@ -88,14 +97,16 @@ export async function listProfiles() {
     try {
         paths = await invoke('list_dir', { path: await profilesDir() });
     } catch { return []; }               // dir not created yet — no profiles
-    const profiles = [];
+    const profiles = new Map();
     for (const p of paths) {
         if (!/\.json$/i.test(p)) continue;
         try {
             const data = await readProfile(p);
             const extras = (data.extras && typeof data.extras === 'object') ? data.extras : {};
             if (extras.gyss_site_mode === 'smacktalk') continue;
-            profiles.push({
+            const key = await siteKey(data.site_url);
+            if (profiles.has(key) && profileFilename(p) !== `${key}.json`) continue;
+            profiles.set(key, {
                 _path:          p,
                 name:           data.name || '',
                 site_url:       data.site_url || '',
@@ -104,13 +115,14 @@ export async function listProfiles() {
             });
         } catch { /* skip malformed / non-profile json */ }
     }
-    return profiles.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    return [...profiles.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 }
 
 /** Cache the site's mode without disturbing keys or settings owned by other tools. */
 export async function cacheProfileSiteMode(path, mode) {
     try {
         const data = await readProfile(path);
+        if (profileFilename(path) !== `${await siteKey(data.site_url)}.json`) return;
         data.extras = (data.extras && typeof data.extras === 'object') ? data.extras : {};
         data.extras.gyss_site_mode = String(mode || '');
         await invoke('write_file', { path, content: JSON.stringify(data, null, 2) });
@@ -120,20 +132,23 @@ export async function cacheProfileSiteMode(path, mode) {
 /** Load a single profile by path. Returns profile with raw api_key + extras. */
 export async function loadProfile(path) {
     const data = await readProfile(path);
+    const key = await siteKey(data.site_url);
+    const exactFile = profileFilename(path) === `${key}.json`;
     const extras = (data.extras && typeof data.extras === 'object') ? data.extras : {};
     let apiKey = '';
     try {
         apiKey = await invoke('shared_site_credential', { siteUrl: String(data.site_url || ''), keyType: 'gyss' });
     } catch { /* fall through to the app's protected manual-key vault */ }
     if (!apiKey) {
-        try { apiKey = await invoke('gyss_vault_get', { account: siteKey(data.site_url) }) || ''; }
+        try { apiKey = await invoke('gyss_vault_get', { account: key }) || ''; }
         catch { /* legacy migration below */ }
     }
-    const legacyKey = String(extras.api_key_gyss || '') || b64DecodeUtf8(data.api_key_enc || '');
+    const legacyKey = exactFile
+        ? (String(extras.api_key_gyss || '') || b64DecodeUtf8(data.api_key_enc || '')) : '';
     apiKey ||= legacyKey;
     if (!apiKey) throw new Error('Discover has no GYSS key for this site. Run Discover Fleet again.');
     if (legacyKey) {
-        await invoke('gyss_vault_set', { account: siteKey(data.site_url), secret: apiKey });
+        await invoke('gyss_vault_set', { account: key, secret: apiKey });
         delete extras.api_key_gyss;
         delete extras.api_key_local;
         delete data.api_key_enc;
@@ -149,31 +164,31 @@ export async function loadProfile(path) {
 export async function saveProfile(profile) {
     const site = String(profile.site_url || '').trim();
     if (!site) throw new Error('profile has no site_url');
-    const dir  = await profilesDir();
-    const path = await join(dir, `${siteKey(site)}.json`);
+    const key = await siteKey(site);
+    const path = await join(await profilesDir(), `${key}.json`);
 
-    // Merge over any existing on-disk profile so we never drop another tool's extras.
-    let existing = null;
-    try { existing = await readProfile(path); } catch { /* new profile */ }
-    let extras = (profile.extras && typeof profile.extras === 'object') ? profile.extras : null;
-    if (!extras) {
-        extras = existing?.extras || {};
+    let raw = null;
+    try { raw = await invoke('read_file', { path }); } catch { /* new profile */ }
+    const existing = raw === null ? null : JSON.parse(raw);
+    if (existing && await siteKey(existing.site_url) !== key) {
+        throw new Error('A legacy profile still occupies this address. Its data was left intact.');
     }
-    if (profile.api_key) {
-        await invoke('gyss_vault_set', { account: siteKey(site), secret: String(profile.api_key) });
-    }
+    const extras = { ...(profile.extras || existing?.extras || {}) };
     delete extras.api_key_gyss;
     delete extras.api_key_local;
-
     const toWrite = {
-        schema:         SCHEMA,
-        name:           profile.name || site,
-        site_url:       site,
-        // Preserve the shared profile's primary key; GYSS owns its scoped entry.
+        ...existing,
+        schema: SCHEMA,
+        name: profile.name || site,
+        site_url: site,
         last_connected: profile.last_connected ?? null,
-        extras:         (extras && typeof extras === 'object') ? extras : {},
+        extras,
     };
+    delete toWrite.api_key_enc;
     await invoke('write_file', { path, content: JSON.stringify(toWrite, null, 2) });
+    if (profile.api_key) {
+        await invoke('gyss_vault_set', { account: key, secret: String(profile.api_key) });
+    }
     return path;
 }
 
@@ -186,6 +201,7 @@ export async function deleteProfile(path) {
 export async function touchProfile(path, isoTimestamp) {
     try {
         const data = await readProfile(path);
+        if (profileFilename(path) !== `${await siteKey(data.site_url)}.json`) return;
         data.last_connected = isoTimestamp;
         await invoke('write_file', { path, content: JSON.stringify(data, null, 2) });
     } catch { /* non-fatal */ }
@@ -219,7 +235,8 @@ async function migrateLegacyOnce() {
             try { old = JSON.parse(await invoke('read_file', { path: op })); } catch { continue; }
             const site = String(old && old.site_url || '').trim();
             if (!site) continue;
-            const dest = await join(sharedDir, `${siteKey(site)}.json`);
+            const key = await siteKey(site);
+            const dest = await join(sharedDir, `${key}.json`);
             let already = false;
             try { await invoke('read_file', { path: dest }); already = true; } catch { /* absent — migrate */ }
             if (!already) {
@@ -229,7 +246,7 @@ async function migrateLegacyOnce() {
                     site_url:       site,
                     // Legacy GYSS also stored the key under api_key_enc (btoa) — same
                     // bytes as our UTF-8 base64 for ASCII keys; re-encode to be safe.
-                    api_key_enc:    b64EncodeUtf8(b64DecodeUtf8(old.api_key_enc || '')),
+                    api_key_enc:    key === legacySiteKey(site) ? b64EncodeUtf8(b64DecodeUtf8(old.api_key_enc || '')) : '',
                     last_connected: old.last_connected ?? null,
                     extras:         {},
                 };

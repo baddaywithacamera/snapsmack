@@ -94,11 +94,17 @@ st(run($alice, 'GET', $B, 'shared.example/bob') === null, 'a read is still never
 st(run(['api_site_scope' => 'enforce'], 'POST', $B, 'fallback.example/alice') === null, 'a site with no address saved compares only the domain');
 
 // The rule the desktop tools use for saved profiles, on the same shared addresses:
-// a folder's or unusual port's key ends in the SHA-256 of the exact address.
-foreach (json_decode((string)file_get_contents($root . '/tools/_shared/tests/fixtures/site-addresses.json'), true) as $r) {
+// and a folder's or unusual port's key ends in the SHA-256 of the exact address.
+$addresses = (array)json_decode((string)file_get_contents($root . '/tools/_shared/tests/fixtures/site-addresses.json'), true);
+st(count($addresses) >= 17, 'the shared addresses were read');
+foreach ($addresses as $r) {
     $site = snap_api_site_scope_site($r['address'] . (str_contains($r['address'], '://') ? '' : '/'));
     $hash = explode('--', $r['site_key'], 2)[1] ?? '';
-    st($hash === '' ? $site === $r['site_key'] . '/' : hash('sha256', rtrim($site, '/')) === $hash, "shared address rule: {$r['case']} gives {$site}");
+    st($site === $r['site_address'], "shared address rule: {$r['case']} gives {$site}");
+    st($hash === '' ? $site === $r['site_key'] . '/' : hash('sha256', rtrim($site, '/')) === $hash, "the saved profile's key is made from the same address: {$r['case']}");
+}
+foreach (['https://a.example:99999/x', 'https://a.example:port/x', 'https://a.example:-1/'] as $v) {
+    st(snap_api_site_scope_site($v) === '', "a broken port is no address: {$v}");
 }
 foreach ([['https://a.example:80/x', 'a.example:80/x'], ['http://a.example:443/x', 'a.example:443/x'], ['http://a.example:80/x', 'a.example/x'], ['a.example:443/x', 'a.example:443/x'],
     ['https://a.example/x%2fy', 'a.example/x%2Fy'], ['https://a.example/x/y', 'a.example/x/y'], ["https://a.example/caf\u{e9}", 'a.example/caf%C3%A9']] as [$v, $want]) {

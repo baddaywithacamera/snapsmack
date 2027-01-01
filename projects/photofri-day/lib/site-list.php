@@ -29,14 +29,14 @@ function snap_site_list_parts(string $url): array {
     $scheme = preg_match('#^([a-z][a-z0-9+.-]*)://#i', $url, $m) ? strtolower($m[1]) : '';
     $u = parse_url($scheme === '' ? "https://{$url}" : $url) ?: [];
     $host = strtolower(rtrim((string)($u['host'] ?? ''), '.'));
-    $port = (int)($u['port'] ?? 0);
-    if ($port === (['http' => 80, 'https' => 443][$scheme] ?? 0)) $port = 0;
+    $port = $u['port'] ?? null;
+    if ($port === (['http' => 80, 'https' => 443][$scheme] ?? null)) $port = null;
     $path = (string)preg_replace_callback('/%([0-9a-f]{2})|[^a-z0-9\/:@!$&\'()*+,;=._~%-]/i', static function (array $m): string {
         if (!isset($m[1])) return sprintf('%%%02X', ord($m[0]));
         $char = chr((int)hexdec($m[1]));
         return preg_match('/^[a-z0-9._~-]$/iD', $char) ? $char : strtoupper($m[0]);
     }, (string)($u['path'] ?? ''));
-    return [$host, $port ? "{$host}:{$port}" : $host, $path];
+    return [$host, $port === null ? $host : "{$host}:{$port}", $path];
 }
 
 /** The entry that names exactly the site at this address. '' when it has none. */
