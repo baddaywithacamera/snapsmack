@@ -755,6 +755,17 @@ function rf_fleet_capture(string $phase, string $commit): array {
     ];
 }
 
+/**
+ * Run one test and say which outside hosts it asked for, whether it passed or
+ * not: the refusal is often why it failed. Returns [exit code, what to print].
+ */
+function rf_guarded_test(string $test, array &$guard): array {
+    $lines = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($test) . ' 2>&1', $lines, $code);
+    if ($asked = lg_hits($guard)) $lines[] = 'REFUSED   ' . basename($test) . ' asked for ' . implode(', ', $asked);
+    return [$code, trim(implode("\n", $lines)) ?: ($code === 0 ? '' : $test)];
+}
+
 function rf_tests(?string $checkout = null): void {
     // EVERY TEST FILE, NOT THE ONES WHOSE NAMES HAPPEN TO SAY "regression".
     //
@@ -781,8 +792,9 @@ function rf_tests(?string $checkout = null): void {
     require_once __DIR__ . '/_build/live-guard.php';
     $guard = lg_start();   // no test may reach a live service (SS-2242)
     foreach ($tests as $test) {
-        rf_run([PHP_BINARY, $test]);
-        if ($asked = lg_hits($guard)) echo 'REFUSED   ' . basename($test) . ' asked for ' . implode(', ', $asked) . "\n";
+        [$code, $out] = rf_guarded_test($test, $guard);
+        if ($code !== 0) { lg_stop($guard); rf_fail($out); }
+        if ($out !== '') echo $out . "\n";
     }
     lg_stop($guard);
     rf_run([PHP_BINARY, '-l', $checkout . '/smack-central/sc-release.php']);

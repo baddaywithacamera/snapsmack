@@ -16,7 +16,8 @@ declare(strict_types=1);
  * COVERS: PHP curl, PHP's own web reads, Python, Node, and the browsers Node
  * starts. DOES NOT COVER: a test started by hand without a runner, a child PHP
  * started with -n, a plain http:// read by PHP with its own settings, or code
- * that opens a raw socket or names its own proxy.
+ * that opens a raw socket or names its own proxy. A secure PHP read from this
+ * computer works, but $http_response_header is not filled in for it.
  */
 
 /** Start the guard for this process and everything it starts afterwards. */
@@ -41,10 +42,24 @@ stream_context_set_default(['http' => ['proxy' => 'tcp://127.0.0.1:{$port}', 're
 if (!class_exists('SnapTestGuardHttps', false) && in_array('https', stream_get_wrappers(), true)) {
     final class SnapTestGuardHttps {
         public \$context;
-        public function stream_open(string \$path): bool {
+        private \$real;
+        public function stream_open(string \$path, string \$mode): bool {
+            if (in_array(strtolower((string)parse_url(\$path, PHP_URL_HOST)), ['127.0.0.1', 'localhost', '[::1]'], true)) {
+                \$options = stream_context_get_options(\$this->context ?? stream_context_get_default());
+                unset(\$options['http']['proxy'], \$options['http']['request_fulluri']);
+                stream_wrapper_restore('https');
+                try { \$this->real = fopen(\$path, \$mode, false, stream_context_create(\$options)); }
+                finally { stream_wrapper_unregister('https'); stream_wrapper_register('https', self::class, STREAM_IS_URL); }
+                return \$this->real !== false;
+            }
             file_put_contents('{$dir}/asked', strtolower((string)parse_url(\$path, PHP_URL_HOST)) . "\\n", FILE_APPEND);
             return false;
         }
+        public function stream_read(int \$count): string|false { return fread(\$this->real, \$count); }
+        public function stream_eof(): bool { return feof(\$this->real); }
+        public function stream_stat(): array|false { return fstat(\$this->real); }
+        public function stream_set_option(int \$option, int \$a, ?int \$b): bool { return false; }
+        public function stream_close(): void { fclose(\$this->real); }
     }
     stream_wrapper_unregister('https');
     stream_wrapper_register('https', 'SnapTestGuardHttps', STREAM_IS_URL);
@@ -128,10 +143,11 @@ if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === '--listen' && realpath((string)$a
             [$verb, $target] = explode(' ', $line) + ['', ''];
             $url = parse_url(str_contains($target, '://') ? $target : "http://{$target}") ?: [];
             $host = strtolower((string)($url['host'] ?? ''));
-            if ($verb !== 'CONNECT' && in_array($host, ['127.0.0.1', 'localhost'], true)) {
-                $up = @stream_socket_client('tcp://127.0.0.1:' . ($url['port'] ?? 80), $n, $e, 2);
+            if (in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true)) {
+                $up = @stream_socket_client('tcp://' . ($host === '[::1]' ? $host : '127.0.0.1') . ':' . ($url['port'] ?? 80), $n, $e, 2);
                 if (!$up) { @fwrite($s, "HTTP/1.1 502 Nothing answers there\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); $close($s); continue; }
-                fwrite($up, $verb . ' ' . ($url['path'] ?? '/') . (isset($url['query']) ? '?' . $url['query'] : '') . " HTTP/1.1\r\n" . $rest);
+                if ($verb === 'CONNECT') fwrite($s, "HTTP/1.1 200 Connected\r\n\r\n");
+                else fwrite($up, $verb . ' ' . ($url['path'] ?? '/') . (isset($url['query']) ? '?' . $url['query'] : '') . " HTTP/1.1\r\n" . $rest);
                 unset($waiting[(int)$s]);
                 $socket[(int)$up] = $up; $peer[(int)$up] = $s; $peer[(int)$s] = $up;
                 continue;
