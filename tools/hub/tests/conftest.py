@@ -12,6 +12,7 @@ import logging
 import os
 from pathlib import Path
 import tempfile
+import sys
 
 import pytest
 
@@ -51,5 +52,10 @@ def pytest_configure(config):
         config.add_cleanup(lambda: _clean_scratch(run_dir))
         scratch = os.path.join(run_dir.name, "session")
         config.option.basetemp = scratch
+
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "_shared"))
+    from snap_private_settings import use_pytest_folder
+
+    use_pytest_folder(config)
 
 # ===== SNAPSMACK EOF =====
