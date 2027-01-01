@@ -105,7 +105,8 @@ def _cupy():
                     raise RuntimeError("the GPU returned the wrong arithmetic result")
                 _CUPY = cp
             except Exception as exc:  # noqa: BLE001 - fallback is the contract
-                _ERROR = str(exc)
+                absent = isinstance(exc, ModuleNotFoundError) and exc.name == "cupy"
+                _ERROR = "" if absent else str(exc)   # status() says it plainly
                 _CUPY = None
     return _CUPY
 

@@ -29,6 +29,9 @@ _hidden = collect_submodules('slapper_qt') + [
     'editor_engine', 'built_in_lewks', 'found_textures', 'texture_assets',
     'highbit_image', 'gpu_acceleration', 'highbit_decode_worker', 'blog_copy_worker', 'subprocess_limits', 'render_graph',
     'core_release_gate',
+    # The one standard module the separate graphics-card parts need that the
+    # program does not use itself. Without it they cannot load in a build.
+    'unittest.mock',
     'photo_manager', 'raw_preview', 'slapper_faces', 'hdr_processor', 'slapper_filters', 'lewk_again', 'gemini_image_edit',
     'slapper_qt.external_edit',
     'slapper_provenance',
