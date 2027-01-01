@@ -4813,6 +4813,18 @@
         "predicates": 7,
         "thresholds": []
     },
+    "smack-central-alert-history-one-row-mariadb-regression.php": {
+        "assertions": 13,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            5,
+            5,
+            60,
+            60,
+            100
+        ]
+    },
     "smack-central-authority-deploy-regression.php": {
         "assertions": 1,
         "predicates": 1,
