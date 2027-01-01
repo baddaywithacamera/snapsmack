@@ -57,13 +57,20 @@ def test_the_mosaic_preview_finds_every_file_it_names():
 
 def test_the_program_opens_and_draws_a_mosaic_post(tmp_path):
     """From source here. build.bat runs the same check on the finished program."""
-    env = dict(os.environ, SNAPSMACK_HOME=str(tmp_path / "home"), QT_QPA_PLATFORM="offscreen")
+    env = dict(os.environ, SNAPSMACK_HOME=str(tmp_path / "home"), QT_QPA_PLATFORM="offscreen",
+               QT_QPA_FONTDIR=os.path.join(os.environ.get("WINDIR", ""), "Fonts"))
     done = subprocess.run([sys.executable, str(TOOL / "smackpress_qt_launcher.py"), "--self-check", str(tmp_path)],
                           env=env, capture_output=True, text=True, timeout=120)
     result = json.loads((tmp_path / "result.json").read_text(encoding="utf-8"))
     assert result["errors"] == []
+    assert result["cut_off"] == []   # every button in the editor's bottom row shows its words
     assert done.returncode == 0 and result["pass"] is True
     assert result["windows"] == [[1480, 900], [1180, 700]]
+
+
+def test_the_program_sets_up_graphics_before_anything_else_from_qt():
+    source = (TOOL / "smackpress_qt" / "app.py").read_text(encoding="utf-8")
+    assert source.index("    configure_windows_graphics()") < source.index("from PySide6")
 
 
 def test_the_build_starts_the_finished_program_before_installing_it():

@@ -10,6 +10,9 @@ import sys
 
 def main() -> int:
     import smackpress_qt  # noqa: F401 — puts coldsnap + _shared on sys.path
+    # COLD SNAP's editor needs COLD SNAP's graphics setup, or its previews can stop the program.
+    from coldsnap_qt.app import configure_windows_graphics
+    configure_windows_graphics()
     import snap_single_instance
     if not snap_single_instance.acquire("smackpress", "SMACKPRESS"):
         return 0

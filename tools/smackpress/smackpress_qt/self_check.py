@@ -29,8 +29,14 @@ def _check(out: Path, result: dict) -> None:
     os.environ["SNAPSMACK_HOME"] = str(home)
     from PySide6.QtCore import QBuffer, QIODevice
     from PySide6.QtGui import QColor, QImage
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPushButton
     import smackpress_qt  # noqa: F401 — puts coldsnap + _shared on sys.path
+    from coldsnap_qt.app import configure_windows_graphics
+    configure_windows_graphics()   # as the program itself does
+    import snap_private_settings
+    snap_private_settings.use_folder(home / "settings")
+    import profile_manager
+    profile_manager.PROFILES_DIR = str(home / "profiles")
     from smackpress import config as sp_config, wp_source
     sp_config._app_dir = lambda: home
     import sumna_offline
@@ -76,6 +82,17 @@ def _check(out: Path, result: dict) -> None:
         wait(lambda: time.monotonic() > end, 3)
         window.grab().save(str(out / f"window-{width}x{height}.png"))
         result["windows"].append([window.width(), window.height()])
+        row = window.take.act_layout
+        for blocks, photos_open in ((True, False), (False, False), (False, True), (True, True)):
+            window.take.set_blocks_open(blocks)
+            window.take.set_photos_open(photos_open)
+            end = time.monotonic() + 0.5
+            wait(lambda: time.monotonic() > end, 1)
+            for button in (row.itemAt(i).widget() for i in range(row.count())):
+                # The round - and + buttons are a fixed size on purpose.
+                if (isinstance(button, QPushButton) and button.isVisible() and len(button.text()) > 1
+                        and button.width() < button.minimumSizeHint().width()):
+                    result["cut_off"].append(f"{width}, blocks {blocks}, photos {photos_open}: {button.text()}")
 
     tiles = []
     for number in range(4):
@@ -94,17 +111,25 @@ def _check(out: Path, result: dict) -> None:
 def run(folder: str) -> int:
     out = Path(folder).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    result = {"packaged": bool(getattr(sys, "frozen", False)), "post": "", "windows": [], "mosaics": {}, "errors": []}
+    result = {"packaged": bool(getattr(sys, "frozen", False)), "post": "", "windows": [], "mosaics": {}, "cut_off": [], "errors": []}
     # Qt only prints an error raised inside one of its own callbacks.
     sys.excepthook = lambda *error: result["errors"].append("".join(traceback.format_exception(*error)))
     try:
         _check(out, result)
     except BaseException:  # noqa: BLE001 — the report is the point
         result["errors"].append(traceback.format_exc())
-    good = (not result["errors"] and "[mosaic=" in result["post"] and len(result["windows"]) == len(SIZES)
+    good = (not result["errors"] and not result["cut_off"] and "[mosaic=" in result["post"] and len(result["windows"]) == len(SIZES)
             and len(result["mosaics"]) == 4 and all(len(m) == 4 for m in result["mosaics"].values()))
     result["pass"] = good
     (out / "result.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
-    os._exit(0 if good else 1)   # the web engine can hang on the way out
+    code = 0 if good else 1
+    # The web engine can hang or crash on the way out, which would hide the result.
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.TerminateProcess.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+        kernel.TerminateProcess(kernel.GetCurrentProcess(), code)
+    os._exit(code)
 
 # ===== SNAPSMACK EOF =====
