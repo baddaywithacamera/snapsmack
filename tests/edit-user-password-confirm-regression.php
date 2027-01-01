@@ -90,7 +90,8 @@ if ($start !== false && $end !== false) {
     $check(count($writes) === 1 && str_contains($writes[0][0], 'password_hash = ?'), 'a matching reset did not save the new password hash');
     $check(count($writes) === 1 && password_verify('correct horse', (string)$bound($writes[0], 'password_hash')), 'the saved hash is not of the typed password');
     $check($err === null && $msg !== null, 'a matching reset reported an error');
-    $check(count($writes) === 1 && $bound($writes[0], 'id') === 7, 'the save is not limited to the edited user');
+    $check(count($writes) === 1 && preg_match('/ WHERE id = \?$/', $writes[0][0]) === 1
+        && end($writes[0][1]) === 7, 'the save is not limited to the edited user');
 
     [$writes, $err] = $runSave($block, $base + ['password' => '', 'password_confirm' => '']);
     $check(count($writes) === 1 && !str_contains($writes[0][0], 'password_hash'), 'a blank reset did not save the other fields, or touched the password');

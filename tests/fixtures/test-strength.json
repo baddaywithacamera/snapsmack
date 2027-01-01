@@ -1202,7 +1202,7 @@
     },
     "document-head-asset-regression.php": {
         "assertions": 32,
-        "predicates": 17,
+        "predicates": 19,
         "thresholds": [
             19
         ]
@@ -1261,7 +1261,7 @@
     },
     "edit-user-password-confirm-regression.php": {
         "assertions": 49,
-        "predicates": 14,
+        "predicates": 15,
         "thresholds": [
             2,
             7

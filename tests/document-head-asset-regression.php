@@ -94,8 +94,18 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $layout) {
     $skin = basename(dirname($layout));
     $source = (string)file_get_contents($layout);
     if (!preg_match('/<head>.*?<\/head>/s', $source, $match)) {
-        // A skin may leave the whole document to a core page component.
-        if (preg_match("/snap_render_component\('[a-z0-9-]+-page'/", $source)) $corePages++;
+        // A skin may leave the whole document to a core page component. Only
+        // a component that prints the head itself counts: a content component
+        // such as static-page does not.
+        preg_match_all("/snap_render_component\('([a-z0-9-]+-page)'/", $source, $calls);
+        $ownsDocument = false;
+        foreach (array_unique($calls[1]) as $component) {
+            $file = snap_page_component_file($component);
+            $code = $file !== null && is_file($file) ? (string)file_get_contents($file) : '';
+            if (preg_match("/<head>.*?<\/head>/s", $code)
+                || str_contains($code, "snap_render_component('document-head'")) $ownsDocument = true;
+        }
+        if ($ownsDocument) $corePages++;
         else $noHead[] = $skin;
         continue;
     }
