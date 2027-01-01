@@ -1062,8 +1062,10 @@ def test_local_blog_copy_contract_is_safe_and_auditable():
                                     "preferred_quality": 88,
                                     "strip_gps": True}},
     }
+    report = {"image": {"resize": True, "max_width": 640, "max_height": 480,
+                        "max_pixels": 16000000, "jpeg_quality": 88}}
     target, manifest_path, manifest = publishing_contract.prepare(
-        editor_engine.EditorDocument(source), profile)
+        editor_engine.EditorDocument(source), profile, report=report)
     assert os.path.isfile(target) and os.path.isfile(manifest_path)
     assert editor_engine.photo_manager.content_hash(source) == source_hash
     with Image.open(target) as output:
@@ -1095,8 +1097,7 @@ def test_local_blog_copy_contract_is_safe_and_auditable():
     assert publishing_contract.suggested_stem(named) == "Remember this title"
     assert named.detached_copy().output_title == "Remember this title"
 
-    # Blog/HUB mirrors use the server setting names, including asymmetric
-    # landscape and portrait limits. They must outrank generic fallbacks.
+    # Old profile settings cannot override the site's report.
     mirrored = {
         "name": "Curb Appeal", "site_url": "https://example.test",
         "portable": {"max_width_landscape": 2500,
@@ -1104,8 +1105,12 @@ def test_local_blog_copy_contract_is_safe_and_auditable():
                      "jpeg_quality": 85},
     }
     policy = publishing_contract.profile_policy(mirrored)
-    assert (policy["max_width"], policy["max_height"], policy["quality"]) == (
-        2500, 1850, 85)
+    assert not policy["size_policy"]["image_resize_enabled"]
+    policy = publishing_contract.profile_policy(mirrored, report)
+    assert policy["size_policy"] == {
+        "max_width_landscape": 640, "max_height_portrait": 480,
+        "image_resize_enabled": True}
+    assert policy["quality"] == 88
 
 
 def test_blog_copy_uses_the_same_shared_handoff_folders_as_sybu(monkeypatch):

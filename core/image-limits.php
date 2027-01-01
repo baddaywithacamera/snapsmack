@@ -43,4 +43,18 @@ function snapsmack_upload_size_limits(array $settings): array
         (int)($settings['max_height_portrait'] ?? 1850),
     ];
 }
+
+/** Report the image settings used by the desktop publishing tools. */
+function snapsmack_upload_image_policy(array $settings): array
+{
+    [$width, $height] = snapsmack_upload_size_limits($settings);
+    return [
+        'resize' => (($settings['image_resize_enabled'] ?? '1') !== '0'),
+        'max_width' => $width,
+        'max_height' => $height,
+        'max_pixels' => SNAPSMACK_MAX_DECODE_PIXELS,
+        'recompress' => (($settings['image_recompress_enabled'] ?? '1') !== '0'),
+        'jpeg_quality' => (int)($settings['jpeg_quality'] ?? 85),
+    ];
+}
 // ===== SNAPSMACK EOF =====
