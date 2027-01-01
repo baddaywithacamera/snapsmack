@@ -58,6 +58,7 @@ def summary_lines(report: dict) -> list[str]:
     for c in checks:
         if not c["passed"]:
             lines.append(f"FAIL  {c['name']}: expected {c['expected']}, found {c['actual']}")
+    lines.extend("NOT CHECKED  " + n for n in report.get("not_checked") or [])
     lines.extend("NOTE  " + n for n in report.get("notes") or [])
     if report.get("scope"):
         lines.append("WHAT THIS PROVES  " + str(report["scope"]))

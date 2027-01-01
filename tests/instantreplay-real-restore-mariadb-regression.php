@@ -51,6 +51,14 @@ $run = static function (array $args) use ($driver, $root, $tmp): array {
     $r = is_file($out) ? json_decode((string)file_get_contents($out), true) : null;
     return [is_array($r) ? $r : [], $code, implode(' | ', array_slice($lines, -3))];
 };
+$tarEntry = static function (string $name, string $data, string $type = '0', string $link = ''): string {
+    $h = str_pad($name, 100, "\0") . str_pad('0000644', 8, "\0") . str_pad('0000000', 8, "\0") . str_pad('0000000', 8, "\0")
+       . str_pad(sprintf('%011o', strlen($data)), 12, "\0") . str_pad(sprintf('%011o', time()), 12, "\0") . str_repeat(' ', 8)
+       . $type . str_pad($link, 100, "\0") . "ustar\0" . '00' . str_repeat("\0", 247);
+    $sum = 0; for ($i = 0; $i < 512; $i++) $sum += ord($h[$i]);
+    $h = substr_replace($h, str_pad(sprintf('%06o', $sum), 7, "\0") . ' ', 148, 8);
+    return $h . str_pad($data, (int)(ceil(strlen($data) / 512) * 512), "\0");
+};
 $byName = static function (array $report, string $name): ?array {
     foreach ($report['checks'] ?? [] as $c) if (($c['name'] ?? '') === $name) return $c;
     return null;
@@ -94,6 +102,29 @@ $check('though the restore left more files than that, thumbnails among them',
     count(array_filter(array_keys($good['after']['files'] ?? []), static fn($k) => str_contains($k, '/thumbs/'))) > 0
     || !extension_loaded('gd'), json_encode(array_keys($good['after']['files'] ?? [])));
 
+// The same good kit with its photographs left out of its file list, and with no list
+// at all. The second is refused by the CMS restore itself, so its verdict is FAIL.
+foreach (['a list that leaves out its photographs' => 'NOT FULLY CHECKED', 'no file list' => 'FAIL'] as $what => $verdict) {
+    $tar = (string)gzdecode((string)file_get_contents($kit)); $done = '';
+    for ($at = 0; $at + 512 <= strlen($tar) && ($name = rtrim(substr($tar, $at, 100), "\0")) !== '';) {
+        $size = octdec(trim(substr($tar, $at + 124, 12), "\0 ")); $body = substr($tar, $at + 512, $size);
+        $entry = substr($tar, $at, 512 + (int)(ceil($size / 512) * 512)); $at += strlen($entry);
+        if (basename($name) === 'manifest.json') {
+            $m = json_decode($body, true);
+            if ($verdict === 'FAIL') unset($m['files']);
+            else foreach (array_keys($m['files']) as $f) if (preg_match('~^(img_uploads|media_assets|uploads)/~', $f)) unset($m['files'][$f]);
+            $entry = $tarEntry($name, json_encode($m));
+        }
+        $done .= $entry;
+    }
+    $old = $tmp . DIRECTORY_SEPARATOR . 'old-kit.tar.gz'; file_put_contents($old, gzencode($done . str_repeat("\0", 1024)));
+    [$bare, $bareCode] = $run(['--mode=kit', '--kit=' . $old, '--photos=' . $photos]);
+    $check("a kit with {$what} is {$verdict}, and says the files were not checked", ($bare['verdict'] ?? '') === $verdict && $bareCode !== 0
+        && str_contains(implode(' ', $bare['not_checked'] ?? []), 'no list of them') && $byName($bare, $listName) === null && $byName($bare, $sameName) === null,
+        json_encode([$bare['verdict'] ?? null, $bare['error'] ?? null, $bare['not_checked'] ?? null, array_values(array_filter($bare['checks'] ?? [], static fn($c) => !$c['passed']))]));
+    @unlink($old);
+}
+
 file_put_contents($photos . '/replay-2.jpg', "\0", FILE_APPEND);   // still a photograph, not the same file
 [$alt] = $run(['--mode=kit', '--kit=' . $kit, '--photos=' . $photos]);
 $c = $byName($alt, $sameName);
@@ -109,14 +140,6 @@ foreach (glob($photos . '/*') ?: [] as $f) @unlink($f);
 @rmdir($photos);
 
 echo "\nHOSTILE KIT: an entry named outside the kit is refused before unpacking\n";
-$tarEntry = static function (string $name, string $data, string $type = '0', string $link = ''): string {
-    $h = str_pad($name, 100, "\0") . str_pad('0000644', 8, "\0") . str_pad('0000000', 8, "\0") . str_pad('0000000', 8, "\0")
-       . str_pad(sprintf('%011o', strlen($data)), 12, "\0") . str_pad(sprintf('%011o', time()), 12, "\0") . str_repeat(' ', 8)
-       . $type . str_pad($link, 100, "\0") . "ustar\0" . '00' . str_repeat("\0", 247);
-    $sum = 0; for ($i = 0; $i < 512; $i++) $sum += ord($h[$i]);
-    $h = substr_replace($h, str_pad(sprintf('%06o', $sum), 7, "\0") . ' ', 148, 8);
-    return $h . str_pad($data, (int)(ceil(strlen($data) / 512) * 512), "\0");
-};
 $escapeName = 'ir-escape-' . bin2hex(random_bytes(3)) . '.txt';
 $hostile = $tmp . DIRECTORY_SEPARATOR . 'hostile.tar.gz';
 file_put_contents($hostile, gzencode($tarEntry('kit/manifest.json', '{"export_type":"recovery-kit"}')
