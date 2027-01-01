@@ -64,8 +64,7 @@ class SkinFixture:
         shutil.copy2(REPO / "tools" / "_build" / "generate-skin-version-baseline.php",
                      self.repo / "tools" / "_build" / "generate-skin-version-baseline.php")
         shutil.copytree(REPO / "skins" / SKIN, self.repo / "skins" / SKIN)
-        # A fixed number, never the real one: the tests step back one and two
-        # versions, which a skin sitting at x.y.0 has no room for.
+        # Use a fixed version so the two preceding versions always exist.
         self.set_manifest(version="0.2.96")
         (self.repo / "tests" / "fixtures").mkdir(parents=True)
         # The authority release declares the version its tag names, as a real
