@@ -1,0 +1,94 @@
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the YAML SNAPSMACK EOF marker.
+#
+# Copies the update files installed sites download from Sean's server to a
+# static host, after tools/_build/collect-release-files.php has checked every
+# checksum and signature. SMACK CENTRAL stays the only place to publish; this
+# follows it within about 15 minutes. It signs nothing and holds no signing key.
+#
+# SWITCHED OFF with `if: false`. Turning it on is a reviewed commit, and needs:
+#   1. Sean's Cloudflare key and account ID in the repository's secrets.
+#   2. origin.snapsmack.ca answering (reading snapsmack.ca would read this
+#      job's own output back).
+#   3. This file on the repository's DEFAULT branch. GitHub runs timed jobs and
+#      the "Run workflow" button only from there, and on 31 December 2026 the
+#      default branch was master, not dev.
+# GitHub also stops timed jobs in a public repository after 60 quiet days.
+
+name: Release files
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      first_run:
+        description: 'Nothing has been published here before'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # the GitHub Release that holds files too big for the host
+
+concurrency:
+  group: release-files
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: false   # switched off; see the header
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FILES_URL: https://snapsmack-files.pages.dev
+      FIRST_RUN: ${{ inputs.first_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, sodium
+          coverage: none
+      # Refused = this step fails, GitHub emails, and the set now live stays.
+      - name: Collect and check
+        id: collect
+        run: |
+          if [ "$FIRST_RUN" = "true" ]; then since=--first-run
+          else since="--previous=$FILES_URL/releases/set.json"; fi
+          php tools/_build/collect-release-files.php out --origin=https://origin.snapsmack.ca --if-changed "$since"
+          if [ -f out/releases/set.json ]; then echo "changed=yes" >> "$GITHUB_OUTPUT"; fi
+      # Before the deploy, so a redirect never points at a file not there yet.
+      - name: Keep the oversize files on a GitHub Release
+        if: steps.collect.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -d out.oversize ] || exit 0
+          gh release view release-files >/dev/null 2>&1 || gh release create release-files --target dev --prerelease \
+            --title "Large skin packages" --notes "Kept here for installed sites. Nothing to download by hand."
+          find out.oversize -type f | while read -r file; do
+            rm -rf have && mkdir have
+            gh release download release-files --dir have --pattern "$(basename "$file")" 2>/dev/null || true
+            cmp -s "$file" "have/$(basename "$file")" || gh release upload release-files "$file" --clobber
+          done
+      - name: Create the host project (already there is fine)
+        if: steps.collect.outputs.changed == 'yes'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create snapsmack-files --production-branch=main
+        continue-on-error: true
+      - name: Publish the set, all at once
+        if: steps.collect.outputs.changed == 'yes'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy out --project-name=snapsmack-files --branch=main
+
+# ===== SNAPSMACK EOF =====
