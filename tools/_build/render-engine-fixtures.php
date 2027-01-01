@@ -43,7 +43,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
 // Outside the repository, so nobody's project folder fills up with test pages.
-$out  = $argv[1] ?? (sys_get_temp_dir() . '/snapsmack-scratch/' . basename($root) . '/engine-fixtures');
+$out  = $argv[1] ?? ((require __DIR__ . '/scratch-dir.php')('engine-fixtures'));
 if (str_starts_with($out, '-')) { fwrite(STDERR, "usage: php " . basename(__FILE__) . " [out-dir]\n"); exit(1); }
 
 /**

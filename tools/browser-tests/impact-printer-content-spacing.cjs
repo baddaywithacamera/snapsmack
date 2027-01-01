@@ -12,7 +12,7 @@ const { chromium } = require('./runtime.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
 const candidateCss = fs.readFileSync(path.join(root, 'skins', 'impact-printer', 'style.css'), 'utf8');
-const output = path.resolve(process.argv[2] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'ss-1561-impact-printer-spacing'));
+const output = path.resolve(process.argv[2] || require('../_build/scratch-dir.cjs')('ss-1561-impact-printer-spacing'));
 fs.mkdirSync(output, { recursive: true });
 
 function nearlyEqual(a, b, tolerance = 0.25) {

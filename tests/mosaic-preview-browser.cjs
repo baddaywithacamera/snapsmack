@@ -1,7 +1,7 @@
 /** SNAPSMACK_EOF_HEADER: browser geometry check of actual editor-preview HTML and mosaic engine. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('../tools/browser-tests/runtime.cjs');
-const root=path.resolve(__dirname,'..'),out=process.env.SNAPSMACK_BROWSER_OUTPUT||path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'browser-output');
+const root=path.resolve(__dirname,'..'),out=process.env.SNAPSMACK_BROWSER_OUTPUT||require('../tools/_build/scratch-dir.cjs')('browser-output');
 (async()=>{
     const browser=await chromium.launch({headless:true});
     try{

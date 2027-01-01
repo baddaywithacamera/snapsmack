@@ -10,9 +10,9 @@ const path = require('node:path');
 const { chromium } = require('@playwright/test');
 
 const repoRoot = path.resolve(__dirname, '../..');
-const evidenceDir = path.resolve(process.argv[2] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(repoRoot), 'onyx-1024-overflow'));
+const evidenceDir = path.resolve(process.argv[2] || require('../_build/scratch-dir.cjs')('onyx-1024-overflow'));
 const label = process.argv[3] || 'current';
-const fixtureDir = path.resolve(process.argv[4] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(repoRoot), 'geometry-fixtures'));
+const fixtureDir = path.resolve(process.argv[4] || require('../_build/scratch-dir.cjs')('geometry-fixtures'));
 const widths = [1024, 1440, 1920];
 const pages = ['landing', 'archive'];
 

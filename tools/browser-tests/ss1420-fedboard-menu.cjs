@@ -5,7 +5,7 @@ const path = require('node:path');
 const { chromium } = require('@playwright/test');
 
 const root = path.resolve(__dirname, '../..');
-const output = path.resolve(process.argv[2] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'ss1420-fedboard-menu'));
+const output = path.resolve(process.argv[2] || require('../_build/scratch-dir.cjs')('ss1420-fedboard-menu'));
 const css = fs.readFileSync(path.join(root, 'assets/css/ss-pixel.css'), 'utf8');
 fs.mkdirSync(output, { recursive: true });
 

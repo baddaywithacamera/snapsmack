@@ -28,7 +28,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 // and never edit anything under it.
 const { chromium } = require(path.join(ROOT, 'tools', 'browser-tests', 'runtime.cjs'));
 
-const fixtureDir = path.resolve(process.argv[2] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(ROOT), 'geometry-fixtures'));
+const fixtureDir = path.resolve(process.argv[2] || require('./scratch-dir.cjs')('geometry-fixtures'));
 const outFile = process.argv[3] || path.join(fixtureDir, 'geometry.json');
 const shots = !process.argv.includes('--no-shots');
 

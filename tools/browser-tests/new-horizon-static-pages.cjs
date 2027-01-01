@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('./runtime.cjs');
 
 const root = path.resolve(__dirname, '../..');
-const out = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'new-horizon-static-pages');
+const out = process.env.SNAPSMACK_BROWSER_OUTPUT || require('../_build/scratch-dir.cjs')('new-horizon-static-pages');
 const cssPath = path.join(root, 'skins/new-horizon/style.css');
 const candidate = fs.readFileSync(cssPath, 'utf8');
 const tracked = execFileSync('git', ['show', 'HEAD:skins/new-horizon/style.css'], { cwd: root, encoding: 'utf8' });
