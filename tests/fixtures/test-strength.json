@@ -4411,6 +4411,13 @@
         "predicates": 3,
         "thresholds": []
     },
+    "sign-out-http-regression.php": {
+        "assertions": 8,
+        "predicates": 6,
+        "thresholds": [
+            60
+        ]
+    },
     "signature-contract-four-states-regression.php": {
         "assertions": 190,
         "predicates": 30,
