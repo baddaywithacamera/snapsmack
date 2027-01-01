@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 import config as cfg_module
 import profile_manager
 import snap_location
+import snap_profiles
 
 from . import theme
 from .widgets import hint, field_label
@@ -163,6 +164,11 @@ class ConnectPanel(QWidget):
         self.help_btn.clicked.connect(self._show_help)
         top.addWidget(self.help_btn)
         col.addLayout(top)
+        self.profile_warning = hint("")
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        self.profile_warning.hide()
+        col.addWidget(self.profile_warning)
 
         # One choice per site, saved as soon as it is clicked and shared with
         # SMACK YOUR BATCH UP (SS-1998).
@@ -231,19 +237,26 @@ class ConnectPanel(QWidget):
                 import snap_library
                 cfg = cfg_module.load()
                 cache = {}
-                for name in profile_manager.list_profiles():
-                    prof = profile_manager.load_profile(name) or {}
-                    url = str(prof.get("url", "") or "").strip()
-                    api_key = str(prof.get("api_key", "") or "").strip()
-                    mode = str(prof.get("site_mode", "") or "").strip().lower()
-                    if not mode and url:
-                        mode = str(snap_library.site_mode(url) or "").strip().lower()
-                    cache[name] = {"url": url, "api_key": api_key, "mode": mode}
+                names, skipped = snap_profiles.inventory_from(profile_manager.list_profiles)
+                for name in names:
+                    try:
+                        prof = profile_manager.load_profile(name)
+                        if not prof:
+                            skipped.append(name)
+                            continue
+                        url = str(prof.get("url", "") or "").strip()
+                        api_key = str(prof.get("api_key", "") or "").strip()
+                        mode = str(prof.get("site_mode", "") or "").strip().lower()
+                        if not mode and url:
+                            mode = str(snap_library.site_mode(url) or "").strip().lower()
+                        cache[name] = {"url": url, "api_key": api_key, "mode": mode}
+                    except Exception:
+                        skipped.append(name)
             except Exception as exc:  # noqa: BLE001
                 payload = {}
                 reason = str(exc).strip() or type(exc).__name__
             else:
-                payload = {"config": cfg, "cache": cache}
+                payload = {"config": cfg, "cache": cache, "skipped": list(dict.fromkeys(skipped))}
                 reason = ""
             try:
                 self._sites_bridge.finished.emit(generation, payload, reason)
@@ -300,6 +313,9 @@ class ConnectPanel(QWidget):
         self.retry_btn.setVisible(False)
         self.config = dict(payload.get("config") or {})
         self._profile_cache = dict(payload.get("cache") or {})
+        warning = snap_profiles.skipped_profile_message(payload.get("skipped") or [])
+        self.profile_warning.setText(warning)
+        self.profile_warning.setVisible(bool(warning))
         self._profiles_loaded = True
         self.url_edit.setText(self.config.get("url", ""))
         self.key_edit.setText(self.config.get("api_key", ""))

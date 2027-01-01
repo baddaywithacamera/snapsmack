@@ -154,6 +154,33 @@ def test_verify_site_mode_refuses_unknown_or_mismatched(monkeypatch):
     assert len(warnings) == 2
 
 
+def test_unreadable_site_is_named_without_hiding_the_other_site(monkeypatch):
+    _app()
+    monkeypatch.setattr(cfg_module, "load", lambda: {})
+    monkeypatch.setattr(profile_manager, "list_profiles", lambda: ["Broken site", "Healthy site"])
+
+    def load_profile(name):
+        if name == "Broken site":
+            raise OSError("fixture vault read failed")
+        return {"url": "https://fixture.example.test", "site_mode": "photoblog"}
+
+    monkeypatch.setattr(profile_manager, "load_profile", load_profile)
+    monkeypatch.setattr(ConnectPanel, "_start_mode_discovery", lambda self: None)
+    panel = ConnectPanel()
+    try:
+        for _ in range(20):
+            _pump(25)
+            if panel._profiles_loaded:
+                break
+        assert panel._profiles_loaded
+        assert panel.profile_combo.findData("Healthy site") >= 0
+        assert panel.profile_combo.findData("Broken site") == -1
+        assert panel.profile_warning.text() == "Could not load saved profiles: Broken site"
+        assert not panel.profile_warning.isHidden()
+    finally:
+        panel.close()
+
+
 def test_take_poster_and_url_verifies_smacktalk_mode(monkeypatch):
     _app()
     import sumna_post
