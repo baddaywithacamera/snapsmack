@@ -250,9 +250,10 @@ async fn api_request(
     // Mutual-auth A1 (SECAUDIT 054): name the site this request is meant for.
     // Only /api.php at the top of a domain is allowed above, so the site is the
     // one at the top, which the slash says. The server refuses any other site.
+    let site_host = host.trim_end_matches('.').to_ascii_lowercase();
     let site_name = match parsed.port() {
-        Some(port) => format!("{}:{}/", host.to_ascii_lowercase(), port),
-        None => format!("{}/", host.to_ascii_lowercase()),
+        Some(port) => format!("{site_host}:{port}/"),
+        None => format!("{site_host}/"),
     };
     let mut request = if verb == "GET" { client.get(parsed) } else { client.post(parsed) };
     request = request

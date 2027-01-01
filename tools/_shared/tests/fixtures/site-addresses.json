@@ -1,0 +1,72 @@
+[
+  {
+    "case": "bare root",
+    "address": "member.example.test",
+    "site_key": "member.example.test"
+  },
+  {
+    "case": "HTTPS root",
+    "address": "https://member.example.test/",
+    "site_key": "member.example.test"
+  },
+  {
+    "case": "legacy HTTP root",
+    "address": "http://MEMBER.example.test:80/",
+    "site_key": "member.example.test"
+  },
+  {
+    "case": "explicit default HTTPS",
+    "address": "https://MEMBER.example.test:443",
+    "site_key": "member.example.test"
+  },
+  {
+    "case": "folder",
+    "address": "https://member.example.test/alice",
+    "site_key": "member.example.test--fd6592abdc9c8a68465119276af34f24804af57307b18553e68f82747a5bacd7"
+  },
+  {
+    "case": "folder formatting",
+    "address": "https://MEMBER.example.test/alice/?discard=1#fragment",
+    "site_key": "member.example.test--fd6592abdc9c8a68465119276af34f24804af57307b18553e68f82747a5bacd7"
+  },
+  {
+    "case": "separate folder",
+    "address": "https://member.example.test/bob/",
+    "site_key": "member.example.test--9f78b8bb4e77fb9e1a84976ddb8ad746f4923482bb0dfd46ca98cdae282e2804"
+  },
+  {
+    "case": "case-sensitive path",
+    "address": "https://member.example.test/Alice",
+    "site_key": "member.example.test--edbf0690eb643d874fd24982a10162525a9c3621a81aa0941d6cf10aa571f8d0"
+  },
+  {
+    "case": "nested",
+    "address": "https://member.example.test/alice/gallery/",
+    "site_key": "member.example.test--6c0edd52448f8aadc1130ec335b79f892692250ff12c9b1ade79878b5570ebb2"
+  },
+  {
+    "case": "nondefault port at root",
+    "address": "https://member.example.test:8443",
+    "site_key": "member.example.test--4fcb5cf40ee5caed82bc3af2ae877360b09b724dfe69d7c8d93347b3765ccd24"
+  },
+  {
+    "case": "nondefault port in folder",
+    "address": "https://member.example.test:8443/alice",
+    "site_key": "member.example.test--57590c5bc4bff1a3985314b1d3a6931e0c760719545cd62988e3864c12e7b81d"
+  },
+  {
+    "case": "root saved as page",
+    "address": "https://member.example.test/smack-admin.php?fast=1",
+    "site_key": "member.example.test"
+  },
+  {
+    "case": "folder saved as page",
+    "address": "https://member.example.test/alice/api.php?route=health",
+    "site_key": "member.example.test--fd6592abdc9c8a68465119276af34f24804af57307b18553e68f82747a5bacd7"
+  },
+  {
+    "case": "folder unreserved escape",
+    "address": "https://member.example.test/%61lice",
+    "site_key": "member.example.test--fd6592abdc9c8a68465119276af34f24804af57307b18553e68f82747a5bacd7"
+  }
+]

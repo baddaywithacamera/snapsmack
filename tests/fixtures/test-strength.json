@@ -201,8 +201,8 @@
         ]
     },
     "api-site-scope-regression.php": {
-        "assertions": 28,
-        "predicates": 5,
+        "assertions": 32,
+        "predicates": 6,
         "thresholds": []
     },
     "api-write-purges-page-cache-regression.php": {

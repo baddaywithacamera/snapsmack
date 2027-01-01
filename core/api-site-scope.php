@@ -74,19 +74,27 @@ if (!function_exists('snap_api_site_scope_host')) {
 
     /**
      * One exact site, as "example.com/" or "example.com/alice". '' when the value
-     * names only a domain. A page name at the end is dropped, and so is the usual port.
+     * names only a domain. The same rule as tools/_shared/snap_site_scope.py, and
+     * tools/_shared/tests/fixtures/site-addresses.json holds both to it. A name with
+     * no http:// or https:// comes from a tool that already dropped the usual port.
      */
     function snap_api_site_scope_site(string $v): string {
         $v = preg_replace('/[?#].*$/s', '', trim($v));
-        $full = (bool)preg_match('#^[a-z][a-z0-9+.-]*://#i', $v);
-        if (!$full && !str_contains($v, '/')) return '';
-        $url = parse_url($full ? $v : "https://{$v}") ?: [];
+        $scheme = preg_match('#^([a-z][a-z0-9+.-]*)://#i', $v, $m) ? strtolower($m[1]) : '';
+        if ($scheme === '' && !str_contains($v, '/')) return '';
+        $url = parse_url($scheme === '' ? "https://{$v}" : $v) ?: [];
         $host = snap_api_site_scope_host((string)($url['host'] ?? ''));
         if ($host === '') return '';
         $port = (int)($url['port'] ?? 0);
-        $folders = array_values(array_filter(explode('/', rawurldecode((string)($url['path'] ?? ''))), 'strlen'));
-        if ($folders && preg_match('/\.php$/i', end($folders))) array_pop($folders);
-        return $host . (in_array($port, [0, 80, 443], true) ? '' : ":{$port}") . '/' . implode('/', $folders);
+        if ($port === (['http' => 80, 'https' => 443][$scheme] ?? 0)) $port = 0;
+        $path = preg_replace_callback('/%([0-9a-f]{2})|[^a-z0-9\/:@!$&\'()*+,;=._~%-]/i', static function (array $m): string {
+            if (!isset($m[1])) return sprintf('%%%02X', ord($m[0]));
+            $char = chr((int)hexdec($m[1]));
+            return preg_match('/^[a-z0-9._~-]$/iD', $char) ? $char : strtoupper($m[0]);
+        }, (string)($url['path'] ?? ''));
+        $path = rtrim($path, '/');
+        if (preg_match('#^(.*)/[^/]*\.php$#i', $path, $m)) $path = $m[1];
+        return $host . ($port ? ":{$port}" : '') . ($path === '' ? '/' : $path);
     }
 
     /** This site's exact address from its site_url setting, or '' when that is not set. */
