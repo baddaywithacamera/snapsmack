@@ -35,13 +35,15 @@ try {
     $probe = stream_socket_server('tcp://127.0.0.1:0');
     $port = (int)substr(strrchr((string)stream_socket_get_name($probe, false), ':'), 1);
     fclose($probe);
-    $web = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$port}", '-t', $guard['dir']], [['pipe', 'r'], ['file', $guard['dir'] . '/w', 'w'], ['file', $guard['dir'] . '/w', 'a']], $pipes);
+    // With a router page, as the whole-site tests have: PHP then runs the guard's own file twice.
+    file_put_contents($guard['dir'] . '/router.php', '<?php return false;');
+    $web = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$port}", '-t', $guard['dir'], $guard['dir'] . '/router.php'], [['pipe', 'r'], ['file', $guard['dir'] . '/w', 'w'], ['file', $guard['dir'] . '/w', 'a']], $pipes);
     for ($i = 0; $i < 60; $i++) { if ($s = @fsockopen('127.0.0.1', $port, $n, $e, 0.2)) { fclose($s); break; } usleep(100000); }
     [$out, $asked] = $run($curl("http://127.0.0.1:{$port}/port"));
     $check('a test\'s own site on this computer still answers', $asked === [] && str_starts_with($out, '200'), $out);
     file_put_contents($guard['dir'] . '/echo.php', '<?php echo $_SERVER["REQUEST_METHOD"], " ", $_GET["q"] ?? "", " ", file_get_contents("php://input");');
     [$out, $asked] = $run("echo file_get_contents('http://127.0.0.1:{$port}/echo.php?q=a');");
-    $check('and answers a plain PHP web read', $asked === [] && $out === 'GET a', $out);
+    $check('and answers a plain PHP web read, through a router page', $asked === [] && $out === 'GET a', $out);
     [$out, $asked] = $run("stream_context_set_default(['http' => ['method' => 'POST', 'content' => 'body']]); echo file_get_contents('http://localhost:{$port}/echo.php?q=b'), ' ', \$http_response_header[0];");
     $check('with its method, body and headers', $asked === [] && str_contains($out, 'POST b body HTTP/1.'), $out);
     [$out, $asked] = $run("echo @file_get_contents('https://own.invalid/x', false, stream_context_create(['http' => ['timeout' => 3]])) === false ? 'refused' : 'read';");

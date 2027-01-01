@@ -37,7 +37,8 @@ function lg_start(): array
     file_put_contents("{$dir}/prepend.php", <<<PHP
 <?php
 stream_context_set_default(['http' => ['proxy' => 'tcp://127.0.0.1:{$port}', 'request_fulluri' => true]]);
-if (in_array('https', stream_get_wrappers(), true)) {
+// A web server with a router page runs this twice in one request.
+if (!class_exists('SnapTestGuardHttps', false) && in_array('https', stream_get_wrappers(), true)) {
     final class SnapTestGuardHttps {
         public \$context;
         public function stream_open(string \$path): bool {
