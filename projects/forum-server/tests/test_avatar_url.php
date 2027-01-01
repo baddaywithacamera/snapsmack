@@ -88,6 +88,22 @@ check(refused('https://baddaywithacamera.ca.evil.example/a.png', $site) === 'AVA
 check(refused('https://baddaywithacamera.ca/' . str_repeat('a', 500), $site) === 'AVATAR_TOO_LONG',
       'an over-long URL is refused before anything else');
 
+// --- a site in a folder of a shared domain --------------------------------------
+$folder = 'example.com/alice';
+check(clean_avatar_url('https://example.com/alice/uploads/a.png', $folder)
+      === 'https://example.com/alice/uploads/a.png', 'a site in a folder keeps its own avatar');
+foreach ([
+    'https://example.com/bob/uploads/a.png'             => 'a neighbour\'s folder',
+    'https://example.com/a.png'                         => 'the site at the top of the domain',
+    'https://example.com/alice2/a.png'                  => 'a folder whose name only starts the same',
+    'https://example.com/alice/../bob/a.png'            => 'a path that climbs out',
+    'https://example.com/alice/%2e%2e/bob/a.png'        => 'an encoded path that climbs out',
+    'https://example.com/alice/..\\bob/a.png'           => 'a backslash path that climbs out',
+    'https://evil.example/alice/a.png'                  => 'the same folder on another domain',
+] as $url => $what) {
+    check(refused($url, $folder) === 'AVATAR_WRONG_HOST', "a site in a folder cannot use {$what}");
+}
+
 echo "\n" . ($failed ? "FAILED: $failed" : "ALL PASS") . "\n";
 exit($failed ? 1 : 0);
 

@@ -195,9 +195,19 @@ function clean_avatar_url(string $url, string $domain): string {
     if (strtolower($parts['scheme']) !== 'https') {
         api_error(400, 'AVATAR_NOT_HTTPS', 'avatar_url must be https.');
     }
-    if (strtolower($parts['host']) !== strtolower($domain)) {
+    // A site may live in a folder of a shared domain. Its address then includes the
+    // folder, and the picture must sit inside that folder.
+    $own = parse_url('https://' . $domain) ?: [];
+    if (strtolower($parts['host']) !== strtolower((string)($own['host'] ?? ''))) {
         api_error(400, 'AVATAR_WRONG_HOST',
             'avatar_url must be on your own domain (' . $domain . ').');
+    }
+    $folder = strtolower(trim((string)($own['path'] ?? ''), '/'));
+    $path   = rawurldecode((string)($parts['path'] ?? ''));
+    if ($folder !== '' && (!str_starts_with(strtolower($path), '/' . $folder . '/')
+        || preg_match('#(?:^|/)\.{1,2}(?:/|$)|\\\\#', $path))) {
+        api_error(400, 'AVATAR_WRONG_HOST',
+            'avatar_url must be on your own site (' . $domain . ').');
     }
     return $url;
 }
