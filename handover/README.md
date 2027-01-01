@@ -17,7 +17,7 @@ Described on 31 December 2026, at commit `acf5bc9bd` of the `dev` branch. Sectio
 ## Where to start
 
 - **Something is broken right now:** the next heading.
-- **You want to run this project yourself:** [12-adopting.md](12-adopting.md).
+- **You want to run this project yourself:** [11-adopting.md](11-adopting.md).
 - **You want to understand it first:** [01-map.md](01-map.md), then [02-request-paths.md](02-request-paths.md).
 
 | File | What it covers |
@@ -32,7 +32,7 @@ Described on 31 December 2026, at commit `acf5bc9bd` of the `dev` branch. Sectio
 | [08-backups.md](08-backups.md) | What is backed up, and restoring |
 | [09-outside-services.md](09-outside-services.md) | Companies the project depends on |
 | [10-working-method.md](10-working-method.md) | How the work is done, and the standing rules |
-| [12-adopting.md](12-adopting.md) | Taking the project over |
+| [11-adopting.md](11-adopting.md) | Taking the project over |
 | [CHANGES.md](CHANGES.md) | What changed in the setup, and when |
 
 ## How to read the labels
