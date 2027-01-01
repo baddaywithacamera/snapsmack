@@ -618,8 +618,8 @@ $parts  = $path !== '' ? explode('/', $path) : [];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /register
-// Register a new install. Idempotent: re-registering the same domain returns
-// the existing key so a lost key can be recovered.
+// Register a new install. An address that is already registered is answered
+// only when the caller sends that install's own key.
 // ─────────────────────────────────────────────────────────────────────────────
 if ($method === 'POST' && $path === 'register') {
     $b            = body();
@@ -648,6 +648,11 @@ if ($method === 'POST' && $path === 'register') {
     $stmt->execute([$domain]);
     $existing = $stmt->fetch();
     if ($existing) {
+        $sent = preg_match('/^Bearer\s+(.+)$/i', $_SERVER['HTTP_AUTHORIZATION'] ?? '', $m) ? trim($m[1]) : '';
+        if (!hash_equals((string)$existing['api_key'], $sent)) {
+            // The site's own forum page shows this sentence to its owner.
+            api_error(409, 'ALREADY_REGISTERED', 'This address is already registered on the forum, and this site no longer has its forum key. Ask the forum\'s administrator for a new one.');
+        }
         $pdo->prepare(
             "UPDATE ss_forum_installs SET display_name = ?, ss_version = ?, last_seen_at = NOW() WHERE domain = ?"
         )->execute([$display_name, $ss_version, $domain]);

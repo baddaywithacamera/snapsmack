@@ -1863,6 +1863,23 @@
         "predicates": 11,
         "thresholds": []
     },
+    "forum-register-mariadb-regression.php": {
+        "assertions": 11,
+        "predicates": 5,
+        "thresholds": [
+            60,
+            60,
+            64,
+            64,
+            100,
+            200,
+            200,
+            200,
+            201,
+            201,
+            409
+        ]
+    },
     "frame-token-contract.php": {
         "assertions": 58,
         "predicates": 25,
