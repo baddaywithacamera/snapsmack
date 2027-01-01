@@ -44,22 +44,38 @@ class EditorRowFitter(QObject):
     COLD SNAP shortens that row by the width of the whole window. Here the
     WordPress panel takes part of it, so the words were cut off. This measures
     the room there is, shortens the words, and then hides the least needed.
+
+    COLD SNAP puts its long words back whenever the editor changes size. Those
+    words must not change the editor's size in turn, or the two undo each other
+    for ever, so SourceFold gives the editor a minimum width that leaves them out.
     """
 
     def __init__(self, take):
         super().__init__(take)
         self.take = take
+        self.fits = 0             # counted so a test can see the row settle
+        self._too_narrow = None   # the width at which even the last step was not enough
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self.fit)
         for widget in (take, take.body.format_strip):   # the strip is as wide as the row
             widget.installEventFilter(self)
-        take.details_toggle_btn.toggled.connect(lambda _open: QTimer.singleShot(0, self.fit))
+        take.details_toggle_btn.toggled.connect(lambda _open: self._timer.start(0))
 
-    def eventFilter(self, _watched, event):
+    def eventFilter(self, watched, event):
         if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
-            QTimer.singleShot(0, self.fit)
+            self._timer.start(0)
+        elif event.type() == QEvent.Type.LayoutRequest and watched is self.take:
+            # Words changed without a change of size.
+            room = self.take.body.format_strip.width()
+            if room != self._too_narrow and self.take.act_layout.minimumSize().width() > room:
+                self._timer.start(0)
         return False
 
     def fit(self):
+        self.fits += 1
         take, row = self.take, self.take.act_layout
+        room = take.body.format_strip.width()
         widgets = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget()]
         zoom = widgets[widgets.index(take._page_hint_lbl) + 1:]
         preview = [take.preview_desktop_btn, take.preview_phone_btn]
@@ -84,8 +100,11 @@ class EditorRowFitter(QObject):
                      lambda: take.details_toggle_btn.setText(take.details_toggle_btn.text()[:1])):
             step()
             row.invalidate()
-            if row.minimumSize().width() <= take.body.format_strip.width():
+            if row.minimumSize().width() <= room:
+                self._too_narrow = None
                 break
+        else:
+            self._too_narrow = room
         take.layout().invalidate()
         take.layout().activate()
 
@@ -123,9 +142,12 @@ class SourceFold(QFrame):
 
     def fit(self, width: int):
         take = self.take
-        room = width - self.source.minimumWidth() - take.photos_tray.width() - take.blocks_tray.width()
-        fold = (take.photos_open() and not self.source._busy
-                and room < take.body.format_strip.minimumSizeHint().width())
+        need = (take.photos_tray.width() + take.blocks_tray.width()
+                + take.body.format_strip.minimumSizeHint().width())
+        room = width - self.source.minimumWidth()
+        fold = take.photos_open() and not self.source._busy and room < need
+        # Never the words in the bottom row: see EditorRowFitter.
+        take.setMinimumWidth(need if fold else max(1, min(need, room)))
         self.source.setVisible(not fold)
         self.setVisible(fold)
 

@@ -90,6 +90,10 @@ def _check(out: Path, result: dict) -> None:
             end = time.monotonic() + 0.5
             wait(lambda: time.monotonic() > end, 1)
             place = f"{width}, blocks {blocks}, photos {photos_open}"
+            fits, end = window._row_fitter.fits, time.monotonic() + 0.5
+            wait(lambda: time.monotonic() > end, 1)
+            if window._row_fitter.fits != fits:
+                result["cut_off"].append(f"{place}: the bottom row never settles")
             strip, tray = window.take.body.format_strip, window.take.photos_tray
             if tray.mapTo(window, QPoint(tray.width(), 0)).x() > window.width():
                 result["cut_off"].append(f"{place}: the photos run off the edge")

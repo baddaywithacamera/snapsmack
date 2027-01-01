@@ -174,6 +174,21 @@ class ShellTests(unittest.TestCase):
         self.assertTrue(w.source.isVisible())
         self.assertFalse(w.take.photos_open())
 
+    def test_the_bottom_row_settles_and_fits_again(self):
+        """It and COLD SNAP's resize code must not undo each other for ever."""
+        w = self._shown()
+        row = w.take.act_layout
+        for width in (1180, 1366, 1480, 1600):
+            for blocks, photos in ((False, False), (True, False), (False, True), (True, True)):
+                with self.subTest(width=width, blocks=blocks, photos=photos):
+                    self._settled(w, width, blocks, photos)
+                    fits = w._row_fitter.fits
+                    self._settled(w, width, blocks, photos)
+                    self.assertEqual(w._row_fitter.fits, fits, "the window was left alone")
+                    w.take._sync_block_tray_width()   # COLD SNAP's long words
+                    self._settled(w, width, blocks, photos)
+                    self.assertLessEqual(row.minimumSize().width(), w.take.body.format_strip.width())
+
     def test_a_pull_that_fails_is_still_seen(self):
         w = self._shown()
         self._settled(w, 1180, False, False)

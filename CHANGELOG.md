@@ -18,6 +18,7 @@
 - **Signing in with a recovery code at the two-factor step asks for a new password again.** A change made on 31 December, never released, sent you straight to the dashboard instead. (SS-2225)
 - **Two Recovery Kit imports on the same server can no longer mix up their files.** Each import unpacks into a folder of its own and always removes it afterwards, including when the kit is refused. (SS-2224)
 - **SMACKPRESS 0.3.2: the photos fit in a small window.** The WordPress side folds to a strip while the photos are open and comes back when you close them. It stays open during a pull, so you still see an error. (SS-2246)
+- **SMACKPRESS 0.3.2: the buttons under the editor stay still.** In 0.3.1, at some window sizes, they could switch between long and short words without stopping and keep the computer busy. (SS-2246)
 - **SMACKPRESS 0.3.1 starts again.** The built program had been missing the parts that draw a mosaic, the preview could close the whole program, and the bottom buttons were cut off in a small window. (SS-2246)
 - Archive Appearance: the Thumbnail Frame tip now lists HIP TO BE SQUARE, which the setting also reaches.
 - **SNAP HQ 0.7.65 fits a maximised window again.** On a 1920x1080 screen the tiles grew 44 pixels taller than the window, so HQ scrolled. It now works out how far to grow from the height its tiles really need.
