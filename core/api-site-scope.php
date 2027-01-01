@@ -85,8 +85,8 @@ if (!function_exists('snap_api_site_scope_host')) {
         $url = parse_url($scheme === '' ? "https://{$v}" : $v) ?: [];
         $host = snap_api_site_scope_host((string)($url['host'] ?? ''));
         if ($host === '') return '';
-        $port = (int)($url['port'] ?? 0);
-        if ($port === (['http' => 80, 'https' => 443][$scheme] ?? 0)) $port = 0;
+        $port = $url['port'] ?? null;
+        if ($port === (['http' => 80, 'https' => 443][$scheme] ?? null)) $port = null;
         $path = preg_replace_callback('/%([0-9a-f]{2})|[^a-z0-9\/:@!$&\'()*+,;=._~%-]/i', static function (array $m): string {
             if (!isset($m[1])) return sprintf('%%%02X', ord($m[0]));
             $char = chr((int)hexdec($m[1]));
@@ -94,7 +94,7 @@ if (!function_exists('snap_api_site_scope_host')) {
         }, (string)($url['path'] ?? ''));
         $path = rtrim($path, '/');
         if (preg_match('#^(.*)/[^/]*\.php$#i', $path, $m)) $path = $m[1];
-        return $host . ($port ? ":{$port}" : '') . ($path === '' ? '/' : $path);
+        return $host . ($port === null ? '' : ":{$port}") . ($path === '' ? '/' : $path);
     }
 
     /** This site's exact address from its site_url setting, or '' when that is not set. */

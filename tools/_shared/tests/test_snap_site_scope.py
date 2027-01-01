@@ -65,7 +65,7 @@ class HeaderTests(unittest.TestCase):
             "https://example.com:443/alice": "example.com/alice",
             "http://localhost:8080/bob": "localhost:8080/bob",
             "https://example.com/caf\u00e9": "example.com/caf%C3%A9",
-            "https://example.com:bad/alice": "example.com/alice",
+            "https://example.com:bad/alice": "", "https://example.com:99999/alice": "",
             "": "", None: "",
         }.items():
             with self.subTest(v=v):
@@ -76,6 +76,7 @@ class HeaderTests(unittest.TestCase):
             for r in json.load(f):
                 with self.subTest(case=r["case"]):
                     site = S.site_of(r["address"])
+                    self.assertEqual(site, r["site_address"])
                     _, _, digest = r["site_key"].partition("--")
                     if digest:
                         self.assertEqual(hashlib.sha256(site.rstrip("/").encode()).hexdigest(), digest)

@@ -20,13 +20,13 @@ export async function sharedHome() {
     return _root;
 }
 
-/**
- * Normalise a site URL/hostname to a safe folder name — the SAME algorithm as
- * snap_home.site_key(): lowercase host; [^a-z0-9.-] → '-'; strip leading/trailing
- * '.-'; collapse repeated '-'. COLD SNAP / SYBU key the shared library this way
- * too, so a given blog lands in ONE shared folder across all tools.
- */
+/** Use the desktop backend's shared address rule for the profile and library. */
 export function siteKey(site) {
+    return invoke('site_storage_key', { siteUrl: String(site || '').trim() });
+}
+
+/** Read old hostname-keyed profile names without using their retired vault slot. */
+export function legacySiteKey(site) {
     const raw = String(site || '').trim();
     if (!raw) throw new Error('site is empty');
     // Match Python snap_home.site_key() EXACTLY. It uses urlparse().hostname, which

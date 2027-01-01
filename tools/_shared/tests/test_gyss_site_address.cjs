@@ -1,0 +1,85 @@
+// SNAPSMACK_EOF_HEADER: last non-empty line is the canonical JavaScript EOF marker.
+// Run with node --experimental-vm-modules. Both real frontends use a fake
+// desktop bridge so no credentials, files outside the test, or network are used.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const tools = path.resolve(__dirname, '../..');
+const vectors = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/site-addresses.json'), 'utf8'));
+const keys = new Map(vectors.map(row => [row.address, row.site_key]));
+const root = 'https://member.example.test/';
+const alice = root + 'alice';
+const bob = root + 'bob/';
+const folder = '/fixture/shared_library/profiles';
+const legacy = folder + '/member.example.test.json';
+const keyRoot = keys.get(root);
+const keyAlice = keys.get(alice);
+const keyBob = keys.get(bob);
+
+async function checkFrontend(directory) {
+    const legacyBytes = JSON.stringify({schema: 2, site_url: alice, name: 'Alice', extras: {notes: 'Keep this'}});
+    const files = new Map([[legacy, legacyBytes], ['/fixture/config_files/gyss/profiles/.migrated_to_shared', 'done']]);
+    const vault = new Map([[keyRoot, 'fixture-old-key-with-no-proven-owner']]);
+    const context = vm.createContext({TextEncoder, TextDecoder, atob, btoa, console});
+
+    async function invoke(command, args = {}) {
+        switch (command) {
+        case 'shared_home': return '/fixture';
+        case 'site_storage_key': {
+            assert(keys.has(args.siteUrl), args.siteUrl);
+            return keys.get(args.siteUrl);
+        }
+        case 'list_dir': return [...files.keys()].filter(name => path.posix.dirname(name) === args.path);
+        case 'read_file':
+            if (!files.has(args.path)) throw new Error('not found');
+            return files.get(args.path);
+        case 'write_file': files.set(args.path, args.content); return;
+        case 'shared_site_credential': throw new Error('no discovered credential');
+        case 'gyss_vault_get': return vault.get(args.account) || '';
+        case 'gyss_vault_set': vault.set(args.account, args.secret); return;
+        default: throw new Error(`Unexpected command: ${command}`);
+        }
+    }
+    const imports = {
+        '@tauri-apps/api/core': new vm.SyntheticModule(['invoke'], function () {
+            this.setExport('invoke', invoke);
+        }, {context}),
+        '@tauri-apps/api/path': new vm.SyntheticModule(['join'], function () {
+            this.setExport('join', async (...segments) => path.posix.join(...segments));
+        }, {context}),
+        './paths.js': new vm.SourceTextModule(fs.readFileSync(path.join(directory, 'paths.js'), 'utf8'), {context}),
+    };
+    const entry = new vm.SourceTextModule(fs.readFileSync(path.join(directory, 'profiles.js'), 'utf8'), {context});
+    await entry.link(specifier => {
+        assert(imports[specifier], specifier);
+        return imports[specifier];
+    });
+    await entry.evaluate();
+    const { loadProfile, listProfiles, saveProfile, touchProfile } = entry.namespace;
+
+    await assert.rejects(loadProfile(legacy), /no GYSS key/);
+    await touchProfile(legacy, '2027-01-01T00:00:00Z');
+    assert.equal(files.get(legacy), legacyBytes);
+
+    const alicePath = await saveProfile({site_url: alice, name: 'Alice', api_key: 'fixture-alice'});
+    const bobPath = await saveProfile({site_url: bob, name: 'Bob', api_key: 'fixture-bob'});
+    assert.equal(alicePath, `${folder}/${keyAlice}.json`);
+    assert.equal(bobPath, `${folder}/${keyBob}.json`);
+    assert.equal((await loadProfile(alicePath)).api_key, 'fixture-alice');
+    assert.equal((await loadProfile(bobPath)).api_key, 'fixture-bob');
+    assert.equal(Array.from(await listProfiles(), profile => profile.name).join(','), 'Alice,Bob');
+    await assert.rejects(saveProfile({site_url: root, api_key: 'fixture-root'}), /legacy profile/);
+    assert.equal(files.get(legacy), legacyBytes);
+    assert.equal(vault.get(keyRoot), 'fixture-old-key-with-no-proven-owner');
+}
+
+(async () => {
+    for (const directory of ['gyss/src/scripts', 'linux/gyss/web/scripts']) {
+        await checkFrontend(path.join(tools, directory));
+        console.log(`PASS ${directory}`);
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+
+// ===== SNAPSMACK EOF =====

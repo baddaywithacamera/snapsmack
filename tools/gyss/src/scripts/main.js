@@ -468,7 +468,7 @@ function bindFilterTab() {
 async function refreshLibraryStatus() {
     if (!state.activeProfile) return;
     try {
-        const st = await libraryStatus(hostnameFor(state.activeProfile.site_url));
+        const st = await libraryStatus(await hostnameFor(state.activeProfile.site_url));
         setStatus('library-status',
             st.exists
                 ? `Local library: ${st.count} images · last synced ${fmtDate(st.synced_at)}`
@@ -513,7 +513,7 @@ async function doSyncLibrary() {
 /** Build a normal sort session from the LOCAL library — no blog connection needed. */
 async function browseLibrary() {
     if (!state.activeProfile) { toast('Connect to a site first.', 'error'); return; }
-    const hostname = hostnameFor(state.activeProfile.site_url);
+    const hostname = await hostnameFor(state.activeProfile.site_url);
     const st = await libraryStatus(hostname);
     if (!st.exists) { toast('No local library yet — SYNC LIBRARY first.', 'error'); return; }
 
@@ -1181,7 +1181,7 @@ async function runEnrichment() {
             try {
                 const cache = await state.api.enrichmentCache(Math.max(0, Math.floor(Date.now() / 1000) - 10));
                 const merged = await invoke('enrichment_cache_merge', {
-                    path: await catalogPath(hostnameFor(state.activeProfile.site_url)),
+                    path: await catalogPath(await hostnameFor(state.activeProfile.site_url)),
                     records: cache.records || [],
                 });
                 if ((merged.collisions || []).length) {

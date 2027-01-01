@@ -37,9 +37,9 @@ def _checks():
                    "api_key": "REAL-KEY-123"})
     assert os.path.basename(path) == "foreverphotograph.ing.json", path
     assert P.load_by_site("https://foreverphotograph.ing")["api_key"] == "REAL-KEY-123"
-    # trivial formatting differences (case, trailing slash, path) still resolve —
+    # trivial formatting differences (case and trailing slash) still resolve —
     # both sides normalise through site_key(), so no false tamper-trip.
-    assert P.load_by_site("https://FOREVERphotograph.ing/gallery/") is not None
+    assert P.load_by_site("https://FOREVERphotograph.ing/") is not None
     assert any(p["name"] == "Forever" for p in P.list_profiles())
     assert P.load_by_name("Forever") is not None
     n += 1

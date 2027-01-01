@@ -5,25 +5,9 @@ use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
-fn site_key(site_url: &str) -> Result<String, String> {
-    let parsed = reqwest::Url::parse(site_url)
-        .or_else(|_| reqwest::Url::parse(&format!("https://{}", site_url)))
-        .map_err(|_| "Invalid site URL".to_string())?;
-    let host = parsed.host_str().ok_or_else(|| "Site URL has no host".to_string())?;
-    let mut out = String::new();
-    let mut dash = false;
-    for ch in host.to_lowercase().chars() {
-        if ch.is_ascii_alphanumeric() || ch == '.' || ch == '-' {
-            if ch == '-' && dash { continue; }
-            dash = ch == '-';
-            out.push(ch);
-        } else if !dash {
-            out.push('-'); dash = true;
-        }
-    }
-    let clean = out.trim_matches(&['.', '-'][..]).to_string();
-    if clean.is_empty() { Err("Site URL has no usable host".into()) } else { Ok(clean) }
-}
+#[path = "../../../_shared/site_address.rs"]
+mod site_address;
+pub(crate) use site_address::site_key;
 
 #[cfg(windows)]
 fn native_read(site_url: &str, key_type: &str) -> Result<String, String> {
