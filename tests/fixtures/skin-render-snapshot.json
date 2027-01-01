@@ -1019,8 +1019,8 @@
     },
     "hip-to-be-square/archive": {
         "images": [
-            "/media/first-square-crop.jpg",
-            "/media/second-square-crop.jpg"
+            "/media/first-whole-print.jpg",
+            "/media/second-whole-print.jpg"
         ],
         "stylesheets": [
             "",
@@ -1082,7 +1082,7 @@
         "links": 3,
         "headings": 1,
         "words": 21,
-        "text_sha256": "2b1e88af19f5367a9741367558e18883270dc83bc171ed8165955b9a1d720dc5"
+        "text_sha256": "d8e558261331e7a4780f3e2ee5370883de16bd8e497a3b89c6de06a00dfdcc8c"
     },
     "hip-to-be-square/post": {
         "images": [],
@@ -1094,7 +1094,7 @@
         "links": 3,
         "headings": 1,
         "words": 16,
-        "text_sha256": "33c89a51286e02ea0c6f84b497783a760702d614b7483b30be6f34449e4d8822"
+        "text_sha256": "f3e8a0e8893b977175659f3b85c60a122edefd90e35006beaf264ef436d20373"
     },
     "hip-to-be-square/post-mixed": {
         "images": [
@@ -1108,7 +1108,7 @@
         "links": 3,
         "headings": 1,
         "words": 36,
-        "text_sha256": "f5f86ff4ac3e4344085d40b762a07153677f5f62368a6e430d224fe2d03cdda7"
+        "text_sha256": "496973bc234b1d601e4cd13d9a7ccea0515a6c6be058f935ed2aa4ebe65f76b1"
     },
     "impact-printer/archive": {
         "images": [
