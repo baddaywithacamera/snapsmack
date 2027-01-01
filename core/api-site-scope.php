@@ -161,6 +161,7 @@ if (!function_exists('snap_api_site_scope_host')) {
                 'site'  => $own,
             ]);
         }
+        $same_domain = $declared_host === $own;
         // Same domain: a tool that named one exact site must have reached that one.
         if ($declared_host === $own) {
             $declared_site = snap_api_site_scope_site($declared);
@@ -173,7 +174,10 @@ if (!function_exists('snap_api_site_scope_host')) {
         if ($own !== '' && $declared_host !== $own) {
             snap_api_site_scope_refuse([
                 'ok'       => false,
-                'error'    => "Wrong site: this request was meant for {$declared_host} but reached {$own}. Refused.",
+                'error'    => "Wrong site: this request was meant for {$declared_host} but reached {$own}. Refused."
+                    // On one domain this can also be one site with two spellings of its address.
+                    . ($same_domain ? " If they are the same site, one address is wrong: correct the site's address saved in the tool, "
+                        . "or BASE SITE URL on this site's Configuration page." : ''),
                 'code'     => 'wrong_site',
                 'declared' => $declared_host,
                 'site'     => $own,

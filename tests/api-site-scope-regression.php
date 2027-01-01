@@ -84,6 +84,10 @@ foreach (['shared.example/bob', 'shared.example/', 'shared.example/alice/more', 
 }
 $r = run($alice, 'POST', $B, 'shared.example/bob');
 st($r['declared'] === 'shared.example/bob' && $r['site'] === 'shared.example/alice', 'the refusal names both exact sites');
+st(str_contains($r['error'], 'shared.example/bob') && str_contains($r['error'], 'shared.example/alice') && str_contains($r['error'], 'saved in the tool') && str_contains($r['error'], 'BASE SITE URL'),
+    'on one domain the message names both addresses and where to correct each');
+st(!str_contains(run($alice, 'POST', $B, 'elsewhere.example/')['error'], 'BASE SITE URL'), 'a different domain is simply the wrong site');
+st(str_contains((string)file_get_contents($root . '/smack-settings.php'), '<label>BASE SITE URL</label>'), 'the Configuration page still uses that label');
 st(run($top, 'POST', $B, 'shared.example/') === null && (run($top, 'POST', $B, 'shared.example/alice')['code'] ?? '') === 'wrong_site', 'the site at the top takes its own writes and not a folder\'s');
 st(run($alice, 'POST', $B, 'shared.example') === null && run($top, 'POST', $B, 'shared.example') === null, 'an older tool, which names only the domain, still works on both');
 st(run($alice, 'GET', $B, 'shared.example/bob') === null, 'a read is still never refused');
