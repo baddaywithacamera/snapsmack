@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+PAIR_SEATS = ("claude-pm", "claude-pm-2", "claude-code", "codex", "gemini", "muse")
+
 
 class BoothStore:
     def __init__(self, path: str | Path):
@@ -77,6 +79,9 @@ class BoothStore:
         return hashlib.sha256(code.encode("utf-8")).hexdigest()
 
     def issue_pair_code(self, actor: str, scopes: list[str], ttl: int = 300) -> str:
+        actor = actor.strip()
+        if actor not in PAIR_SEATS:
+            raise ValueError(f"Unknown pairing seat: {actor!r}")
         code = "-".join((secrets.token_hex(2), secrets.token_hex(2), secrets.token_hex(2))).upper()
         now = int(time.time())
         with self._connect() as db:
@@ -96,7 +101,7 @@ class BoothStore:
                 "SELECT * FROM pair_codes WHERE code_hash=? AND used_at IS NULL AND expires_at>=?",
                 (digest, now),
             ).fetchone()
-            if not row:
+            if not row or row["actor"] not in PAIR_SEATS:
                 return None
             scopes = json.loads(row["scopes_json"])
             if required_scope is not None and required_scope not in scopes:

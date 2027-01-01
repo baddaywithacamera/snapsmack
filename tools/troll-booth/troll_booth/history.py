@@ -178,7 +178,7 @@ class ConversationStore:
         results.reverse()
         return results
 
-    def search(self, query: str, room_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def search(self, query: str, room_id: str | None = None, limit: int = 50, sender: str | None = None) -> list[dict[str, Any]]:
         if not query.strip():
             return []
         limit = max(1, min(limit, 200))
@@ -190,6 +190,9 @@ class ConversationStore:
         if room_id:
             sql += " AND m.room_id=?"
             params.append(room_id)
+        if sender and sender.strip():
+            sql += " AND m.sender=?"
+            params.append(sender.strip())
         sql += " ORDER BY rank, m.created_at DESC LIMIT ?"
         params.append(limit)
         with self._connect() as db:
@@ -369,10 +372,11 @@ class MariaConversationStore:
         rows.reverse()
         return [self._message_dict(row) for row in rows]
 
-    def search(self, query: str, room_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def search(self, query: str, room_id: str | None = None, limit: int = 50, sender: str | None = None) -> list[dict[str, Any]]:
         if not query.strip(): return []
         sql, params = "SELECT * FROM troll_messages WHERE MATCH(sender,body) AGAINST(%s IN NATURAL LANGUAGE MODE)", [query]
         if room_id: sql += " AND room_id=%s"; params.append(room_id)
+        if sender and sender.strip(): sql += " AND sender=%s"; params.append(sender.strip())
         sql += " ORDER BY created_at DESC LIMIT %s"; params.append(max(1, min(limit, 200)))
         with self._connect() as db:
             with db.cursor() as cursor:

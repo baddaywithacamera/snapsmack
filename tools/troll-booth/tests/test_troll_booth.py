@@ -26,12 +26,18 @@ class StoreTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_pair_code_is_single_use(self) -> None:
-        code = self.store.issue_pair_code("claude", ["booth:read"], ttl=60)
-        self.assertEqual(self.store.consume_pair_code(code)["actor"], "claude")
+        code = self.store.issue_pair_code("claude-pm", ["booth:read"], ttl=60)
+        self.assertEqual(self.store.consume_pair_code(code)["actor"], "claude-pm")
         self.assertIsNone(self.store.consume_pair_code(code))
 
+    def test_pair_code_rejects_unlisted_seat(self) -> None:
+        with self.assertRaises(ValueError):
+            self.store.issue_pair_code("claude", ["booth:read"], ttl=60)
+        with self.assertRaises(ValueError):
+            self.store.issue_pair_code("attacker", ["booth:read", "booth:write"], ttl=60)
+
     def test_job_claim_is_single_consumer(self) -> None:
-        job_id = self.store.enqueue("claude", "apps.list", {}, "test", None)
+        job_id = self.store.enqueue("claude-pm", "apps.list", {}, "test", None)
         claimed = self.store.claim()
         self.assertEqual(claimed["id"], job_id)
         self.assertIsNone(self.store.claim())
@@ -94,7 +100,7 @@ class ConversationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             store = ConversationStore(Path(directory) / "history.sqlite3")
             first = store.append("ops", "sean", "Check the Pixelfed queue", ticket_id="TW-12")
-            second = store.append("ops", "claude", "Pixelfed queue is clear", ticket_id="TW-12")
+            second = store.append("ops", "claude-pm", "Pixelfed queue is clear", ticket_id="TW-12")
             messages = store.messages("ops")
             self.assertEqual([message["id"] for message in messages], [first, second])
             self.assertEqual(messages[1]["previous_hash"], messages[0]["message_hash"])
@@ -123,25 +129,25 @@ class ConversationTests(unittest.TestCase):
             posted = registry.execute(
                 "conversation.post",
                 {"room_id": "build", "body": "I am changing the bridge"},
-                actor="claude",
+                actor="claude-pm",
             )
             self.assertTrue(posted["posted"])
-            self.assertEqual(ConversationStore(history).messages("build")[0]["sender"], "claude")
+            self.assertEqual(ConversationStore(history).messages("build")[0]["sender"], "claude-pm")
 
             claimed = registry.execute(
-                "scope.claim", {"scope": "tools/troll-booth", "task_id": "TB-2"}, actor="claude"
+                "scope.claim", {"scope": "tools/troll-booth", "task_id": "TB-2"}, actor="claude-pm"
             )
             self.assertTrue(claimed["claimed"])
             conflict = registry.execute(
                 "scope.claim", {"scope": "tools/troll-booth", "task_id": "TB-3"}, actor="codex"
             )
             self.assertFalse(conflict["claimed"])
-            self.assertEqual(conflict["conflict"]["actor"], "claude")
+            self.assertEqual(conflict["conflict"]["actor"], "claude-pm")
             self.assertFalse(
                 registry.execute("scope.release", {"scope": "tools/troll-booth"}, actor="codex")["released"]
             )
             self.assertTrue(
-                registry.execute("scope.release", {"scope": "tools/troll-booth"}, actor="claude")["released"]
+                registry.execute("scope.release", {"scope": "tools/troll-booth"}, actor="claude-pm")["released"]
             )
 
 
@@ -168,7 +174,7 @@ class OAuthTests(unittest.TestCase):
             )
             approval_url = asyncio.run(provider.authorize(client, params))
             request_id = approval_url.rsplit("=", 1)[1]
-            code = store.issue_pair_code("claude", ["booth:read"], ttl=60)
+            code = store.issue_pair_code("claude-pm", ["booth:read"], ttl=60)
             redirect = provider.approve(request_id, code)
             self.assertIn("https://claude.ai/api/mcp/auth_callback", redirect)
             self.assertIsNone(provider.approve(request_id, code))
@@ -189,7 +195,7 @@ class OAuthTests(unittest.TestCase):
                     redirect_uri_provided_explicitly=True,
                 )
                 request_id = asyncio.run(provider.authorize(client, params)).rsplit("=", 1)[1]
-                code = store.issue_pair_code("claude", ["booth:read"], ttl=60)
+                code = store.issue_pair_code("claude-pm", ["booth:read"], ttl=60)
 
                 self.assertIsNone(provider.approve(request_id, code))
                 self.assertIn(request_id, provider.pending)
@@ -223,7 +229,7 @@ class OAuthTests(unittest.TestCase):
             )
             approval_url = asyncio.run(provider.authorize(client, params))
             request_id = approval_url.rsplit("=", 1)[1]
-            code = store.issue_pair_code("claude", ["booth:read", "booth:write"], ttl=60)
+            code = store.issue_pair_code("claude-pm", ["booth:read", "booth:write"], ttl=60)
             provider.approve(request_id, code)
             issued = next(iter(provider.codes.values()))
             self.assertEqual(issued.scopes, ["booth:read", "booth:write"])
@@ -250,10 +256,61 @@ class OAuthTests(unittest.TestCase):
             )
             approval_url = asyncio.run(provider.authorize(client, params))
             request_id = approval_url.rsplit("=", 1)[1]
-            code = store.issue_pair_code("claude", ["booth:read", "booth:write"], ttl=60)
+            code = store.issue_pair_code("claude-pm", ["booth:read", "booth:write"], ttl=60)
             provider.approve(request_id, code)
             issued = next(iter(provider.codes.values()))
             self.assertEqual(issued.scopes, ["booth:read", "booth:write"])
+
+
+class NamedSeatTests(unittest.TestCase):
+    def test_oauth_preserves_paired_seat_across_exchange_and_refresh(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            store = BoothStore(Path(directory) / "booth.sqlite3")
+            provider = BoothOAuthProvider(store, "https://trollbooth.example")
+            client = OAuthClientInformationFull(
+                client_id="client-1",
+                redirect_uris=[AnyUrl("https://claude.ai/api/mcp/auth_callback")],
+            )
+            asyncio.run(provider.register_client(client))
+            params = AuthorizationParams(
+                state="s1",
+                scopes=["booth:read", "booth:write"],
+                code_challenge="challenge",
+                redirect_uri=AnyUrl("https://claude.ai/api/mcp/auth_callback"),
+                redirect_uri_provided_explicitly=True,
+                resource=None,
+            )
+            approve_url = asyncio.run(provider.authorize(client, params))
+            req_id = approve_url.split("request=")[1]
+            pair_code = store.issue_pair_code("claude-pm-2", ["booth:read", "booth:write"], ttl=60)
+            redirect_url = provider.approve(req_id, pair_code)
+            self.assertIsNotNone(redirect_url)
+            auth_code_str = redirect_url.split("code=")[1].split("&")[0]
+            auth_code = asyncio.run(provider.load_authorization_code(client, auth_code_str))
+            self.assertIsNotNone(auth_code)
+            tok = asyncio.run(provider.exchange_authorization_code(client, auth_code))
+            access = asyncio.run(provider.load_access_token(tok.access_token))
+            self.assertIsNotNone(access)
+            self.assertEqual(access.subject, "claude-pm-2")
+
+            refresh = asyncio.run(provider.load_refresh_token(client, tok.refresh_token))
+            self.assertIsNotNone(refresh)
+            refreshed = asyncio.run(provider.exchange_refresh_token(client, refresh, ["booth:read"]))
+            refreshed_access = asyncio.run(provider.load_access_token(refreshed.access_token))
+            self.assertEqual(refreshed_access.subject, "claude-pm-2")
+
+    def test_search_filters_by_sender_seat_leaving_old_history_intact(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            hist = ConversationStore(Path(directory) / "history.sqlite3")
+            hist.ensure_room("archive-recovery", "Archive Recovery")
+            hist.append("archive-recovery", "claude", "legacy deploy note")
+            hist.append("archive-recovery", "claude-code", "new deploy note")
+            all_hits = hist.search("deploy", "archive-recovery")
+            self.assertEqual(len(all_hits), 2)
+            code_hits = hist.search("deploy", "archive-recovery", sender="claude-code")
+            self.assertEqual([h["sender"] for h in code_hits], ["claude-code"])
+            legacy_hits = hist.search("deploy", "archive-recovery", sender="claude")
+            self.assertEqual([h["sender"] for h in legacy_hits], ["claude"])
 
 
 class WorkerTests(unittest.TestCase):

@@ -93,12 +93,16 @@ async def conversation_messages(
     )
 
 
-@mcp.tool(description="Full-text search locally stored collaboration history, optionally within one room.")
+@mcp.tool(description="Full-text search locally stored collaboration history, optionally within one room or by sender seat.")
 async def search_conversation(
-    query: str, room_id: str | None = None, limit: int = 50, reason: str = "Search collaboration history"
+    query: str,
+    room_id: str | None = None,
+    limit: int = 50,
+    sender: str | None = None,
+    reason: str = "Search collaboration history",
 ) -> dict:
     return await _queued(
-        "conversation.search", {"query": query, "room_id": room_id, "limit": limit}, reason
+        "conversation.search", {"query": query, "room_id": room_id, "limit": limit, "sender": sender}, reason
     )
 
 

@@ -11,6 +11,7 @@ from PySide6.QtCore import QLockFile, QTimer, Qt, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -39,6 +40,7 @@ from PySide6.QtWidgets import (
 from . import __version__
 from .history import open_conversation_store
 from .secret_config import public_mariadb_settings, save_mariadb_settings
+from .store import BoothStore, PAIR_SEATS
 
 
 ROOT = Path(os.environ.get("TROLL_BOOTH_HOME", Path.home() / ".troll-booth"))
@@ -215,6 +217,25 @@ class BoothWindow(QMainWindow):
 
         access_page = QWidget()
         access_box = QVBoxLayout(access_page)
+        access_box.addWidget(QLabel("Pair a chat (pick seat before issuing code)"))
+        seat_row = QHBoxLayout()
+        seat_row.addWidget(QLabel("Seat:"))
+        self.pair_seat = QComboBox()
+        self.pair_seat.addItems(list(PAIR_SEATS))
+        seat_row.addWidget(self.pair_seat, 1)
+        access_box.addLayout(seat_row)
+        self.pair_write = QCheckBox("Grant write access (post messages & claim scopes)")
+        self.pair_write.setChecked(True)
+        access_box.addWidget(self.pair_write)
+        issue_code = QPushButton("ISSUE PAIRING CODE")
+        issue_code.clicked.connect(self.issue_pairing_code)
+        access_box.addWidget(issue_code)
+        self.pair_code_status = QLabel("No pairing code issued yet.")
+        access_box.addWidget(self.pair_code_status)
+        self.pair_code_display = QLineEdit()
+        self.pair_code_display.setReadOnly(True)
+        self.pair_code_display.setPlaceholderText("Pairing code appears here after confirmation")
+        access_box.addWidget(self.pair_code_display)
         access_box.addWidget(QLabel("Agent-facing interfaces"))
         cli = QPlainTextEdit()
         cli.setReadOnly(True)
@@ -293,6 +314,28 @@ class BoothWindow(QMainWindow):
         self.showNormal()
         self.raise_()
         self.activateWindow()
+
+    def issue_pairing_code(self) -> None:
+        seat = self.pair_seat.currentText().strip()
+        if seat not in PAIR_SEATS:
+            return
+        write_enabled = self.pair_write.isChecked()
+        access_label = "read + write (can post messages and claim scopes)" if write_enabled else "read-only"
+        reply = QMessageBox.question(
+            self,
+            "Confirm Pairing Seat",
+            f"Issue a single-use pairing code for seat '{seat}' ({access_label})?\n\n"
+            f"Any message sent by this paired chat will be posted under '{seat}'.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        scopes = ["booth:read", "booth:write"] if write_enabled else ["booth:read"]
+        db_path = Path(os.environ.get("TROLL_BOOTH_DATABASE", str(ROOT / "remote.sqlite3")))
+        code = BoothStore(db_path).issue_pair_code(seat, scopes, ttl=300)
+        self.pair_code_display.setText(code)
+        self.pair_code_status.setText(f"Seat: {seat} ({'write' if write_enabled else 'read-only'}) — expires in 5 min")
 
     def refresh_visible_data(self) -> None:
         self.notify_new_messages()

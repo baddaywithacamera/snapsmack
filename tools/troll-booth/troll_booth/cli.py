@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from .history import ConversationStore, open_conversation_store
-from .store import BoothStore
+from .store import BoothStore, PAIR_SEATS
 
 
 def main() -> None:
@@ -18,7 +18,7 @@ def main() -> None:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     pair = commands.add_parser("pair-code", help="Issue a short-lived, single-use browser pairing code")
-    pair.add_argument("--actor", default="claude")
+    pair.add_argument("--actor", default="claude-pm", choices=PAIR_SEATS)
     pair.add_argument("--ttl", type=int, default=300)
     pair.add_argument("--write", action="store_true", help="Also grant collaboration write access")
     commands.add_parser("status", help="Show remote broker and worker status")
@@ -35,6 +35,7 @@ def main() -> None:
     search = history_commands.add_parser("search", help="Search local message text")
     search.add_argument("query")
     search.add_argument("--room")
+    search.add_argument("--sender")
     search.add_argument("--limit", type=int, default=50)
     history_commands.add_parser("rooms", help="List rooms")
     messages = history_commands.add_parser("messages", help="Read one room")
@@ -76,7 +77,7 @@ def main() -> None:
                 )
             )
         elif args.history_command == "search":
-            print(json.dumps(messages.search(args.query, args.room, args.limit), indent=2))
+            print(json.dumps(messages.search(args.query, args.room, args.limit, sender=args.sender), indent=2))
         elif args.history_command == "rooms":
             print(json.dumps(messages.rooms(), indent=2))
         elif args.history_command == "messages":

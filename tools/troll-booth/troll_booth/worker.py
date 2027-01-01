@@ -160,6 +160,7 @@ class CapabilityRegistry:
                     str(arguments.get("query", "")),
                     str(arguments["room_id"]) if arguments.get("room_id") else None,
                     int(arguments.get("limit", 50)),
+                    sender=str(arguments["sender"]) if arguments.get("sender") else None,
                 )
             }
         if capability == "conversation.post" and self.history:
