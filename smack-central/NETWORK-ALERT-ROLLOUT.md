@@ -1,5 +1,9 @@
 # Network Alert rollout checklist
 
+## Before any Central update: the forum
+
+A Central update also replaces the forum's files on the live website. Update only to a tag that contains commit `b559bbf07`. An older tag would put the old forum file back without saying so. Check with `git merge-base --is-ancestor b559bbf07 <tag>`, which must succeed.
+
 ## First: the order that keeps Central reachable
 
 The updater installed with 0.7.1053 copies the new Central code first and adds the new tables afterwards, in one request. Every new Central page reads `sc_admin_totp`. If that request stops half way, no Central page opens, including the one that would finish the update. (SS-2227) So, before the first update:
