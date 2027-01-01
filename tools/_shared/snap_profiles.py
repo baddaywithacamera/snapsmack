@@ -273,18 +273,29 @@ def save(profile: dict) -> str:
     previous = _read(path, validate_key=False)
     if previous and site_key(previous.get("site_url", "")) != site_key(site):
         raise ValueError("A legacy profile still occupies this address. Its data was left intact.")
-    if profile.get("api_key"):
-        snap_creds.set_site(site, "api_key", profile["api_key"])
+    primary = profile.get("api_key")
+    if primary:
+        snap_creds.set_site(site, "api_key", primary)
+        if snap_creds.get_site(site, "api_key") != primary:
+            raise RuntimeError("could not verify site credential vault write")
     extras = dict(profile.get("extras") or {})
+    preserved = {}
+    previous_extras = (previous or {}).get("extras") or {}
     for field in _SECRET_EXTRA_KEYS:
         value = extras.pop(field, None)
         if isinstance(value, str) and value:
             snap_creds.set_site(site, field, value)
             if snap_creds.get_site(site, field) != value:
                 raise RuntimeError("could not verify site credential vault write")
+        elif field in previous_extras:
+            preserved[field] = previous_extras[field]
     profile = dict(profile)
     profile["extras"] = extras
-    _atomic_write(path, _to_disk(profile))
+    record = _to_disk(profile)
+    record["extras"].update(preserved)
+    if not primary and (previous or {}).get("api_key_enc"):
+        record["api_key_enc"] = previous["api_key_enc"]
+    _atomic_write(path, record)
     return path
 
 

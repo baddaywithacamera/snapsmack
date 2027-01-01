@@ -129,6 +129,14 @@ export async function cacheProfileSiteMode(path, mode) {
     } catch { /* classification is best-effort */ }
 }
 
+async function storeVerifiedKey(account, secret) {
+    const target = { account };
+    await invoke('gyss_vault_set', { ...target, secret });
+    if (await invoke('gyss_vault_get', target) !== secret) {
+        throw new Error('Could not verify the saved GYSS key.');
+    }
+}
+
 /** Load a single profile by path. Returns profile with raw api_key + extras. */
 export async function loadProfile(path) {
     const data = await readProfile(path);
@@ -148,9 +156,8 @@ export async function loadProfile(path) {
     apiKey ||= legacyKey;
     if (!apiKey) throw new Error('Discover has no GYSS key for this site. Run Discover Fleet again.');
     if (legacyKey) {
-        await invoke('gyss_vault_set', { account: key, secret: apiKey });
+        await storeVerifiedKey(key, apiKey);
         delete extras.api_key_gyss;
-        delete extras.api_key_local;
         delete data.api_key_enc;
         data.schema = SCHEMA;
         data.extras = extras;
@@ -169,13 +176,25 @@ export async function saveProfile(profile) {
 
     let raw = null;
     try { raw = await invoke('read_file', { path }); } catch { /* new profile */ }
-    const existing = raw === null ? null : JSON.parse(raw);
-    if (existing && await siteKey(existing.site_url) !== key) {
+    let existing = null;
+    if (raw !== null) {
+        try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) existing = parsed;
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+        }
+    }
+    if (existing && Object.keys(existing).length && await siteKey(existing.site_url) !== key) {
         throw new Error('A legacy profile still occupies this address. Its data was left intact.');
     }
-    const extras = { ...(profile.extras || existing?.extras || {}) };
+    const apiKey = String(profile.api_key || '');
+    if (apiKey) await storeVerifiedKey(key, apiKey);
+    const extras = { ...existing?.extras, ...profile.extras };
     delete extras.api_key_gyss;
     delete extras.api_key_local;
+    if (existing?.extras?.api_key_local) extras.api_key_local = existing.extras.api_key_local;
+    if (!apiKey && existing?.extras?.api_key_gyss) extras.api_key_gyss = existing.extras.api_key_gyss;
     const toWrite = {
         ...existing,
         schema: SCHEMA,
@@ -184,11 +203,8 @@ export async function saveProfile(profile) {
         last_connected: profile.last_connected ?? null,
         extras,
     };
-    delete toWrite.api_key_enc;
+    if (apiKey) delete toWrite.api_key_enc;
     await invoke('write_file', { path, content: JSON.stringify(toWrite, null, 2) });
-    if (profile.api_key) {
-        await invoke('gyss_vault_set', { account: key, secret: String(profile.api_key) });
-    }
     return path;
 }
 

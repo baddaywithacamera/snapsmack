@@ -101,4 +101,24 @@ def test_damaged_legacy_key_does_not_prevent_profile_maintenance(scratch_profile
         assert snap_profiles.load_by_name("Other")["api_key"] == "other-key"
 
 
+def test_profile_save_waits_for_replacement_key_readback(scratch_profiles, monkeypatch):
+    path = Path(snap_home.profiles_dir()) / "member.example.test.json"
+    old = {"schema": 1, "site_url": ROOT, "api_key_enc": "b2xkLWtleQ=="}
+    original = json.dumps(old).encode()
+    path.write_bytes(original)
+    profile = {"name": "Root", "site_url": ROOT, "api_key": "replacement"}
+
+    with monkeypatch.context() as fail:
+        fail.setattr(snap_creds, "set_site", lambda *_: None)
+        with pytest.raises(RuntimeError, match="could not verify"):
+            snap_profiles.save(profile)
+        assert path.read_bytes() == original
+
+    snap_profiles.save({"name": "Metadata only", "site_url": ROOT})
+    assert json.loads(path.read_bytes())["api_key_enc"] == old["api_key_enc"]
+    snap_profiles.save(profile)
+    assert "api_key_enc" not in json.loads(path.read_bytes())
+    assert snap_profiles.load_by_site(ROOT)["api_key"] == "replacement"
+
+
 # ===== SNAPSMACK EOF =====
