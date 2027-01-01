@@ -1,6 +1,6 @@
 <!-- SNAPSMACK_EOF_HEADER: Last non-empty line is the canonical SNAPSMACK EOF marker. -->
 
-# 12. Adopting the project
+# 11. Adopting the project
 
 You need nobody's permission. There are two ways in.
 
