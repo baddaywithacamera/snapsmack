@@ -54,10 +54,6 @@ $excluded = [
 // it and can never excuse a later regression of the same test. Parameters are
 // ignored: an entry covers every parameter of that test function.
 $knownFailures = [
-    'hub' => [
-        'tests/test_driveby_inert_tile.py::test_driveby_tile_looks_normal_and_click_is_noop'
-            => 'SS-2135: whether DRIVE BY is a live tile is held for Sean (PM 20770)',
-    ],
 ];
 
 $only = null;

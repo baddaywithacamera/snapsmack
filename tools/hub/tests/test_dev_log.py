@@ -24,6 +24,16 @@ import pytest
 import snap_log
 
 
+def _forget_loggers():
+    """Close their files too. Windows cannot delete a folder with an open log."""
+    for name, logger in list(logging.Logger.manager.loggerDict.items()):
+        if name.startswith("snapsmack.devlogtest"):
+            for handler in list(getattr(logger, "handlers", [])):
+                logger.removeHandler(handler)
+                handler.close()
+            logging.Logger.manager.loggerDict.pop(name, None)
+
+
 @pytest.fixture()
 def clean_log(tmp_path, monkeypatch):
     """A private switch file and log folder, and a fresh logger registry."""
@@ -38,10 +48,9 @@ def clean_log(tmp_path, monkeypatch):
             logs, f"{tool}_{logname}.log"))
     monkeypatch.setattr(snap_log, "_LOGGERS", {})
     monkeypatch.setattr(snap_log, "_PRIMARY", None)
-    for name in list(logging.Logger.manager.loggerDict):
-        if name.startswith("snapsmack.devlogtest"):
-            logging.Logger.manager.loggerDict.pop(name, None)
+    _forget_loggers()
     yield logs
+    _forget_loggers()
 
 
 def _read(logs):
