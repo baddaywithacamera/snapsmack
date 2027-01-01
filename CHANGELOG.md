@@ -12,6 +12,9 @@
 
 ## 0.7.1056D - opened
 
+- An update that cannot replace a file because the server is using it now keeps the old file instead of losing it. (SS-2231)
+- SMACK CENTRAL: the sign-in lock after five wrong passwords lasts 15 minutes whatever time zones the server uses. (SS-2228)
+- PROTECT YOUR PACKAGE no longer refuses a stable release over tables that are not missing. (SS-2232)
 - **Signing in with a recovery code at the two-factor step asks for a new password again.** A change made on 31 December, never released, sent you straight to the dashboard instead. (SS-2225)
 - **Two Recovery Kit imports on the same server can no longer mix up their files.** Each import unpacks into a folder of its own and always removes it afterwards, including when the kit is refused. (SS-2224)
 - Archive Appearance: the Thumbnail Frame tip now lists HIP TO BE SQUARE, which the setting also reaches.
