@@ -317,10 +317,11 @@ Available CSS variables for this skin:
         const reason = (typeof detail === 'string' ? detail : [detail?.code, detail?.type, detail?.status, detail?.message]
             .filter(value => typeof value === 'string').join(' ')).toLowerCase().replace(/_/g, ' ');
         const status = response.status;
+        const kimiBilling = provider === 'Kimi' && detail?.type === 'exceeded_current_quota_error';
         let message;
         if (status >= 500) {
             message = `${provider} could not process the request (HTTP ${status}). Try again when the service is responding.`;
-        } else if (status === 402 || /insufficient (quota|balance|credits?)|credit balance|out of credits?|no credits?|billing (not active|required|hard limit)/.test(reason)) {
+        } else if (status === 402 || kimiBilling || /insufficient (quota|balance|credits?)|credit balance|out of credits?|no credits?|billing (not active|required|hard limit)/.test(reason)) {
             message = `${provider} reported a billing or credit problem. Check your account balance and billing settings.`;
         } else if (status === 401 || /invalid (api )?key|api key (invalid|not valid|was rejected)|incorrect api key|invalid authentication/.test(reason)) {
             message = `${provider} rejected the credentials. Check the API key in Settings.`;

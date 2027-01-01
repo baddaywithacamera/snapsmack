@@ -126,6 +126,29 @@ const server = http.createServer(async (req, res) => {
         await page.waitForFunction(() => document.getElementById('private-effect-status').textContent.includes('has not changed the preview yet'));
         assert.equal(await page.getByRole('button', { name: 'Keep on This Computer' }).isEnabled(), false);
         assert.equal(requests, 3 + refusalCases.length);
+
+        // Exercise the real Kimi adapter without sending a request off the machine.
+        await page.evaluate(() => {
+            localStorage.setItem('ohsnap_settings', JSON.stringify({
+                ai_provider: 'kimi', kimi_key: 'synthetic-credential', kimi_model: 'preview-fixture',
+            }));
+            window.kimiFixtureRequests = 0;
+            const originalFetch = window.fetch;
+            window.fetch = (url, options) => {
+                if (url !== 'https://api.moonshot.ai/v1/chat/completions') return originalFetch(url, options);
+                window.kimiFixtureRequests++;
+                return Promise.resolve(new Response(JSON.stringify({
+                    error: { type: 'exceeded_current_quota_error',
+                        message: 'Check your plan and billing details. Request key synthetic-credential.' },
+                }), { status: 429, headers: { 'Content-Type': 'application/json' } }));
+            };
+        });
+        await wordsBox.fill('Simulate the Kimi billing response.');
+        await make.click();
+        await page.waitForFunction(() => document.getElementById('private-effect-status').textContent ===
+            'Kimi reported a billing or credit problem. Check your account balance and billing settings.');
+        assert.equal(await page.evaluate(() => window.kimiFixtureRequests), 1);
+        assert.equal((await page.locator('dialog').innerText()).includes('synthetic-credential'), false);
         console.log((cdp ? 'Native WebView2' : 'Browser') + ' private effect: adapter request, preview, off, private save and reload PASS.');
     } finally {
         await browser?.close();
