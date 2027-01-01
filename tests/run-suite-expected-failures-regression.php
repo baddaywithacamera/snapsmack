@@ -102,6 +102,8 @@ rsx($holds === false, 'an unknown condition fails closed');
 
 echo "\nEnd to end: the runner on a temporary checkout\n";
 copy($root . '/tools/run-suite.php', $tmpRoot . '/tools/run-suite.php');
+mkdir($tmpRoot . '/tools/_build', 0777, true);
+copy($root . '/tools/_build/live-guard.php', $tmpRoot . '/tools/_build/live-guard.php');
 file_put_contents($tmpRoot . '/tests/b.php', "<?php echo \"  - known failure\\n\"; exit(1);\n");
 file_put_contents($tmpRoot . '/tests/c.php', "<?php echo \"  - known failure\\n  - a new failure\\n\"; exit(1);\n");
 $runSuite = static function (array $entries) use ($tmpRoot): array {

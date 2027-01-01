@@ -778,9 +778,12 @@ function rf_tests(?string $checkout = null): void {
     $checkout ??= dirname(__DIR__);
     $tests = glob($checkout . '/tests/*.php') ?: [];
     if ($tests === []) rf_fail('no test files found in tests/ -- the suite glob is broken');
+    require_once __DIR__ . '/_build/live-guard.php';
+    $guard = lg_start();   // no test may reach a live service (SS-2242)
     foreach ($tests as $test) {
         rf_run([PHP_BINARY, $test]);
     }
+    lg_stop($guard);
     rf_run([PHP_BINARY, '-l', $checkout . '/smack-central/sc-release.php']);
     rf_run([PHP_BINARY, '-l', $checkout . '/core/updater.php']);
     rf_run([PHP_BINARY, '-l', __FILE__]);

@@ -22,8 +22,8 @@
         ]
     },
     "admin-buttons-are-styled-real-install-regression.php": {
-        "assertions": 15,
-        "predicates": 3,
+        "assertions": 16,
+        "predicates": 4,
         "thresholds": [
             60,
             80,
@@ -2569,6 +2569,13 @@
         "assertions": 31,
         "predicates": 15,
         "thresholds": []
+    },
+    "live-service-guard-regression.php": {
+        "assertions": 12,
+        "predicates": 8,
+        "thresholds": [
+            60
+        ]
     },
     "llmstxt-agent-safety-regression.php": {
         "assertions": 34,
