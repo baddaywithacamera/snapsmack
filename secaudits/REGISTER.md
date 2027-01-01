@@ -55,7 +55,10 @@ Numbers are **not strictly chronological** (for example, `064` is dated `2026-11
 | `082` | Used | `projects/snapsmack-ca/secaudits/2026-12-30-082-central-update-request-token.pdf` (SS-1741; published PDF, mirrored from the live site at e774ccc69) |
 | `083` | Reserved | Held draft in the room, published when its fixes ship (SS-2198, SS-2195, SS-2196, SS-2168, SS-2162, SS-1055) |
 | `084` | Reserved | Held draft in the room, published when its fixes ship (13 unreleased fixes) |
-| `085`+ | Open | Next available sequential SECAUDIT number |
+| `085` | Reserved | Held draft in the room, published when its change ships in a stable release |
+| `086` | Reserved | Held draft, published when the last part of its fix is live |
+| `087` | Reserved | Held draft, published when its fix ships |
+| `088`+ | Open | Next available sequential SECAUDIT number |
 
 ## Unnumbered audits (outside the numbered sequence)
 
