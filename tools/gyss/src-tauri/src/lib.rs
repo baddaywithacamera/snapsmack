@@ -78,6 +78,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             shared_home,
+            site_storage_key,
             read_file,
             write_file,
             list_dir,
@@ -169,6 +170,11 @@ fn shared_home() -> String {
 }
 
 #[tauri::command]
+fn site_storage_key(site_url: String) -> Result<String, String> {
+    shared_credentials::site_key(&site_url)
+}
+
+#[tauri::command]
 fn shared_site_credential(site_url: String, key_type: String) -> Result<String, String> {
     if key_type != "gyss" { return Err("Refused unsupported credential scope".into()); }
     shared_credentials::read(&shared_root(), &site_url, &key_type)
@@ -248,9 +254,8 @@ async fn api_request(
         .build()
         .map_err(|e| e.to_string())?;
     // Mutual-auth A1 (SECAUDIT 054): name the site this request is meant for.
-    // The URL is built from the profile's site_url, so its host IS the intended
-    // site; the server refuses the write if it is not that site.
-    let site_host = host.to_ascii_lowercase();
+    // The same address rule also selects the profile's saved credential.
+    let site_host = shared_credentials::site_address::site_address(parsed.as_str())?;
     let mut request = if verb == "GET" { client.get(parsed) } else { client.post(parsed) };
     request = request
         .bearer_auth(api_key.trim())

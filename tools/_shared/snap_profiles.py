@@ -8,7 +8,7 @@ store that fixes that: one JSON file per site under
 
     <root>\\shared_library\\profiles\\<site_key>.json
 
-keyed by the site's hostname (snap_home.site_key), so EVERY tool computes the same
+keyed by the site's address (snap_home.site_key), so EVERY tool computes the same
 filename for the same blog and therefore finds what another tool saved. Set a blog
 up once; the rest pick it up.
 
@@ -41,7 +41,7 @@ import os
 
 # snap_home is a sibling in tools/_shared; tools put _shared on sys.path before
 # importing this, exactly as they do for snap_home / shared creds.
-from snap_home import profiles_dir, site_key
+from snap_home import legacy_site_key, profiles_dir, site_key
 import snap_creds
 import snap_site_settings
 
@@ -103,19 +103,18 @@ def _profile_is_untampered(path: str, data: dict) -> str:
         stem = stem[:-5]
     try:
         actual = site_key(site)
+        old = legacy_site_key(site)
     except Exception as e:
         return f"unusable site_url {site!r}: {e}"
-    if actual != stem:
+    if stem not in (actual, old):
         return (f"profile host {actual!r} != filename host {stem!r} "
                 f"— tampered profile refused (re-save it to confirm the site)")
     return ""
 
 
-def _read_verified(path: str):
-    """_read() + the F1 tamper check. Returns the raw on-disk dict, or None if the
-    file is missing/unreadable OR fails the tamper check (loud on stderr, never a
-    silent drop)."""
-    data = _read(path)
+def _read_metadata(path: str, requested_site: str | None = None):
+    """Return a verified profile record without opening or migrating its key."""
+    data = _read(path, validate_key=False)
     if not data:
         return None
     reason = _profile_is_untampered(path, data)
@@ -124,7 +123,34 @@ def _read_verified(path: str):
         print("[snap_profiles] REFUSED %s: %s" % (os.path.basename(path), reason),
               file=sys.stderr)
         return None
+    site = data["site_url"]
+    if requested_site is not None and site_key(site) != site_key(requested_site):
+        return None
     return data
+
+
+def _read_verified(path: str, requested_site: str | None = None):
+    """Verify the address before opening or migrating its key."""
+    data = _read_metadata(path, requested_site)
+    if not data:
+        return None
+    site = data["site_url"]
+    if path == _path_for_site(site):
+        return _migrate_secrets(path, data)
+
+    # The prior host-only namespace did not bind a credential to this folder.
+    # Leave the legacy file intact and recover only its profile metadata.
+    _validate_legacy(data)
+    clean = {key: value for key, value in data.items() if key not in {"api_key", "api_key_enc"}}
+    clean["extras"] = {key: value for key, value in (clean.get("extras") or {}).items()
+                       if key not in _SECRET_EXTRA_KEYS}
+    return clean
+
+
+def _profile_paths(site: str) -> tuple[str, ...]:
+    primary = _path_for_site(site)
+    legacy = os.path.join(profiles_dir(), legacy_site_key(site) + ".json")
+    return (primary,) if primary == legacy else (primary, legacy)
 
 
 def _to_disk(profile: dict) -> dict:
@@ -208,15 +234,22 @@ def _migrate_secrets(path: str, data: dict) -> dict:
     return cleaned
 
 
-def _read(path):
+def _read(path, *, validate_key: bool = True):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        return _migrate_secrets(path, data) if isinstance(data, dict) else None
-    except snap_creds.LegacyCredentialDecodeError:
-        raise
-    except Exception:
+    except (OSError, UnicodeError, ValueError):
         return None
+    if not isinstance(data, dict):
+        return None
+    if validate_key:
+        _validate_legacy(data)
+    return data
+
+
+def _validate_legacy(data: dict) -> None:
+    if data.get("api_key_enc"):
+        _legacy_deobfuscate(data["api_key_enc"])
 
 
 def _iter_files():
@@ -236,61 +269,86 @@ def save(profile: dict) -> str:
     if not site:
         raise ValueError("snap_profiles.save: profile has no site_url")
     os.makedirs(profiles_dir(), exist_ok=True)
-    if profile.get("api_key"):
-        snap_creds.set_site(site, "api_key", profile["api_key"])
+    path = _path_for_site(site)
+    previous = _read(path, validate_key=False)
+    if previous and site_key(previous.get("site_url", "")) != site_key(site):
+        raise ValueError("A legacy profile still occupies this address. Its data was left intact.")
+    primary = profile.get("api_key")
+    if primary:
+        snap_creds.set_site(site, "api_key", primary)
+        if snap_creds.get_site(site, "api_key") != primary:
+            raise RuntimeError("could not verify site credential vault write")
     extras = dict(profile.get("extras") or {})
+    preserved = {}
+    previous_extras = (previous or {}).get("extras") or {}
     for field in _SECRET_EXTRA_KEYS:
         value = extras.pop(field, None)
         if isinstance(value, str) and value:
             snap_creds.set_site(site, field, value)
             if snap_creds.get_site(site, field) != value:
                 raise RuntimeError("could not verify site credential vault write")
+        elif field in previous_extras:
+            preserved[field] = previous_extras[field]
     profile = dict(profile)
     profile["extras"] = extras
-    path = _path_for_site(site)
-    _atomic_write(path, _to_disk(profile))
+    record = _to_disk(profile)
+    record["extras"].update(preserved)
+    if not primary and (previous or {}).get("api_key_enc"):
+        record["api_key_enc"] = previous["api_key_enc"]
+    _atomic_write(path, record)
     return path
 
 
 def list_profiles() -> list:
-    """Every stored profile as a canonical dict (plaintext api_key), sorted by name."""
-    out = []
+    """Every stored site, preferring an exact-address record over a legacy copy."""
+    chosen = {}
     for path in _iter_files():
         data = _read_verified(path)
         if data:
-            out.append(_from_disk(data))
-    out.sort(key=lambda p: (p.get("name") or "").lower())
-    return out
+            identity = site_key(data["site_url"])
+            if identity not in chosen or path == _path_for_site(data["site_url"]):
+                chosen[identity] = data
+    return sorted((_from_disk(data) for data in chosen.values()),
+                  key=lambda profile: (profile.get("name") or "").lower())
 
 
 def load_by_site(site_url: str):
-    data = _read_verified(_path_for_site(site_url))
-    return _from_disk(data) if data else None
-
-
-def load_by_name(name: str):
-    for path in _iter_files():
-        data = _read_verified(path)
-        if data and data.get("name") == name:
+    for path in _profile_paths(site_url):
+        data = _read_verified(path, site_url)
+        if data:
             return _from_disk(data)
     return None
 
 
+def _site_named(name: str) -> str | None:
+    for path in _iter_files():
+        data = _read_metadata(path)
+        if data and data.get("name") == name:
+            site = data["site_url"]
+            exact = _path_for_site(site)
+            if path != exact and _read_metadata(exact, site):
+                continue
+            return site
+    return None
+
+
+def load_by_name(name: str):
+    site = _site_named(name)
+    return load_by_site(site) if site else None
+
+
 def delete_by_site(site_url: str) -> bool:
-    path = _path_for_site(site_url)
-    if os.path.exists(path):
-        os.remove(path)
-        return True
-    return False
+    deleted = False
+    for path in _profile_paths(site_url):
+        if _read_metadata(path, site_url):
+            os.remove(path)
+            deleted = True
+    return deleted
 
 
 def delete_by_name(name: str) -> bool:
-    for path in _iter_files():
-        data = _read(path)
-        if data and data.get("name") == name:
-            os.remove(path)
-            return True
-    return False
+    site = _site_named(name)
+    return delete_by_site(site) if site else False
 
 
 def migrate_in(profiles, overwrite: bool = False) -> int:
@@ -303,7 +361,7 @@ def migrate_in(profiles, overwrite: bool = False) -> int:
         site = (prof.get("site_url") or "").strip()
         if not site:
             continue
-        if not overwrite and os.path.exists(_path_for_site(site)):
+        if not overwrite and any(_read_metadata(path, site) for path in _profile_paths(site)):
             continue
         try:
             save(prof)

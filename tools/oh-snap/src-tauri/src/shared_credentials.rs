@@ -6,23 +6,9 @@ use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
-fn site_key(site: &str) -> Result<String, String> {
-    let mut host = site.trim().to_lowercase();
-    if let Some(pos) = host.find("://") { host = host[pos + 3..].to_string(); }
-    host = host.split(&['/', '?', '#'][..]).next().unwrap_or("").to_string();
-    if let Some(pos) = host.rfind('@') { host = host[pos + 1..].to_string(); }
-    if let Some(pos) = host.rfind(':') {
-        if host[pos + 1..].chars().all(|c| c.is_ascii_digit()) { host.truncate(pos); }
-    }
-    let mut out = String::new(); let mut dash = false;
-    for ch in host.chars() {
-        if ch.is_ascii_alphanumeric() || ch == '.' || ch == '-' {
-            if ch == '-' && dash { continue; } dash = ch == '-'; out.push(ch);
-        } else if !dash { out.push('-'); dash = true; }
-    }
-    let clean = out.trim_matches(&['.', '-'][..]).to_string();
-    if clean.is_empty() { Err("Site URL has no usable host".into()) } else { Ok(clean) }
-}
+#[path = "../../../_shared/site_address.rs"]
+mod site_address;
+use site_address::site_key;
 
 #[cfg(windows)]
 fn native_read(site: &str, kind: &str) -> Result<String, String> {

@@ -138,6 +138,11 @@ def shared_home():
 
 
 @app.api
+def site_storage_key(args):
+    return snap_home.site_key(str(args.get("siteUrl") or ""))
+
+
+@app.api
 def shared_site_credential(args):
     site = str(args.get("siteUrl") or "")
     if args.get("keyType") != "gyss":
@@ -150,23 +155,23 @@ def shared_site_credential(args):
 
 @app.api
 def gyss_vault_get(args):
-    # The JS account is a site key; resolve it against the non-secret profiles.
-    for row in snap_connections.list_connections("gyss"):
-        if snap_home.site_key(row["site_url"]) == args.get("account"):
-            return row.get("api_key") or None
-    return None
+    site = _gyss_vault_site(args)
+    return snap_creds.get_site(site, "api_key_gyss") or None
 
 
 @app.api
 def gyss_vault_set(args):
-    account = str(args.get("account") or "")
-    secret = str(args.get("secret") or "")
-    for profile in __import__('snap_profiles').list_profiles():
-        site = profile.get("site_url") or ""
-        if snap_home.site_key(site) == account:
-            snap_creds.set_site(site, "api_key_gyss", secret)
-            return None
-    raise ValueError("No shared profile matches this site")
+    site = _gyss_vault_site(args)
+    snap_creds.set_site(site, "api_key_gyss", str(args.get("secret") or ""))
+
+
+def _gyss_vault_site(args):
+    # A new profile does not have a file yet. Validate the exact address
+    # supplied by the UI so the key can be verified before the file is saved.
+    site = str(args.get("siteUrl") or "").strip()
+    if not site or snap_home.site_key(site) != args.get("account"):
+        raise ValueError("The credential account does not match this site")
+    return site
 
 
 @app.api
