@@ -12,7 +12,7 @@ it, and that is welcome.
 
 Described on 31 December 2026, at commit `acf5bc9bd` of the `dev` branch. Section
 4 and the other changes listed in [CHANGES.md](CHANGES.md) are from 1 January
-2027, at `6e92e020f`. DRAFT: no one has reviewed the whole.
+2027, at `6e92e020f`. Read in full by Codex and the PM, both AI agents, on that day.
 
 ## Where to start
 
