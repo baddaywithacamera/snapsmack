@@ -159,7 +159,7 @@ try {
     $registryPort = $port();
     $entry = static function (string $zip, string $version) use ($keypair, $registryPort): array {
         $body = (string)file_get_contents($zip);
-        return ['name' => 'FULL MONTY', 'version' => $version, 'status' => 'beta',
+        return ['name' => 'FULL MONTY', 'version' => $version, 'status' => 'stable',
             'download_url' => "http://127.0.0.1:{$registryPort}/" . basename($zip),
             'signature' => sodium_bin2hex(sodium_crypto_sign_detached($body, sodium_crypto_sign_secretkey($keypair))),
             'size' => strlen($body)];
