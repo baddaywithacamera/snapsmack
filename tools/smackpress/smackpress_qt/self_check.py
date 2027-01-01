@@ -39,6 +39,7 @@ def _check(out: Path, result: dict) -> None:
     profile_manager.PROFILES_DIR = str(home / "profiles")
     from smackpress import config as sp_config, wp_source
     sp_config._app_dir = lambda: home
+    sp_config.DB_DIR, sp_config.DB_PATH = home, home / "smackpress.db"
     import sumna_offline
     sumna_offline.SESSIONS_ROOT = str(home / "sessions")
     from coldsnap_qt import theme
