@@ -75,4 +75,30 @@ def test_legacy_folder_metadata_survives_without_adopting_the_host_key(scratch_p
     assert scratch_profiles[root_account] == "fixture-legacy-owner-unknown"
 
 
+@pytest.mark.parametrize("operation", ["save", "delete address", "delete name", "import"])
+def test_damaged_legacy_key_does_not_prevent_profile_maintenance(scratch_profiles, operation):
+    path = Path(snap_home.profiles_dir()) / "member.example.test.json"
+    original = {"schema": 1, "name": "Damaged", "site_url": ROOT, "api_key_enc": "YWJj$"}
+    path.write_text(json.dumps(original), encoding="utf-8")
+    with pytest.raises(snap_creds.LegacyCredentialDecodeError):
+        snap_profiles.load_by_site(ROOT)
+    assert scratch_profiles == {}
+
+    if operation == "save":
+        assert Path(snap_profiles.save({"name": "Repaired", "site_url": ROOT, "api_key": "new-key"})) == path
+        assert snap_profiles.load_by_site(ROOT)["api_key"] == "new-key"
+    elif operation == "delete address":
+        assert snap_profiles.delete_by_site(ROOT)
+        assert not path.exists()
+    elif operation == "delete name":
+        assert snap_profiles.delete_by_name("Damaged")
+        assert not path.exists()
+    else:
+        assert snap_profiles.migrate_in([{"name": "Existing", "site_url": ROOT},
+                                         {"name": "Other", "site_url": BOB, "api_key": "other-key"}]) == 1
+        assert json.loads(path.read_text(encoding="utf-8")) == original
+        assert snap_profiles.load_by_site(BOB)["api_key"] == "other-key"
+        assert snap_profiles.load_by_name("Other")["api_key"] == "other-key"
+
+
 # ===== SNAPSMACK EOF =====

@@ -112,9 +112,9 @@ def _profile_is_untampered(path: str, data: dict) -> str:
     return ""
 
 
-def _read_verified(path: str, requested_site: str | None = None):
-    """Verify the address before accepting metadata or writing legacy secrets."""
-    data = _read(path)
+def _read_metadata(path: str, requested_site: str | None = None):
+    """Return a verified profile record without opening or migrating its key."""
+    data = _read(path, validate_key=False)
     if not data:
         return None
     reason = _profile_is_untampered(path, data)
@@ -126,11 +126,21 @@ def _read_verified(path: str, requested_site: str | None = None):
     site = data["site_url"]
     if requested_site is not None and site_key(site) != site_key(requested_site):
         return None
+    return data
+
+
+def _read_verified(path: str, requested_site: str | None = None):
+    """Verify the address before opening or migrating its key."""
+    data = _read_metadata(path, requested_site)
+    if not data:
+        return None
+    site = data["site_url"]
     if path == _path_for_site(site):
         return _migrate_secrets(path, data)
 
     # The prior host-only namespace did not bind a credential to this folder.
     # Leave the legacy file intact and recover only its profile metadata.
+    _validate_legacy(data)
     clean = {key: value for key, value in data.items() if key not in {"api_key", "api_key_enc"}}
     clean["extras"] = {key: value for key, value in (clean.get("extras") or {}).items()
                        if key not in _SECRET_EXTRA_KEYS}
@@ -224,21 +234,22 @@ def _migrate_secrets(path: str, data: dict) -> dict:
     return cleaned
 
 
-def _read(path):
+def _read(path, *, validate_key: bool = True):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        if not isinstance(data, dict):
-            return None
-        # Report corrupted legacy data without writing to the vault. Migration
-        # remains behind the address check in _read_verified.
-        if data.get("api_key_enc"):
-            _legacy_deobfuscate(data["api_key_enc"])
-        return data
-    except snap_creds.LegacyCredentialDecodeError:
-        raise
-    except Exception:
+    except (OSError, UnicodeError, ValueError):
         return None
+    if not isinstance(data, dict):
+        return None
+    if validate_key:
+        _validate_legacy(data)
+    return data
+
+
+def _validate_legacy(data: dict) -> None:
+    if data.get("api_key_enc"):
+        _legacy_deobfuscate(data["api_key_enc"])
 
 
 def _iter_files():
@@ -259,7 +270,7 @@ def save(profile: dict) -> str:
         raise ValueError("snap_profiles.save: profile has no site_url")
     os.makedirs(profiles_dir(), exist_ok=True)
     path = _path_for_site(site)
-    previous = _read(path)
+    previous = _read(path, validate_key=False)
     if previous and site_key(previous.get("site_url", "")) != site_key(site):
         raise ValueError("A legacy profile still occupies this address. Its data was left intact.")
     if profile.get("api_key"):
@@ -298,22 +309,35 @@ def load_by_site(site_url: str):
     return None
 
 
+def _site_named(name: str) -> str | None:
+    for path in _iter_files():
+        data = _read_metadata(path)
+        if data and data.get("name") == name:
+            site = data["site_url"]
+            exact = _path_for_site(site)
+            if path != exact and _read_metadata(exact, site):
+                continue
+            return site
+    return None
+
+
 def load_by_name(name: str):
-    return next((profile for profile in list_profiles() if profile.get("name") == name), None)
+    site = _site_named(name)
+    return load_by_site(site) if site else None
 
 
 def delete_by_site(site_url: str) -> bool:
     deleted = False
     for path in _profile_paths(site_url):
-        if _read_verified(path, site_url):
+        if _read_metadata(path, site_url):
             os.remove(path)
             deleted = True
     return deleted
 
 
 def delete_by_name(name: str) -> bool:
-    profile = load_by_name(name)
-    return delete_by_site(profile["site_url"]) if profile else False
+    site = _site_named(name)
+    return delete_by_site(site) if site else False
 
 
 def migrate_in(profiles, overwrite: bool = False) -> int:
@@ -326,7 +350,7 @@ def migrate_in(profiles, overwrite: bool = False) -> int:
         site = (prof.get("site_url") or "").strip()
         if not site:
             continue
-        if not overwrite and load_by_site(site) is not None:
+        if not overwrite and any(_read_metadata(path, site) for path in _profile_paths(site)):
             continue
         try:
             save(prof)
