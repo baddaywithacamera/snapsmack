@@ -2293,6 +2293,13 @@
             1900
         ]
     },
+    "importer-photo-readback-transaction-regression.php": {
+        "assertions": 16,
+        "predicates": 3,
+        "thresholds": [
+            2
+        ]
+    },
     "inbound-fetch-honours-retry-after-regression.php": {
         "assertions": 26,
         "predicates": 2,

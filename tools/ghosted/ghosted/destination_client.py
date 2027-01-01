@@ -44,16 +44,15 @@ class DestinationClient:
         parsed = urlparse(site_url)
         if parsed.scheme != "https" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise DestinationError("The destination must use HTTPS.")
-        self.base = site_url + "/api.php/bloggerflogger"
+        self.base = site_url + "/api.php"
         self.api_key = api_key.strip()
         self.session = session or requests.Session()
         self.timeout = timeout
         self._page_slug_cache: dict[str, int] | None = None
 
     def _request(self, method, path, *, json_body=None, params=None, files=None, data=None):
-        url = self.base + path
-        if params:
-            url += "?" + urlencode(params)
+        query = {"route": "bloggerflogger" + path, **(params or {})}
+        url = self.base + "?" + urlencode(query, safe="/")
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Accept": "application/json",
