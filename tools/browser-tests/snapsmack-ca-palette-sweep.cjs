@@ -7,7 +7,7 @@ const { chromium } = require('./runtime.cjs');
 const root = path.resolve(__dirname, '../..');
 const baseUrl = process.env.SNAPSMACK_CA_URL || 'http://127.0.0.1:8879';
 const output = process.env.SNAPSMACK_BROWSER_OUTPUT
-  || path.join(root, 'tmp/snapsmack-ca-palette-sweep');
+  || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'snapsmack-ca-palette-sweep');
 const widths = [1920, 1440, 1024];
 const pages = [
   'index.php', 'features.php', 'skins.php', 'tools.php', 'security.php',

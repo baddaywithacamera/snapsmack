@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const output = path.join(root, '_review', 'alfred-launch-readiness', 'old-hitchcock');
+const output = path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'alfred-launch-readiness/old-hitchcock');
 const pages = {
   home: 'https://old.mccormickphotography.com/',
   archive: 'https://old.mccormickphotography.com/category/blog/',
@@ -13,7 +13,7 @@ const pages = {
 };
 const widths = [1920, 1440, 1024];
 const referenceWidths = [1920, 1024];
-const alfredOutput = path.join(root, '_review', 'alfred-launch-readiness', 'current-alfred');
+const alfredOutput = path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'alfred-launch-readiness/current-alfred');
 const tileImage = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#456"/></svg>'
 );

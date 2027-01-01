@@ -9,7 +9,7 @@ const seam = process.env.SNAP_BROWSER_SEAM_ROOT || __dirname;
 const { chromium } = require(path.join(seam, 'runtime.cjs'));
 
 const root = path.resolve(__dirname, '..', '..');
-const output = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(root, 'tmp', 'glide-tile-like');
+const output = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'glide-tile-like');
 const glideCss = fs.readFileSync(path.join(root, 'skins', 'glide', 'style.css'), 'utf8');
 const likeCss = fs.readFileSync(path.join(root, 'assets', 'css', 'ss-tile-like.css'), 'utf8');
 const likeJs = fs.readFileSync(path.join(root, 'assets', 'js', 'ss-engine-tile-like.js'), 'utf8');

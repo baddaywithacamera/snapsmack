@@ -7,7 +7,7 @@ const seam = process.env.SNAP_BROWSER_SEAM_ROOT || __dirname;
 const { chromium } = require(path.join(seam, 'runtime.cjs'));
 
 const root = path.resolve(__dirname, '..', '..');
-const output = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(root, 'tmp', 'galleria-hip-to-be-square-variant');
+const output = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'galleria-hip-to-be-square-variant');
 const baseCss = fs.readFileSync(path.join(root, 'skins', 'galleria', 'style.css'), 'utf8');
 const squareCss = fs.readFileSync(path.join(root, 'skins', 'galleria', 'variant-hip-to-be-square.css'), 'utf8');
 const image = 'data:image/svg+xml,' + encodeURIComponent(

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { chromium, firefox } = require('@playwright/test');
 const root = path.resolve(__dirname, '../..');
-const out = path.resolve(process.argv[2] || path.join(root, '_continuity/scrollbar-proof'));
+const out = path.resolve(process.argv[2] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'subtle-scrollbars'));
 fs.mkdirSync(out, {recursive:true});
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const old = p => execFileSync('git',['show',`3675add9:${p}`],{cwd:root,encoding:'utf8'});

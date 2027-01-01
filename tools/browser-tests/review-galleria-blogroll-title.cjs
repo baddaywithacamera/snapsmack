@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('./runtime.cjs');
 const root = path.resolve(__dirname, '../..');
-const out = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(root, 'opaudits/evidence/027/2026-10-29-galleria-blogroll-title');
+const out = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', path.basename(root), 'review-galleria-blogroll-title');
 const cssPath = path.join(root, 'skins/galleria/style.css');
 const candidate = fs.readFileSync(cssPath, 'utf8');
 // Pin the pre-repair stylesheet so committing the repair cannot erase the mutation.

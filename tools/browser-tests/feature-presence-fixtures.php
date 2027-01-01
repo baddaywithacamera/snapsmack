@@ -16,7 +16,7 @@ declare(strict_types=1);
  */
 
 $root = dirname(__DIR__, 2);
-$out = $argv[1] ?? ($root . '/.feature-presence-fixtures');
+$out = $argv[1] ?? (sys_get_temp_dir() . '/snapsmack-scratch/' . basename($root) . '/feature-presence-fixtures');
 $onlySkin = trim((string)($argv[2] ?? ''));
 
 if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
