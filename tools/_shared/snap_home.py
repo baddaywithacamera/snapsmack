@@ -141,7 +141,28 @@ def site_key(site: str) -> str:
     if re.fullmatch(r"[a-z0-9.-]+--[0-9a-f]{64}", raw):
         return raw  # Library and draft callers also pass already computed keys.
     host_key = legacy_site_key(raw)
+    host, port, path = _site_address_parts(raw)
+    if not path and port is None:
+        return host_key
+    authority = host if port is None else f"{host}:{port}"
+    digest = sha256((authority + path).encode("utf-8")).hexdigest()
+    return f"{host_key[:120]}--{digest}"
+
+
+def site_address(site: str) -> str:
+    """Return the host, any nondefault port, and the case-sensitive install path."""
+    host, port, path = _site_address_parts((site or "").strip())
+    authority = host if port is None else f"{host}:{port}"
+    return authority + (path or "/")
+
+
+def _site_address_parts(raw: str) -> tuple[str, int | None, str]:
     parsed = urlsplit(raw if "://" in raw else "https://" + raw)
+    host = (parsed.hostname or "").rstrip(".")
+    if not host:
+        raise ValueError("site has no usable host")
+    authority = f"[{host}]" if ":" in host else host
+
     def normalize_escape(match):
         decoded = chr(int(match[0][1:], 16))
         return decoded if re.fullmatch(r"[a-zA-Z0-9._~-]", decoded) else match[0].upper()
@@ -152,17 +173,7 @@ def site_key(site: str) -> str:
         path = path.rpartition("/")[0]
     default_port = 80 if parsed.scheme.lower() == "http" else 443
     port = parsed.port
-    if not path and port in (None, default_port):
-        return host_key
-
-    host = (parsed.hostname or "").rstrip(".")
-    if not host:
-        raise ValueError("site has no usable host")
-    authority = f"[{host}]" if ":" in host else host
-    if port not in (None, default_port):
-        authority += f":{port}"
-    digest = sha256((authority + path).encode("utf-8")).hexdigest()
-    return f"{host_key[:120]}--{digest}"
+    return authority, None if port == default_port else port, path
 
 
 def site_dir(site: str) -> str:

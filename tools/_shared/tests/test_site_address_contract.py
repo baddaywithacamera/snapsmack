@@ -25,6 +25,7 @@ BOB = ROOT + "/bob"
 def test_identity_matches_both_python_stores(vector):
     address = vector["address"]
     key = vector["site_key"]
+    assert snap_home.site_address(address) == vector["site_address"]
     assert snap_home.site_key(address) == key
     assert snap_creds.site_secret_name(address, "api_key") == f"site:{key}:api_key"
     assert snap_native_creds.account(address, "ohsnap") == f"SnapSmack.Shared:{key}:ohsnap"
