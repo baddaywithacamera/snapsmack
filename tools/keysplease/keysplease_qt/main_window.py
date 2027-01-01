@@ -31,10 +31,13 @@ class _SiteTask(QThread):
             self.operation = None
 
 
+KEY_ACTIONS_UNAVAILABLE = "Use the site's API Keys page to create, revoke or delete keys."
+
+
 class MainWindow(QMainWindow):
     """Read the fleet and run confirmed key actions with step-up authentication."""
 
-    def __init__(self, provider, log_path: str = None, *, background: bool = True):
+    def __init__(self, provider, log_path: str = None, *, background: bool = True, key_actions_available: bool = False):
         super().__init__()
         self.setWindowTitle(f"KEYS PLEASE — build {BUILD_VERSION}")
         self.resize(1220, 820)
@@ -43,6 +46,7 @@ class MainWindow(QMainWindow):
         self._provider = provider
         self._log_path = log_path
         self._background = background
+        self._key_actions_available = key_actions_available
         self._task = None
         self._task_finished = None
         self._rows: list[SiteKeyRecord | None] = []
@@ -131,7 +135,8 @@ class MainWindow(QMainWindow):
         p_col.setSpacing(8)
 
         actions_row = QHBoxLayout()
-        actions_row.addWidget(QLabel("Create keys on the site's API Keys page."), 1)
+        guidance = "Create keys on the site's API Keys page." if key_actions_available else KEY_ACTIONS_UNAVAILABLE
+        actions_row.addWidget(QLabel(guidance), 1)
 
         self.preview_revoke_btn = QPushButton("Preview Revoke Selected")
         self.preview_revoke_btn.clicked.connect(lambda: self.preview_batch("revoke"))
@@ -164,6 +169,10 @@ class MainWindow(QMainWindow):
         self.execute_btn.clicked.connect(self.execute_batch)
         confirm_row.addWidget(self.execute_btn)
         p_col.addLayout(confirm_row)
+        for control in (self.preview_revoke_btn, self.preview_delete_btn):
+            control.setToolTip(KEY_ACTIONS_UNAVAILABLE if not key_actions_available else "")
+        for control in (self.preview_list, self.confirm_prompt_lbl, self.confirm_input, self.execute_btn):
+            control.setVisible(key_actions_available)
 
         root.addWidget(actions)
         self.setCentralWidget(central)
@@ -265,14 +274,16 @@ class MainWindow(QMainWindow):
         sel = self.selected_records()
         ready = self._task is None
         # SS-1400: Delete is ONLY offered when every selected key is already revoked.
-        can_delete = ready and bool(sel) and all(not r.is_active for r in sel)
+        can_delete = self._key_actions_available and ready and bool(sel) and all(not r.is_active for r in sel)
         self.preview_delete_btn.setEnabled(can_delete)
-        self.preview_revoke_btn.setEnabled(ready and any(r.is_active for r in sel))
+        self.preview_revoke_btn.setEnabled(self._key_actions_available and ready and any(r.is_active for r in sel))
         self.refresh_btn.setEnabled(ready)
         self.rotate_fleet_btn.setEnabled(ready)
         self._sync_execute_btn()
 
     def preview_batch(self, action: str) -> list[SiteKeyRecord]:
+        if not self._key_actions_available:
+            return []
         sel = self.selected_records()
         self._batch_action = action
         if action == "delete":
@@ -299,14 +310,15 @@ class MainWindow(QMainWindow):
 
     def _sync_execute_btn(self):
         ok = (
-            self._task is None
+            self._key_actions_available
+            and self._task is None
             and bool(self._batch_items)
             and self.confirm_input.text().strip() == self._expected_confirm()
         )
         self.execute_btn.setEnabled(ok)
 
     def execute_batch(self):
-        if self._task is not None or not self._batch_items or self.confirm_input.text().strip() != self._expected_confirm():
+        if not self.execute_btn.isEnabled():
             return 0
         pw = self.pw_input.text()
         totp = self.totp_input.text().strip()

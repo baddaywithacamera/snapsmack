@@ -34,7 +34,7 @@ def test_active_key_must_be_revoked_and_legacy_audit_stays_intact(app, tmp_path)
     log_file = tmp_path / "actions.jsonl"
     legacy = '{"action": "revoke", "outcome": "ok", "key_id": 101}\n'
     log_file.write_text(legacy, encoding="utf-8")
-    window = MainWindow(FakeKeysProvider(), log_path=str(log_file), background=False)
+    window = MainWindow(FakeKeysProvider(), log_path=str(log_file), background=False, key_actions_available=True)
     flags = [window.table.item(row, 8).text() for row in range(window.table.rowCount())]
     assert any("EXPIRING SOON" in flag for flag in flags)
     assert any("REVOKED BUT STILL IN VAULT" in flag for flag in flags)
@@ -68,6 +68,19 @@ def test_active_key_must_be_revoked_and_legacy_audit_stays_intact(app, tmp_path)
     window.close()
 
 
+def test_unavailable_actions_direct_users_to_site_admin(app):
+    provider = FakeKeysProvider()
+    provider.revoke_key = Mock()
+    window = MainWindow(provider, background=False)
+    window.table.selectRow(0)
+    assert not window.preview_revoke_btn.isEnabled()
+    assert "API Keys page" in window.preview_revoke_btn.toolTip()
+    assert window.preview_batch("revoke") == []
+    assert window.execute_batch() == 0
+    provider.revoke_key.assert_not_called()
+    window.close()
+
+
 def test_live_gui_finishes_first_refresh_in_background(app):
     window = MainWindow(FakeKeysProvider())
     assert window._task is not None
@@ -84,7 +97,7 @@ def test_window_records_refusal_without_claiming_a_change(app, tmp_path):
     provider = FakeKeysProvider()
     provider.revoke_key = Mock(side_effect=RuntimeError("Site did not verify the change."))
     log_file = tmp_path / "audit.jsonl"
-    window = MainWindow(provider, log_path=str(log_file), background=False)
+    window = MainWindow(provider, log_path=str(log_file), background=False, key_actions_available=True)
     window.table.selectRow(0)
     window.preview_batch("revoke")
     window.confirm_input.setText("REVOKE 1 KEYS")
