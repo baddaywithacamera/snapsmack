@@ -1419,8 +1419,9 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             $node_package = function (string $track) use (&$track_feeds, $settings, $skin_slug, $download_url,
                                                          $signature, $download_size, $push_pkg, $skin_feed_fetch): array {
                 $t = $track === 'dev' ? 'dev' : 'stable';
-                $track_feeds[$t] ??= skin_registry_fetch_for_track(
-                    $t, (string)($settings['skin_registry_url'] ?? ''), true, true, $skin_feed_fetch);
+                $registry_url = (string)($settings['skin_registry_url'] ?? '');
+                $official_stable = $t === 'stable' && !skin_registry_is_custom_url($registry_url);
+                $track_feeds[$t] ??= skin_registry_fetch_for_track($t, $registry_url, true, true, $skin_feed_fetch);
                 $feed_skins = is_array($track_feeds[$t]['skins'] ?? null) ? $track_feeds[$t]['skins'] : [];
                 $e = $feed_skins[$skin_slug] ?? null;
                 if (is_array($e) && trim((string)($e['download_url'] ?? '')) !== '' && trim((string)($e['version'] ?? '')) !== '') {
@@ -1429,10 +1430,10 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                             'pkg' => ['skin_slug' => $skin_slug, 'version' => trim((string)$e['version']),
                                       'version_epoch' => (int)($e['version_epoch'] ?? 0)]];
                 }
-                if ($t === 'stable' && (!empty($track_feeds[$t]['error']) || $feed_skins === [])) {
+                if ($official_stable && (!empty($track_feeds[$t]['error']) || $feed_skins === [])) {
                     return ['refuse' => 'Not sent: the stable skin list could not be read or listed no skins, so this stable-track site was given nothing rather than a package that may be a development one.'];
                 }
-                if ($t === 'stable' && skin_registry_is_dev_package($download_url)) {
+                if ($official_stable && skin_registry_is_dev_package($download_url)) {
                     return ['refuse' => 'Not sent: only a development package of this skin exists, and a stable-track site is never sent one.'];
                 }
                 return ['download_url' => $download_url, 'signature' => $signature,

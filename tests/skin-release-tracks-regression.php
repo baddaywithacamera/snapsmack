@@ -231,6 +231,7 @@ try {
     ];
     file_put_contents("$feedDir/registry.json", json_encode($stableFeed, JSON_PRETTY_PRINT));
     file_put_contents("$feedDir/registry-dev.json", json_encode($devFeed, JSON_PRETTY_PRINT));
+    file_put_contents("$feedDir/private-registry.json", json_encode($devFeed, JSON_PRETTY_PRINT));
 
     $feedWeb = proc_open(array_merge([PHP_BINARY], $flags, ['-S', "127.0.0.1:{$feedPort}", '-t', $feedDir]),
         [['file', $null, 'r'], ['file', "$work/feed.log", 'w'], ['file', "$work/feed.log", 'a']], $p, $feedDir);
@@ -260,7 +261,7 @@ try {
         'site_mode' => 'photoblog',
         'active_skin' => 'beatbox',
         'update_track' => 'stable',
-        'skin_registry_url' => "{$feedBase}/registry-dev.json", // attempted custom override must be ignored on stable
+        'skin_registry_url' => "{$feedBase}/private-registry.json", // the gallery historically reads the built-in feed
         'installed_at' => date('Y-m-d H:i:s'),
         'shared_accent' => '#ff5500',
         'dev_only_grid' => '3-col-experimental',

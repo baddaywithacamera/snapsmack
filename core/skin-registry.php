@@ -718,8 +718,10 @@ function skin_registry_is_custom_url(string $stored): bool {
     if ($stored === '') return false;
     $not_custom = [
         rtrim(SKIN_REGISTRY_DEFAULT_URL, '/'),
+        rtrim(SKIN_REGISTRY_DEV_URL, '/'),
         rtrim(SKIN_REGISTRY_LEGACY_URL, '/'),
         'https://snapsmack.ca/skins/registry.json',
+        'https://snapsmack.ca/releases/skins/registry-dev.json',
     ];
     return !in_array($stored, $not_custom, true);
 }
@@ -766,13 +768,12 @@ function skin_registry_filter_stable_skins(array $skins): array {
 }
 
 function skin_registry_feed_urls(string $update_track, string $stored_url, bool $honour_custom = true): array {
-    if ($update_track !== 'dev') {
-        return [SKIN_REGISTRY_DEFAULT_URL];
-    }
     if ($honour_custom && skin_registry_is_custom_url($stored_url)) {
         return [trim($stored_url)];
     }
-    return [SKIN_REGISTRY_DEFAULT_URL, SKIN_REGISTRY_DEV_URL];
+    return $update_track === 'dev'
+        ? [SKIN_REGISTRY_DEFAULT_URL, SKIN_REGISTRY_DEV_URL]
+        : [SKIN_REGISTRY_DEFAULT_URL];
 }
 
 /**
@@ -870,16 +871,17 @@ function skin_registry_fetch_for_track(string $update_track, string $stored_url,
     $fetch ??= static fn(string $url, bool $fresh, bool $fallback): array => skin_registry_fetch($url, $fresh, $fallback);
     $track = $update_track === 'dev' ? 'dev' : 'stable';
     $urls = skin_registry_feed_urls($track, $stored_url, $honour_custom);
+    // Private registries keep their previous entries and fallback behaviour.
+    if ($honour_custom && skin_registry_is_custom_url($stored_url)) {
+        return $fetch($urls[0], $force_fresh, true);
+    }
     if ($track !== 'dev') {
-        // Stable track reads only the stable feed (no custom override, no dev fallback).
+        // A built-in stable site reads only the stable feed.
         $res = $fetch($urls[0], $force_fresh, false);
         if (isset($res['skins']) && is_array($res['skins'])) {
             $res['skins'] = skin_registry_filter_stable_skins($res['skins']);
         }
         return $res;
-    }
-    if (count($urls) === 1) {
-        return $fetch($urls[0], $force_fresh, true);
     }
     [$stable_url, $dev_url] = $urls;
     $stable = $fetch($stable_url, $force_fresh, false);

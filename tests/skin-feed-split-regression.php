@@ -67,7 +67,10 @@ $expect(skin_registry_recovery_entry(['skins' => [['slug' => 'beatbox'] + $exact
     && skin_registry_recovery_entry(['skins' => ['beatbox' => $exact]], 'beatbox', '0.1.29', 1) === null,
     'Recover can select the same installed legacy beta but never a different epoch');
 $expect(skin_registry_feed_urls('dev', $CUSTOM, true) === [$CUSTOM], 'where a caller honours it, a custom feed wins over the dev track');
-$expect(skin_registry_feed_urls('stable', $CUSTOM, true) === [$STABLE], 'stable track never honours a custom feed override');
+$expect(skin_registry_feed_urls('stable', $CUSTOM, true) === [$CUSTOM], 'a stable caller that historically honoured a private feed still reads it');
+$expect(skin_registry_feed_urls('stable', $DEV, true) === [$STABLE]
+    && skin_registry_feed_urls('stable', 'https://snapsmack.ca/releases/skins/registry-dev.json', true) === [$STABLE],
+    'current and legacy built-in development addresses still follow the site track');
 $expect(skin_registry_feed_urls('stable', $CUSTOM, false) === [$STABLE], 'a caller that ignored custom feeds still ignores them (PM 20473)');
 $expect(skin_registry_feed_urls('dev', $CUSTOM, false) === [$STABLE, $DEV], '...and on a dev-track site it reads both official feeds');
 $expect(skin_registry_feed_urls('nonsense', '') === [$STABLE], 'an unknown track is stable');
@@ -125,7 +128,8 @@ $fake = static function (string $url, bool $fresh, bool $fallback) use (&$calls,
     $calls[] = [$url, $fresh, $fallback];
     return $feeds[$url] ?? ['error' => 'HTTP 404 at ' . $url];
 };
-$feeds = [$STABLE => $stable, $DEV => $dev, $CUSTOM => ['skins' => ['mine' => $e('0.1.1')]]];
+$ownedFeed = ['skins' => ['mine' => $e('0.1.1D', ['status' => 'beta'])]];
+$feeds = [$STABLE => $stable, $DEV => $dev, $CUSTOM => $ownedFeed];
 
 $set(['update_track' => 'stable', 'skin_registry_url' => $STABLE]);
 $calls = [];
@@ -158,15 +162,20 @@ $feeds = [];
 $r = skin_registry_fetch_for_site($pdo, false, false, $fake);
 $expect(!empty($r['error']) && empty($r['skins']), 'both feeds missing is an error');
 
-$feeds = [$STABLE => $stable, $DEV => $dev, $CUSTOM => ['skins' => ['mine' => $e('0.1.1')]]];
+$feeds = [$STABLE => $stable, $DEV => $dev, $CUSTOM => $ownedFeed];
 $set(['update_track' => 'dev', 'skin_registry_url' => $CUSTOM]);
 $calls = [];
 $r = skin_registry_fetch_for_site($pdo, true, true, $fake);
-$expect($calls === [[$CUSTOM, true, true]] && isset($r['skins']['mine']),
+$expect($calls === [[$CUSTOM, true, true]] && $r === $ownedFeed,
     'a caller that honours custom feeds reads only the custom feed, with its fall-back, even on dev track');
 $calls = [];
 skin_registry_fetch_for_site($pdo, true, false, $fake);
 $expect($calls === [[$STABLE, true, false], [$DEV, true, false]], 'a caller that ignores custom feeds reads the official ones');
+$set(['update_track' => 'stable', 'skin_registry_url' => $CUSTOM]);
+$calls = [];
+$r = skin_registry_fetch_for_site($pdo, true, true, $fake);
+$expect($calls === [[$CUSTOM, true, true]] && $r === $ownedFeed,
+    'an existing stable custom-feed caller receives its original entries and fallback');
 $set([]);
 $calls = [];
 skin_registry_fetch_for_site($pdo, false, false, $fake);
@@ -240,7 +249,7 @@ $expect(substr_count($multiSrc, "\$spoke_registry = \$bulk_feed_for((string)(\$t
 $nodeBlock = $cutM('$track_feeds = [];', "if (isset(\$_POST['push_skin_all'])) {");
 $devUrlFn = $devUrl;
 $devUrlFeed = $DEV;
-$np = (static function () use ($nodeBlock, $fake, $devUrlFn, $devUrlFeed, &$feeds): array {
+$np = (static function () use ($nodeBlock, $fake, $devUrlFn, $devUrlFeed, $CUSTOM, $ownedFeed, &$feeds): array {
     $feedsRef = &$feeds;
     $settings = ['update_track' => 'dev', 'skin_registry_url' => ''];
     $skin_feed_fetch = $fake;
@@ -270,6 +279,15 @@ $np = (static function () use ($nodeBlock, $fake, $devUrlFn, $devUrlFeed, &$feed
     $feedsRef = [SKIN_REGISTRY_DEFAULT_URL => ['skins' => []], $devUrlFeed => $feedsNow[$devUrlFeed]];
     eval($nodeBlock);
     $out['emptystable_boring'] = $node_package('stable');
+    $settings['skin_registry_url'] = $CUSTOM;
+    $feedsRef = [$CUSTOM => $ownedFeed];
+    $skin_slug = 'mine';
+    eval($nodeBlock);
+    $out['custom_boring'] = $node_package('stable');
+    $skin_slug = 'not-in-private-feed';
+    $download_url = $devUrlFn('0.1.0D');
+    eval($nodeBlock);
+    $out['custom_fallback'] = $node_package('stable');
     $feedsRef = $feedsNow;
     return $out;
 })();
@@ -286,6 +304,10 @@ $expect(isset($np['devonly_boring']['refuse']) && !isset($np['devonly_boring']['
 $expect(($np['devonly_bitchin']['pkg']['version'] ?? '') === '0.1.0D', '...while a BITCHIN\' spoke does get it');
 $expect(isset($np['nostable_boring']['refuse']) && isset($np['emptystable_boring']['refuse']),
     'single push: when the stable list cannot be read or is empty, a BORING spoke is sent nothing (Muse 20498)');
+$expect(($np['custom_boring']['pkg']['version'] ?? '') === '0.1.1D',
+    'single push: a site with the existing private-feed override keeps the private package');
+$expect(($np['custom_fallback']['download_url'] ?? '') === $devUrlFn('0.1.0D'),
+    'single push: a private feed still permits the previously posted fallback');
 $expect(str_contains($multiSrc, "if (isset(\$np['refuse'])) {") && str_contains($multiSrc, "if (isset(\$hub_np['refuse'])) {"),
     'single push: a refusal stops the send, for each spoke and for the hub');
 $expect(($np['want_dev']['version'] ?? '') === '0.1.28D', 'single push: "already up to date" is judged against that target\'s own package');
