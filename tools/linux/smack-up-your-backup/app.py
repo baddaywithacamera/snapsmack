@@ -27,6 +27,7 @@ for p in (SHARED, TOOL_ROOT):
     sys.path.insert(0, os.path.abspath(p))
 
 import snap_blink
+import snap_profiles
 import suyb_core as core
 
 app = snap_blink.App(tool="suyb", title="Smack Up Your Backup",
@@ -36,7 +37,9 @@ app = snap_blink.App(tool="suyb", title="Smack Up Your Backup",
 # ── app state / profiles ─────────────────────────────────────────────────────
 @app.api
 def load_state():
-    return core.load_state()
+    state, skipped = snap_profiles.inventory_from(core.load_state)
+    state["profile_warning"] = snap_profiles.skipped_profile_message(skipped)
+    return state
 
 
 @app.api

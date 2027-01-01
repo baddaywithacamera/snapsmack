@@ -146,6 +146,10 @@ class MouthWindow(QMainWindow):
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         self.layout.addWidget(self.status)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        self.layout.addWidget(self.profile_warning)
         self.render()
 
     def button(self, layout, label, handler):
@@ -167,6 +171,9 @@ class MouthWindow(QMainWindow):
 
     def render(self, note=""):
         state = self.core.state_payload()
+        skipped = state.get("skipped_profiles", [])
+        self.profile_warning.setText("Could not load saved profiles: " + ", ".join(skipped) if skipped else "")
+        self.profile_warning.setVisible(bool(skipped))
         self.sessions.blockSignals(True)
         self.sessions.clear()
         for session in state["sessions"]:

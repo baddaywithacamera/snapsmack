@@ -68,6 +68,9 @@ async function boot() {
     const st = await call("load_state");
     fillConfig(st.config);
     fillProfiles(st.profiles);
+    const warning = $("#profile-warning");
+    warning.textContent = st.profile_warning || "";
+    warning.hidden = !st.profile_warning;
     fillPresets(st.preset_names);
     applyConnection(st.connection);
     renderQueue(st.queue);

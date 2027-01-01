@@ -51,6 +51,7 @@ class MouthCore:
         self.one_off_key = self.config.get("api_key", "")
 
         self.fleet: List["fleet_module.SiteEntry"] = []
+        self.skipped_profiles: list[str] = []
         self.store = mo.SessionStore() if ENGINE_OK else None
         self.session = None
 
@@ -133,15 +134,16 @@ class MouthCore:
         if not ENGINE_OK:
             return {"fleet": [], "note": f"Engine failed to import: {ENGINE_ERR}"}
         note = ""
+        self.skipped_profiles = []
         try:
-            self.fleet = fleet_module.load_fleet()
+            self.fleet = fleet_module.load_fleet(skipped=self.skipped_profiles)
         except Exception as e:
             self.fleet = []
             note = f"Fleet load failed: {e}"
         if not self.fleet and not note:
             note = ("No fleet profiles found. Use a one-off site, or run "
                     "THE HUB -> Discover Fleet.")
-        return {"fleet": self.fleet_payload(), "note": note}
+        return {"fleet": self.fleet_payload(), "skipped_profiles": self.skipped_profiles, "note": note}
 
     def probe_fleet(self) -> dict:
         """Live reachability pass (network). main._on_probe."""
@@ -417,6 +419,7 @@ class MouthCore:
             "sessions": self.sessions_payload(),
             "current_session": self.session.session_id if self.session else "",
             "fleet": self.fleet_payload(),
+            "skipped_profiles": self.skipped_profiles,
             "queue": self.queue_payload(),
             "note": note,
         }

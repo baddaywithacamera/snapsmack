@@ -36,6 +36,7 @@ for _p in (SHARED, TOOL_ROOT):
         sys.path.insert(0, _abs)
 
 import snap_blink
+import snap_profiles
 
 # The ORIGINAL, tkinter-free logic modules — imported, never rewritten.
 import config as cfg_module
@@ -121,7 +122,9 @@ def refresh(days=60):
     notes = []
     site_count = 0
     try:
-        fleet = fleet_module.load_fleet()
+        fleet, skipped = snap_profiles.inventory_from(fleet_module.load_fleet)
+        if skipped:
+            notes.append(snap_profiles.skipped_profile_message(skipped))
         site_count = len(fleet)
         if not fleet:
             notes.append("No sites configured yet — set a blog up in SYBU or "

@@ -54,6 +54,9 @@ function modal(html, { okText = "OK", cancelText = "Cancel", showCancel = true }
    CONNECTION
    ══════════════════════════════════════════════════════════════════════════ */
 function wireConnection(state) {
+  const warning = $("#profile-warning");
+  warning.textContent = state.profile_warning || "";
+  warning.hidden = !state.profile_warning;
   $("#version").textContent = "build " + state.version;
   const prof = $("#profile");
   state.profiles.forEach((n) => {

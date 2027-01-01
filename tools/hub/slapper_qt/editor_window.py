@@ -4536,10 +4536,14 @@ class EditorWindow(QMainWindow):
             return
         try:
             import snap_profiles
-            profiles = snap_profiles.list_profiles()
+            profiles, skipped = snap_profiles.profile_inventory()
         except Exception as exc:  # noqa: BLE001
             self._error("Blog Copy", f"THE HUB profiles could not be read:\n{exc}")
             return
+        if skipped:
+            self.status.showMessage(snap_profiles.skipped_profile_message(skipped))
+            if not profiles:
+                return
         if not profiles:
             QMessageBox.information(
                 self, "Blog Copy",

@@ -44,12 +44,19 @@ class WebTab(QWidget):
         picker_lbl = QLabel('Site')
         picker_row.addWidget(picker_lbl)
         self.site_picker = QComboBox()
-        self._known_sites, self._site_load_message = load_site_catalog()
+        skipped = []
+        self._known_sites, self._site_load_message = load_site_catalog(skipped=skipped)
         for entry in self._known_sites:
             self.site_picker.addItem(entry['label'], entry)
         self.site_picker.addItem('Custom / manual domain…', None)
         picker_row.addWidget(self.site_picker, 1)
         layout.addLayout(picker_row)
+        if skipped:
+            profile_warning = QLabel()
+            profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+            profile_warning.setText("Could not load saved profiles: " + ", ".join(skipped))
+            profile_warning.setWordWrap(True)
+            layout.addWidget(profile_warning)
 
         self.setup_status = QLabel()
         self.setup_status.setWordWrap(True)

@@ -92,19 +92,39 @@ fn shared_root() -> std::path::PathBuf {
 #[derive(Serialize)]
 struct SharedProfile { name: String, url: String }
 
+#[derive(Default, Serialize)]
+struct SharedProfileInventory { profiles: Vec<SharedProfile>, skipped: Vec<String> }
+
 #[tauri::command]
-fn shared_profiles() -> Result<Vec<SharedProfile>, String> {
+fn shared_profiles() -> Result<SharedProfileInventory, String> {
     let dir = shared_root().join("shared_library").join("profiles");
-    if !dir.exists() { return Ok(vec![]); }
-    let mut rows = Vec::new();
+    let mut inventory = SharedProfileInventory::default();
+    if !dir.exists() { return Ok(inventory); }
     for item in fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
         if item.path().extension().and_then(|v| v.to_str()) != Some("json") { continue; }
-        let value: serde_json::Value = match serde_json::from_slice(&fs::read(item.path()).unwrap_or_default()) { Ok(v) => v, Err(_) => continue };
-        let url = value.get("site_url").and_then(|v| v.as_str()).unwrap_or("").to_string();
-        if url.is_empty() { continue; }
-        rows.push(SharedProfile { name: value.get("name").and_then(|v| v.as_str()).unwrap_or(&url).to_string(), url });
+        let filename = item.file_name().to_string_lossy().into_owned();
+        let value: serde_json::Value = match fs::read(item.path()).ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok()) {
+            Some(value) => value,
+            None => { inventory.skipped.push(filename); continue; }
+        };
+        let name = value.get("name").and_then(|v| v.as_str()).filter(|v| !v.trim().is_empty());
+        let url = value.get("site_url").and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
+        let valid_address = if url.contains("://") {
+            tauri::Url::parse(url)
+        } else {
+            tauri::Url::parse(&format!("https://{url}"))
+        }.is_ok_and(|parsed| parsed.host().is_some());
+        let valid_extras = value.get("extras").map_or(true, |v| v.is_null() || v.is_object());
+        if !valid_address || !valid_extras {
+            inventory.skipped.push(name.unwrap_or(&filename).to_string());
+            continue;
+        }
+        inventory.profiles.push(SharedProfile { name: name.unwrap_or(url).to_string(), url: url.to_string() });
     }
-    rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase())); Ok(rows)
+    inventory.profiles.sort_by_key(|profile| profile.name.to_lowercase());
+    inventory.skipped.sort();
+    Ok(inventory)
 }
 
 #[tauri::command]

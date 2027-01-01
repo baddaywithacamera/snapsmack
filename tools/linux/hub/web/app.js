@@ -43,7 +43,7 @@ async function boot() {
 
   renderRoster(state.roster || []);
   fillCreds(state.creds || {});
-  renderProfiles(state.profiles || []);
+  renderProfiles(state.profiles || [], state.skipped_profiles || []);
   STATE.prompt_sites = state.prompt_sites || [];
   STATE.pool = state.pool || {};
   renderPromptSites();
@@ -137,7 +137,7 @@ async function onDiscover() {
     r = await blink.call("discover", readCreds());
   } catch (e) { setStat(el, false, e.message); log("Discovery failed: " + e.message, "err"); return; }
   fillCreds(r.creds || {});
-  renderProfiles(r.profiles || []);
+  renderProfiles(r.profiles || [], r.skipped_profiles || []);
   STATE.prompt_sites = r.prompt_sites || [];
   STATE.pool = r.pool || {};
   renderPromptSites();
@@ -145,7 +145,10 @@ async function onDiscover() {
 }
 
 // ── SHARED PROFILES ─────────────────────────────────────────────────────────────
-function renderProfiles(profiles) {
+function renderProfiles(profiles, skipped) {
+  const warning = $("#profile-warning");
+  warning.textContent = skipped.length ? "Could not load saved profiles: " + skipped.join(", ") : "";
+  warning.hidden = skipped.length === 0;
   const ul = $("#profiles");
   ul.innerHTML = "";
   if (!profiles.length) {
