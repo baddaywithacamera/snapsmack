@@ -201,11 +201,12 @@ try {
 
     // Two assets, stored as the upload handler stores them, each with its file.
     $ins = $pdo->prepare("INSERT INTO sc_assets (id, asset_type, family, filename, rel_path, file_path, download_url, file_size, sha256)
-                          VALUES (?, 'script', '', ?, ?, ?, ?, ?, ?)");
-    foreach ([1 => 'keep-me.js', 2 => 'delete-me.js'] as $id => $fn) {
-        $path = $assetsDir . 'js/' . $fn;
+                          VALUES (?, 'font', 'Type', ?, ?, ?, ?, ?, ?)");
+    mkdir($assetsDir . 'fonts/Type', 0777, true);
+    foreach ([1 => 'keep-me.ttf', 2 => 'delete-me.ttf'] as $id => $fn) {
+        $path = $assetsDir . 'fonts/Type/' . $fn;
         file_put_contents($path, "/* {$fn} */\n");
-        $ins->execute([$id, $fn, 'assets/js/' . $fn, $path, 'https://assets.invalid/sc-assets/js/' . $fn,
+        $ins->execute([$id, $fn, 'assets/fonts/Type/' . $fn, $path, 'https://assets.invalid/sc-assets/fonts/Type/' . $fn,
                        filesize($path), hash_file('sha256', $path)]);
     }
     $rows = static fn (): array => $pdo->query('SELECT id, filename FROM sc_assets ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -229,8 +230,8 @@ try {
         clearstatcache();
         $check("token: a delete with {$label} is refused and removes nothing",
             $status === 200 && str_contains($body, 'Reload the Asset Repository page and try again.')
-            && !str_contains($body, 'Deleted:') && $rows() === [1 => 'keep-me.js', 2 => 'delete-me.js']
-            && is_file($assetsDir . 'js/delete-me.js'),
+            && !str_contains($body, 'Deleted:') && $rows() === [1 => 'keep-me.ttf', 2 => 'delete-me.ttf']
+            && is_file($assetsDir . 'fonts/Type/delete-me.ttf'),
             "status {$status}; " . json_encode($rows()));
     }
 
@@ -245,15 +246,15 @@ try {
                               AND CONVERT(argument USING utf8mb4) LIKE 'SELECT * FROM sc_assets WHERE id%'")
                    ->fetchAll(PDO::FETCH_ASSOC);
 
-    $check('delete: the page answers 200 and reports the deleted file', $status === 200 && str_contains($body, 'Deleted: delete-me.js'),
+    $check('delete: the page answers 200 and reports the deleted file', $status === 200 && str_contains($body, 'Deleted: delete-me.ttf'),
         "status {$status}; " . substr(strip_tags($body), 0, 200));
-    $check('delete: the row is gone and the other asset row is still there', $rows() === [1 => 'keep-me.js'], json_encode($rows()));
+    $check('delete: the row is gone and the other asset row is still there', $rows() === [1 => 'keep-me.ttf'], json_encode($rows()));
     clearstatcache();   // the server is another process; the token checks above looked at these files
     $check('delete: the file is gone from disk and the other file is still there',
-        !is_file($assetsDir . 'js/delete-me.js') && is_file($assetsDir . 'js/keep-me.js'));
+        !is_file($assetsDir . 'fonts/Type/delete-me.ttf') && is_file($assetsDir . 'fonts/Type/keep-me.ttf'));
     $manifest = json_decode((string)@file_get_contents($relDir . 'asset-manifest.json'), true);
     $check('delete: asset-manifest.json is rewritten with only the remaining asset',
-        is_array($manifest) && array_keys($manifest['assets'] ?? []) === ['assets/js/keep-me.js'], json_encode($manifest));
+        is_array($manifest) && array_keys($manifest['assets'] ?? []) === ['assets/fonts/Type/keep-me.ttf'], json_encode($manifest));
     $check('delete: the request looked the asset up once',
         count($lookups) === 1, json_encode($lookups));
 
@@ -261,9 +262,19 @@ try {
     $before = (string)@file_get_contents($relDir . 'asset-manifest.json');
     [$status, $body] = $request(['action' => 'delete_asset', 'asset_id' => '999', 'csrf' => $token]);
     $check('missing id: 200, nothing reported deleted, rows, file and manifest unchanged',
-        $status === 200 && !str_contains($body, 'Deleted:') && $rows() === [1 => 'keep-me.js']
-        && is_file($assetsDir . 'js/keep-me.js') && (string)@file_get_contents($relDir . 'asset-manifest.json') === $before,
+        $status === 200 && !str_contains($body, 'Deleted:') && $rows() === [1 => 'keep-me.ttf']
+        && is_file($assetsDir . 'fonts/Type/keep-me.ttf') && (string)@file_get_contents($relDir . 'asset-manifest.json') === $before,
         "status {$status}; " . json_encode($rows()));
+
+    // SS-2223: what sites are told they can fetch is the fonts that are really here.
+    file_put_contents($assetsDir . 'js/old-engine.js', "/* old */\n");
+    $pdo->exec("INSERT INTO sc_assets (asset_type, family, filename, rel_path, file_path, download_url, file_size, sha256) VALUES
+        ('script', '', 'old-engine.js', 'assets/js/old-engine.js', " . $pdo->quote($assetsDir . 'js/old-engine.js') . ", 'https://assets.invalid/x', 10, 'x'),
+        ('font', 'Type', 'lost.ttf', 'assets/fonts/Type/lost.ttf', " . $pdo->quote($assetsDir . 'fonts/Type/lost.ttf') . ", 'https://assets.invalid/y', 10, 'y')");
+    [$status, $body] = $request(['action' => 'regen_manifest', 'csrf' => $token]);
+    $listed = json_decode((string)@file_get_contents($relDir . 'asset-manifest.json'), true)['assets'] ?? null;
+    $check('SS-2223: the list names the font that is here, not a script and not a font whose file is gone',
+        str_contains($body, 'regenerated') && is_array($listed) && array_keys($listed) === ['assets/fonts/Type/keep-me.ttf'], json_encode($listed));
 
     $errors = is_file($webLog) ? (string)file_get_contents($webLog) : '';
     $check('the server log has no PHP fatal error or warning', !preg_match('/PHP (Fatal|Warning|Parse)/', $errors),

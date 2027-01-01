@@ -1049,10 +1049,10 @@ function sc_build_fedistructure_release(string $tag, string $version, string $ve
         }
         $fedup = $patched;
     }
-    if (file_put_contents(rtrim(RELEASES_DIR, '/') . '/fedup.php', $fedup, LOCK_EX) === false) {
+    if (!sc_publish_bootstrap_download(rtrim(RELEASES_DIR, '/'), $fedup)) {
         $zip->close();
         @unlink($zip_dest);
-        return ['ok' => false, 'msg' => 'Could not publish the standalone fedup.php bootstrap.'];
+        return ['ok' => false, 'msg' => 'Could not publish the standalone fedup.zip bootstrap download.'];
     }
     $zip->deleteName('fedup.php');
     $zip->close();

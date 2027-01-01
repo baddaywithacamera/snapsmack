@@ -1,5 +1,10 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.11
+
+- Describe a private effect with your configured AI, preview it locally, and keep it on this computer (SS-2215).
+- Private effects stay separate from skin projects and exports. Installing on a site and sending an effect for review are unavailable in this build.
+
 # OH SNAP 0.3.10
 
 - Skin exports keep the reviewed CMS engines selected in OH SNAP, including mosaics and the inline photo lightbox (SS-2215).

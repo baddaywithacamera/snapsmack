@@ -334,10 +334,17 @@ PY);
             && $listDir($rel2) === [] && $l === [], $r['msg'] . ' | wrote: ' . json_encode($listDir($rel2)));
     }
     $l2 = [];
+    file_put_contents("$rel2/fedup.php", "<?php // left by an earlier publish\n");
     $r = sc_signed_publish_dev(array_merge($in, ['fed' => $fedIn]), $form, $env2($tagFedup, $l2));
     $check('Central publishes the blog and FEDISTRUCTURE packages together', $r['ok'], $r['msg'] . ' ' . json_encode($r['log']));
     $fedLatest = json_decode((string)@file_get_contents("$rel2/latest-fedistructure-dev.json"), true) ?: [];
-    $pubFedup = (string)@file_get_contents("$rel2/fedup.php");
+    $fbz = new ZipArchive();
+    $fbzOpen = $fbz->open("$rel2/fedup.zip") === true;
+    $pubFedup = $fbzOpen ? (string)$fbz->getFromName('fedup.php') : '';
+    $check('the bootstrap is published as a download holding only fedup.php, and no fedup.php is left in the folder, including one from before',
+        $fbzOpen && $fbz->numFiles === 1 && $pubFedup === $fedup
+        && is_file("$rel2/latest-fedistructure-dev.json") && !file_exists("$rel2/fedup.php") && (glob("$rel2/fedup.*.tmp-*") ?: []) === []);
+    if ($fbzOpen) $fbz->close();
     $pubFedZip = "$rel2/snapsmack-fedistructure-$version.zip";
     $check('latest-fedistructure-dev.json names the package, its checksum and signature, and the trusted key',
         ($fedLatest['distribution'] ?? '') === 'fedistructure' && ($fedLatest['version'] ?? '') === $version
