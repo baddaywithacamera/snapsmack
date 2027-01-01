@@ -14,8 +14,9 @@ Facts supplied by Codex, 31 December 2026.
   fresh two-factor code. The hub may offer updates; each package still has to
   pass that site's own signature check.
 - **Yellow Alert** is separate. Sites that take part can report signs of a
-  break-in and be warned about others. SOURCE: `core/network-alert.php` and
-  `projects/snapsmack-ca/sc-network-api.php`.
+  break-in and be warned about others. SOURCE: `core/network-alert.php` on
+  the site, and `smack-central/sc-network-api.php` in SMACK CENTRAL, which does
+  the work. `projects/snapsmack-ca/sc-network-api.php` is only an entry point.
 - **The hub informs. The site owner decides.** Nothing may lock an owner out of
   their own site from a distance.
 

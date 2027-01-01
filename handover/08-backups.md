@@ -9,9 +9,9 @@ Facts supplied by Codex, 31 December 2026.
 | Site files | Daily, 02:00 | Off the premises, with a storage company (section 9) |
 | Databases | Hourly | Destination of each copy NOT CHECKED |
 | Fediverse service files | Daily, 02:30 | Off the premises |
-| Whole containers | On the virtualization host | On the host |
+| Whole containers | Schedule NOT CHECKED | Backup storage on the virtualization host is active |
 
-These schedules were read from the configuration. Whether the newest copy is
+Times are the virtualization host's own local time. They were read from the configuration. Whether the newest copy is
 complete, and how old it is, was NOT CHECKED.
 
 If a run fails: read its log, then find the time and size of the last complete

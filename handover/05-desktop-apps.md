@@ -9,6 +9,8 @@ Facts supplied by Codex, 31 December 2026.
   (`tools/oh-snap/`) is Rust with Tauri, and needs Microsoft's WebView2 on Windows.
 - Installed versions that day on the owner's PC: SNAP HQ 0.7.64, COLD SNAP
   0.7.80, SNAP SLAPPER 0.7.69, OH SNAP 0.3.11. LIVE.
+- On Windows, SNAP HQ launches the installed programs from a folder per tool
+  under `C:/snapsmack`. The list of paths is in `tools/hub/main.py`. SOURCE.
 - Each tool has its own build recipe beside it, a `build.bat` or `.spec` file.
   `tools/DESKTOP-RELEASE-CHECKLIST.md` covers building, checking and recording
   an installed version.
