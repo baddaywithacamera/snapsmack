@@ -237,6 +237,45 @@ function asset_sync_run(): ?string {
 }
 
 
+/**
+ * What the owner should do about files the remote list does not offer.
+ *
+ * Scripts and styles come inside every CMS package, so a missing one is put
+ * back by running the CMS update again. Only fonts are fetched from the
+ * remote repository, so only a font can be waiting to be registered there.
+ *
+ * @param array $missing  Output of asset_sync_check_all()
+ * @return string  '' when every missing file is listed remotely
+ */
+function asset_sync_unlisted_advice(array $missing): string {
+    $cms = [];
+    $fonts = [];
+    foreach ($missing as $item) {
+        if (!empty($item['remote']['url'])) continue;
+        $rel  = (string)($item['rel_path'] ?? '');
+        $name = basename($rel);
+        if (in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), ['js', 'css'], true)) {
+            $cms[$name] = $name;
+        } else {
+            $fonts[$name] = $name;
+        }
+    }
+
+    $advice = [];
+    if ($cms) {
+        $advice[] = (count($cms) === 1 ? 'This file is' : 'These files are') . ' part of SNAPSMACK itself: '
+            . implode(', ', $cms) . '. To put ' . (count($cms) === 1 ? 'it' : 'them')
+            . ' back, go to System Updates and run the update again. If you are already on the latest version, press REAPPLY CURRENT VERSION there.';
+    }
+    if ($fonts) {
+        $advice[] = (count($fonts) === 1 ? 'This file has' : 'These files have')
+            . ' to be registered on Smack Central (Assets, then RESCAN DISK) before this site can fetch '
+            . (count($fonts) === 1 ? 'it' : 'them') . ': ' . implode(', ', $fonts) . '.';
+    }
+    return implode(' ', $advice);
+}
+
+
 // ─── INTERNAL HTTP ──────────────────────────────────────────────────────────
 
 /**
