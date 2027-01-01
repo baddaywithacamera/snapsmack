@@ -26,6 +26,12 @@ Facts supplied by Codex, 31 December 2026.
   December 2026. Keep this rule, and put it back if the server is rebuilt. That
   folder holds files to download, and nothing else in it should run.
 
+- **Before SMACK CENTRAL pulls an update.** Two rules, both in
+  `smack-central/NETWORK-ALERT-ROLLOUT.md`. The tag must contain commit
+  `b559bbf07`, the forum repair that is live, because a Central update also
+  replaces the forum's files. And for the first update from 0.7.1053, the new
+  database tables go in before the new code.
+
 First checks: the site's own System Updates page, the hub's list showing track,
 version and last contact, then the public version lists.
 

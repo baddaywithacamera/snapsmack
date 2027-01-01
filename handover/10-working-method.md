@@ -24,7 +24,9 @@ agents working under that direction; `AGENTS.md` says who owns what.
 - Files never go to an installed site by FTP.
 - New limits and restrictions are the owner's decision.
 - A site is a site, whatever domain it shares. Forty people may each own a site on
-  one domain. Never count, limit, merge, rank or block by domain.
+  one domain. The software never counts, limits, merges, ranks or blocks by domain.
+  Its buttons always name one exact site. An owner may still type a whole domain
+  into their own block or allow list.
 - For a security fault on a live server, where the fix can be undone and only
   tightens access, the agent looking after the server applies it, checks it, and
   reports afterwards.

@@ -41,7 +41,8 @@ PLANNED. New lists at `releases/skins/tracks/registry.json` and
 `releases/skins/tracks/registry-dev.json` will let a site on the stable track see
 only stable skins. The stable one answered 404 on 1 January 2027, as expected.
 
-- The old list stays exactly as it is, because older sites read it.
+- The old list keeps its address and its format, because older sites read it. Skins
+  are still added to it and updated in it.
 - The new stable list must be published, with every stable skin in it, before any
   CMS release that reads it. Otherwise those sites are offered no skins.
 - A site whose owner set their own skin list keeps using that one.

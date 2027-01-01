@@ -20,7 +20,7 @@ Facts supplied by Codex, 31 December 2026.
 - **Two tools work on sample data.** LIVE, 1 January 2027. The installed KEYS
   PLEASE shows invented keys without saying so, and its revoke and delete buttons
   change nothing. Use each site's own API Keys page. A version that reads the real
-  keys is in review. INSTANT REPLAY only rehearses a restore. Its window says so;
+  keys has passed review. It is not on `dev` and not installed. INSTANT REPLAY only rehearses a restore. Its window says so;
   its command line does not yet.
 
 PLANNED: a public GitHub repository holding only finished downloads, one release
