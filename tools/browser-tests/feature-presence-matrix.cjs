@@ -231,6 +231,16 @@ async function ensureCarouselModal(page) {
     return true;
 }
 
+async function followKeyboardDestination(page, key, expected) {
+    const destination = page.waitForURL(url => url.href === expected, { waitUntil: 'commit', timeout: 1500 })
+        .then(() => true, error => {
+            if (error.name !== 'TimeoutError') throw error;
+            return false;
+        });
+    await page.keyboard.press(key);
+    return destination;
+}
+
 async function measure(page, feature, fixture = null) {
     const carousel = fixture?.site_mode === 'carousel';
     if (carousel && ['likes', 'comments', 'lightbox', 'keyboard', 'prev-next'].includes(feature)) {
@@ -284,17 +294,13 @@ async function measure(page, feature, fixture = null) {
     }
     if (feature === 'keyboard') {
         if (carousel) {
-            const slider = page.locator('.ss-slider').first();
-            if (!await slider.count() || !await slider.isVisible()) return false;
-            const activeDot = page.locator('.ss-slider-dot.is-active').first();
-            if (!await activeDot.count()) return false;
-            const before = await activeDot.getAttribute('data-slide-index');
-            await page.keyboard.press('ArrowRight');
-            await page.waitForTimeout(500);
-            const afterDot = page.locator('.ss-slider-dot.is-active').first();
-            if (!await afterDot.count()) return false;
-            const after = await afterDot.getAttribute('data-slide-index');
-            return before !== null && after !== null && before !== after;
+            const tiles = await page.locator('#browse-grid article a, .public-grid article a')
+                .evaluateAll(links => links.map(link => link.href));
+            const current = tiles.indexOf(page.url());
+            const next = current >= 0 ? tiles[current + 1] : undefined;
+            if (!next || next === page.url()) return false;
+            if (!await followKeyboardDestination(page, 'ArrowRight', next)) return false;
+            return page.locator('[data-grid-url][id$="-modal-overlay"]').isVisible();
         }
         const before = page.url();
         const arrows = [
@@ -309,13 +315,7 @@ async function measure(page, feature, fixture = null) {
             const expected = new URL(href, before).href;
             if (expected === before) return false;
 
-            const destination = page.waitForURL(url => url.href === expected, { waitUntil: 'commit', timeout: 1500 })
-                .then(() => true, error => {
-                    if (error.name !== 'TimeoutError') throw error;
-                    return false;
-                });
-            await page.keyboard.press(key);
-            if (!await destination) return false;
+            if (!await followKeyboardDestination(page, key, expected)) return false;
             await page.goto(before, { waitUntil: 'load' });
         }
         return true;
@@ -501,18 +501,22 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
             }
         };
         for (const [feature, control] of Object.entries(controlSpecs)) {
-            const passing = matrix.find(row => row.features[feature].status === 'PASS');
-            assert.ok(passing, `no passing ${feature} fixture available for negative control`);
-            const fixture = fixtureIndex.find(candidate => candidate.skin === passing.skin);
-            let controlFixture = fixture;
-            if (feature === 'archive-controls' || feature === 'archive-continuation') {
-                controlFixture = { ...fixture, file: fixture.archive_file };
-            } else if (feature === 'telemetry-eligibility') {
-                controlFixture = { ...fixture, file: telemetryFixtureFile(fixture) };
-            } else if (fixture.site_mode === 'carousel') {
-                controlFixture = { ...fixture, file: fixture.landing_file };
+            const passing = fixtureIndex.filter((fixture, index) => matrix[index].features[feature].status === 'PASS');
+            const samples = feature === 'keyboard'
+                ? [passing.find(fixture => fixture.site_mode !== 'carousel'), passing.find(fixture => fixture.site_mode === 'carousel')]
+                : [passing[0]];
+            for (const fixture of samples) {
+                assert.ok(fixture, `no passing ${feature} fixture available for negative control`);
+                let controlFixture = fixture;
+                if (feature === 'archive-controls' || feature === 'archive-continuation') {
+                    controlFixture = { ...fixture, file: fixture.archive_file };
+                } else if (feature === 'telemetry-eligibility') {
+                    controlFixture = { ...fixture, file: telemetryFixtureFile(fixture) };
+                } else if (fixture.site_mode === 'carousel') {
+                    controlFixture = { ...fixture, file: fixture.landing_file };
+                }
+                controls.push(await negativeControl(browser, controlFixture, feature, control, baseUrl));
             }
-            controls.push(await negativeControl(browser, controlFixture, feature, control, baseUrl));
         }
 
         const summary = {};
