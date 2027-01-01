@@ -11,6 +11,7 @@
 // SNAPSMACK_EOF_HEADER: preserve the canonical EOF marker below.
 use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use std::borrow::Cow;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -52,13 +53,20 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
-        .setup(|_app| {
+        .setup(|app| {
+            let config = &app.config().app.windows[0];
+            let _window = tauri::WebviewWindowBuilder::from_config(app, config)?
+                .on_web_resource_request(|request, response| {
+                    // Replace only this built-in sandbox document. Its own policy
+                    // allows the worker but does not inherit the privileged UI policy.
+                    if request.uri().path() == "/private-effect-runner.html" && response.status().is_success() {
+                        *response.body_mut() = Cow::Borrowed(include_bytes!("../../src/private-effect-runner.html"));
+                        response.headers_mut().remove(tauri::http::header::CONTENT_LENGTH);
+                        response.headers_mut().remove(tauri::http::header::CONTENT_SECURITY_POLICY);
+                    }
+                }).build()?;
             #[cfg(debug_assertions)]
-            {
-                // Open DevTools automatically in dev mode.
-                let window = _app.get_webview_window("main").unwrap();
-                window.open_devtools();
-            }
+            _window.open_devtools();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

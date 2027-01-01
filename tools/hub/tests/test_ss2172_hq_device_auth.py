@@ -313,6 +313,7 @@ def test_non_numeric_or_missing_expiry_shows_restricted_and_opens_hq(hq):
 def test_hq_version_moves_forward():
     import re
     source = open(os.path.join(HUB, "main.py"), encoding="utf-8").read()
-    assert re.search(r'^BUILD_VERSION = "0\.7\.64"$', source, re.M)
+    match = re.search(r'^BUILD_VERSION = "(\d+)\.(\d+)\.(\d+)"$', source, re.M)
+    assert match and tuple(map(int, match.groups())) >= (0, 7, 64)
 
 # ===== SNAPSMACK EOF =====

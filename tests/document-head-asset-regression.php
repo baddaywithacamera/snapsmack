@@ -88,10 +88,27 @@ $check((string)snap_render_component('document-head', [
 $identical = 0;
 $different = [];
 $heads = 0;
+$corePages = 0;
+$noHead = [];
 foreach (glob($root . '/skins/*/layout.php') ?: [] as $layout) {
     $skin = basename(dirname($layout));
     $source = (string)file_get_contents($layout);
-    if (!preg_match('/<head>.*?<\/head>/s', $source, $match)) continue;
+    if (!preg_match('/<head>.*?<\/head>/s', $source, $match)) {
+        // A skin may leave the whole document to a core page component. Only
+        // a component that prints the head itself counts: a content component
+        // such as static-page does not.
+        preg_match_all("/snap_render_component\('([a-z0-9-]+-page)'/", $source, $calls);
+        $ownsDocument = false;
+        foreach (array_unique($calls[1]) as $component) {
+            $file = snap_page_component_file($component);
+            $code = $file !== null && is_file($file) ? (string)file_get_contents($file) : '';
+            if (preg_match("/<head>.*?<\/head>/s", $code)
+                || str_contains($code, "snap_render_component('document-head'")) $ownsDocument = true;
+        }
+        if ($ownsDocument) $corePages++;
+        else $noHead[] = $skin;
+        continue;
+    }
     $heads++;
     $template = $root . '/tests/.head-' . $skin . '-' . bin2hex(random_bytes(4)) . '.php';
     file_put_contents($template, $match[0]);
@@ -107,9 +124,11 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $layout) {
     else $different[$skin] = $normalise($skinHead);
 }
 
-// COMRADE adds one owned head to the 25 in 0.7.1013D. Five skins still render
-// their whole documents through a core component. Keep the 19-match minimum.
-$check($heads === 27, 'expected 27 skin-owned head blocks, found ' . $heads);
+// Every skin either owns a head block or renders its whole document through a
+// core page component. Moving a skin from one to the other is allowed; losing
+// both is not. Keep the 19-match minimum.
+$check($noHead === [], 'no head block and no core page component: ' . implode(', ', $noHead));
+$check($heads > 0 && $corePages > 0, "the skin scan found {$heads} owned heads and {$corePages} core pages");
 $check($identical >= 19,
     'at least 19 skins should match the shared head exactly, matched ' . $identical);
 

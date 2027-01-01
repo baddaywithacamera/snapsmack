@@ -51,7 +51,7 @@ const NOT_PUBLISHED = ['.gitignore', 'includes'];
 // router (_worker.js); everything else is a plain file, so ordinary page views
 // never run code or count against the Functions allowance.
 const ORIGIN_ROUTES = [
-    '/releases/*', '/smack-central/*', '/api/*',
+    '/releases/*', '/sc-assets/*', '/smack-central/*', '/api/*',
     '/install-manifest.php', '/sc-network-api.php', '/sc-subscribe-redirect.php',
 ];
 const RELEASE_FEEDS = [

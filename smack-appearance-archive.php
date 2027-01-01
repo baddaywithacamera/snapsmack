@@ -633,7 +633,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
         ];
         ?>
         <div class="box">
-            <h3>THUMBNAIL FRAME <span class="field-tip" data-tip="This setting can add thumbnail borders on 6 skins. They are 50 SHADES OF NOAH GREY, CHAPLIN, GALLERIA, IMPACT PRINTER, NEW HORIZON and TRUE GRIT. On the other 25 nothing will happen. On IMPACT PRINTER, it reaches square and cropped thumbnails. Masonry coverage across live sites has not been measured.">ⓘ</span></h3>
+            <h3>THUMBNAIL FRAME <span class="field-tip" data-tip="This setting can add thumbnail borders on 7 skins. They are 50 SHADES OF NOAH GREY, CHAPLIN, GALLERIA, HIP TO BE SQUARE, IMPACT PRINTER, NEW HORIZON and TRUE GRIT. On the other 25 nothing will happen. On IMPACT PRINTER, it reaches square and cropped thumbnails. Masonry coverage across live sites has not been measured.">ⓘ</span></h3>
             <div class="dash-grid">
                 <div class="lens-input-wrapper">
                     <label>FRAME STYLE</label>

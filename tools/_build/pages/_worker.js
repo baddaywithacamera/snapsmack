@@ -16,9 +16,33 @@
 // address on the existing tunnel, e.g. https://origin.snapsmack.ca. With it
 // unset the router refuses with 502 rather than guessing.
 //
+// FILES_BASE (optional) is a second static host holding the checked set that
+// tools/_build/collect-release-files.php writes. With it set, a read under
+// /releases/ or /sc-assets/ is answered from there, so updates and skins keep
+// working while the server is off. Anything that host does not have, and any
+// failure of it, goes to the server as before; so do the .php addresses (the
+// pings) and every write. Unset, nothing here changes.
+//
 // Nothing is cached, rewritten or stored here.
 
 const HOP_BY_HOP = ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'host'];
+
+// The published file, or null when the server should answer instead.
+async function fromFiles(request, url, env) {
+  const files = (env.FILES_BASE || '').replace(/\/+$/, '');
+  if (!/^https?:\/\/[^/]+$/.test(files)) return null;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  if (!/^\/(releases|sc-assets)\/./.test(url.pathname) || /\.php(\/|$)/i.test(decodeURIComponent(url.pathname))) return null;
+  // A public file needs nothing about the visitor, so no cookie, sign-in or
+  // address is sent to the file host.
+  const headers = new Headers();
+  for (const h of ['if-none-match', 'if-modified-since', 'range']) {
+    if (request.headers.has(h)) headers.set(h, request.headers.get(h));
+  }
+  const answer = await fetch(files + url.pathname, { method: request.method, headers, redirect: 'manual' });
+  // 302 is how the file host hands on a package too big for it.
+  return [200, 206, 302, 304].includes(answer.status) ? answer : null;
+}
 
 export default {
   async fetch(request, env) {
@@ -28,6 +52,10 @@ export default {
     }
     const url = new URL(request.url);
     const target = base + url.pathname + url.search;
+
+    let answer = null;
+    try { answer = await fromFiles(request, url, env); } catch (e) { /* the server answers instead */ }
+    if (answer) return handBack(answer, url, base);
 
     const headers = new Headers(request.headers);
     for (const h of HOP_BY_HOP) headers.delete(h);
@@ -40,12 +68,16 @@ export default {
     const init = { method: request.method, headers, redirect: 'manual' };
     if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
 
-    let answer;
     try {
       answer = await fetch(target, init);
     } catch (e) {
       return new Response('snapsmack.ca router: the origin did not answer', { status: 502 });
     }
+    return handBack(answer, url, base);
+  },
+};
+
+function handBack(answer, url, base) {
     // Same status, same headers, same bytes. A redirect from the origin is
     // passed through as a redirect, never followed here; one that names the
     // origin's own hostname is pointed back at the address the visitor used.
@@ -70,7 +102,6 @@ export default {
       } catch (e) { /* a Location that is not a URL is passed on as is */ }
     }
     return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers: out });
-  },
-};
+}
 
 // ===== SNAPSMACK EOF =====

@@ -87,8 +87,34 @@ ar_test(stripos($page, 'for an hour') !== false,
 echo "\nA file that is genuinely not published says so, and says where to fix it\n";
 ar_test(str_contains($handler, 'not in remote repo'),
     'a still-missing file after a fresh check is distinguished from a fetch failure');
-ar_test(stripos($handler, 'RESCAN DISK') !== false,
-    'and the owner is told the file must be registered on Smack Central first');
+ar_test(str_contains($handler, 'asset_sync_unlisted_advice(asset_sync_check_all())'),
+    'and the owner gets advice built from the files still missing after the fetch');
+
+// Run the advice itself. Scripts and styles ship inside the CMS package, so
+// sending an owner to register one on Smack Central could never fix it.
+require_once $root . '/core/asset-sync.php';
+$gone = static fn(string $rel, ?array $remote = null): array =>
+    ['rel_path' => $rel, 'local_path' => '/nowhere/' . $rel, 'remote' => $remote];
+$js   = asset_sync_unlisted_advice([$gone('assets/js/ss-engine-example.js')]);
+$css  = asset_sync_unlisted_advice([$gone('assets/css/ss-engine-example.css')]);
+$font = asset_sync_unlisted_advice([$gone('assets/fonts/Example.ttf')]);
+$both = asset_sync_unlisted_advice([$gone('assets/js/ss-engine-example.js'), $gone('assets/fonts/Example.ttf')]);
+foreach (['script' => $js, 'style' => $css] as $kind => $said) {
+    ar_test(str_contains($said, 'run the update again') && !str_contains($said, 'Smack Central'),
+        "a missing {$kind} says run the update again, and does not mention Smack Central");
+}
+ar_test(str_contains($js, 'ss-engine-example.js'), 'the missing script is named');
+ar_test(str_contains($font, 'Community Forum') && str_contains($font, 'Example.ttf')
+    && !str_contains($font, 'Smack Central') && !str_contains($font, 'run the update again'),
+    'a missing font is named and says to report it on the Community Forum');
+ar_test(str_contains($both, 'run the update again') && str_contains($both, 'Community Forum')
+    && strpos($both, 'ss-engine-example.js') < strpos($both, 'Example.ttf'),
+    'with one of each, each file gets its own advice');
+ar_test(asset_sync_unlisted_advice([$gone('assets/js/a.js', ['url' => 'https://example.test/a.js'])]) === '',
+    'a file the remote list does offer gets no such advice');
+$update_page = (string) file_get_contents($root . '/smack-update.php');
+ar_test(str_contains($js, 'REAPPLY CURRENT VERSION') && str_contains($update_page, '>REAPPLY CURRENT VERSION</button>'),
+    'the button the owner is sent to exists under that name on the update page');
 
 echo "\nThe control is as guarded as every other action on the page\n";
 $before = $at === false ? '' : substr($page, 0, $at);

@@ -98,6 +98,9 @@ function snapsmack_scan_control_selectors(string $root): array {
     $navigation = snap_render_navigation_tree([['label' => 'Menu fixture', 'url' => 'https://example.test/']]);
     $shared = is_file($root.'/core/footer-scripts.php') ? scs_strip_php((string)file_get_contents($root.'/core/footer-scripts.php')) : '';
     $srh = @file_get_contents($root.'/core/skin-render-helpers.php') ?: '';
+    preg_match_all('/#justified-grid[^{}]*\{[^{}]*\}/',
+        (string)@file_get_contents($root.'/assets/css/page-archive.css'), $archiveRules);
+    $archiveCss = implode("\n", $archiveRules[0]);
     $rows = [];
     foreach (glob($root.'/skins/*/manifest.json') ?: [] as $mf) {
         $slug = basename(dirname($mf));
@@ -108,6 +111,7 @@ function snapsmack_scan_control_selectors(string $root): array {
         $css = @file_get_contents($root."/skins/$slug/style.css") ?: '';
         $cssAll = $css; foreach (glob($root."/skins/$slug/*.css") ?: [] as $cf2) $cssAll .= "\n".(string)file_get_contents($cf2);
         $markup = scs_strip_php($layout, $navigation);
+        $source = $layout;
         preg_match_all("/snap_render_component\(\s*'([^']+)'/", $layout, $cm);
         foreach (array_unique($cm[1] ?? []) as $cname) {
             if ($cname === 'navigation-tree') continue;
@@ -116,8 +120,17 @@ function snapsmack_scan_control_selectors(string $root): array {
             // file (SS-2163). Under $root, whichever checkout loaded the helpers.
             $pf = snap_page_component_file($cname);
             $cf = $pf !== null ? $root."/core/".basename($pf) : $root."/core/".$cname."-component.php";
-            if (is_file($cf)) $markup .= "\n".scs_strip_php((string)file_get_contents($cf));
+            if (is_file($cf)) {
+                $componentSource = (string)file_get_contents($cf);
+                $source .= "\n" . $componentSource;
+                $markup .= "\n".scs_strip_php($componentSource);
+            }
             else $markup .= "\n".scs_component_markup($cname, $srh);
+        }
+        // core/meta.php loads page-archive.css on every skin's archive page. Its
+        // masonry rules apply only to a skin that draws the justified grid.
+        if (str_contains($source, "snap_render_component('justified-grid'")) {
+            $cssAll .= "\n" . $archiveCss;
         }
         $markup .= "\n".$shared;
         // THE POST'S OWN BODY IS MARKUP THE SKIN RENDERS TOO. This scanner

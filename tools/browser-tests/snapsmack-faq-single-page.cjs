@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '../..');
 const url = process.env.SNAPSMACK_FAQ_URL
   || 'http://127.0.0.1:8879/brass-tacks.php';
 const output = process.env.SNAPSMACK_BROWSER_OUTPUT
-  || path.join(root, 'tmp/snapsmack-faq-single-page');
+  || require('../_build/scratch-dir.cjs')('snapsmack-faq-single-page');
 const widths = [1920, 1440, 1024];
 
 (async () => {

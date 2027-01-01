@@ -1576,7 +1576,7 @@ if ($blogger_flogger && preg_match('#^verify/(post|page|comment|media)/(\d+)$#',
         'post' => "SELECT id,title,slug,status,created_at FROM snap_posts WHERE id=? AND post_type='longform'",
         'page' => "SELECT id,title,slug,is_active FROM snap_pages WHERE id=?",
         'comment' => "SELECT id,post_id,comment_author,comment_date,is_approved,is_spam FROM snap_comments WHERE id=?",
-        'media' => "SELECT id,img_title,img_alt,img_original FROM snap_images WHERE id=?",
+        'media' => "SELECT id,img_title,img_alt,img_file FROM snap_images WHERE id=?",
     ];
     $q = $pdo->prepare($queries[$type]); $q->execute([$id]);
     $record = $q->fetch(PDO::FETCH_ASSOC);

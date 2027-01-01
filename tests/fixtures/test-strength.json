@@ -398,8 +398,8 @@
         ]
     },
     "asset-refetch-control-regression.php": {
-        "assertions": 38,
-        "predicates": 18,
+        "assertions": 51,
+        "predicates": 31,
         "thresholds": []
     },
     "asset-security-inventory-regression.php": {
@@ -764,6 +764,11 @@
             404
         ]
     },
+    "central-bootstrap-is-a-download-regression.php": {
+        "assertions": 13,
+        "predicates": 2,
+        "thresholds": []
+    },
     "central-network-alert-report-level-regression.php": {
         "assertions": 112,
         "predicates": 38,
@@ -894,6 +899,13 @@
         "assertions": 3,
         "predicates": 3,
         "thresholds": []
+    },
+    "collect-release-files-regression.php": {
+        "assertions": 21,
+        "predicates": 16,
+        "thresholds": [
+            100
+        ]
     },
     "columns-layout.test.js": {
         "assertions": 12,
@@ -1189,11 +1201,10 @@
         "thresholds": []
     },
     "document-head-asset-regression.php": {
-        "assertions": 30,
-        "predicates": 16,
+        "assertions": 32,
+        "predicates": 19,
         "thresholds": [
-            19,
-            27
+            19
         ]
     },
     "documented-api-paths-reach-the-dispatcher-regression.php": {
@@ -1249,10 +1260,11 @@
         ]
     },
     "edit-user-password-confirm-regression.php": {
-        "assertions": 47,
-        "predicates": 12,
+        "assertions": 49,
+        "predicates": 15,
         "thresholds": [
-            2
+            2,
+            7
         ]
     },
     "engine-config-csp-browser.cjs": {
@@ -2281,6 +2293,13 @@
             1900
         ]
     },
+    "importer-photo-readback-transaction-regression.php": {
+        "assertions": 16,
+        "predicates": 3,
+        "thresholds": [
+            2
+        ]
+    },
     "inbound-fetch-honours-retry-after-regression.php": {
         "assertions": 26,
         "predicates": 2,
@@ -2356,9 +2375,11 @@
         "thresholds": []
     },
     "instantreplay-real-restore-mariadb-regression.php": {
-        "assertions": 15,
-        "predicates": 5,
+        "assertions": 22,
+        "predicates": 10,
         "thresholds": [
+            4,
+            512,
             512
         ]
     },
@@ -2394,6 +2415,11 @@
             6001,
             6001
         ]
+    },
+    "keep-oversize-files-regression.php": {
+        "assertions": 13,
+        "predicates": 9,
+        "thresholds": []
     },
     "key-expiry-choices-match-the-server-regression.php": {
         "assertions": 9,
@@ -2449,6 +2475,11 @@
             50,
             100
         ]
+    },
+    "kit-import-uses-its-own-temp-folder-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": []
     },
     "kit-manifest-cannot-escape-the-site-regression.php": {
         "assertions": 21,
@@ -2550,8 +2581,8 @@
         "thresholds": []
     },
     "login-2fa-step-at-login-address-http-regression.php": {
-        "assertions": 24,
-        "predicates": 17,
+        "assertions": 27,
+        "predicates": 21,
         "thresholds": [
             5,
             80,
@@ -3196,6 +3227,11 @@
             500
         ]
     },
+    "network-alert-registration-does-not-stall-admin-regression.php": {
+        "assertions": 11,
+        "predicates": 1,
+        "thresholds": []
+    },
     "new-horizon-about-two-column-regression.php": {
         "assertions": 5,
         "predicates": 23,
@@ -3380,6 +3416,17 @@
         "predicates": 5,
         "thresholds": [
             6
+        ]
+    },
+    "pages-router-files-first.test.js": {
+        "assertions": 17,
+        "predicates": 23,
+        "thresholds": [
+            200,
+            200,
+            302,
+            304,
+            502
         ]
     },
     "paging-urls-keep-the-filter-regression.php": {
@@ -4178,6 +4225,11 @@
     "sc-release-devtags-regression.php": {
         "assertions": 10,
         "predicates": 7,
+        "thresholds": []
+    },
+    "scratch-folder-per-checkout-regression.php": {
+        "assertions": 8,
+        "predicates": 1,
         "thresholds": []
     },
     "scroll-asymmetric-layout-regression.php": {
@@ -5325,7 +5377,7 @@
         ]
     },
     "ss1524-offline-signed-release-rehearsal-regression.php": {
-        "assertions": 41,
+        "assertions": 42,
         "predicates": 21,
         "thresholds": [
             60
@@ -5532,8 +5584,8 @@
         ]
     },
     "ss2166-central-asset-delete-single-lookup-mariadb-regression.php": {
-        "assertions": 25,
-        "predicates": 20,
+        "assertions": 26,
+        "predicates": 21,
         "thresholds": [
             2,
             4,

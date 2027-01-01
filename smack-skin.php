@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
                 $gallery_msg = 'Checked the remote asset repository fresh: nothing is missing. Every file this skin needs is on the site.';
             } elseif (str_contains($refetch_msg, 'not in remote repo')) {
                 $gallery_err = 'Checked the remote asset repository fresh and it still does not list everything: ' . $refetch_msg
-                             . '. The file has to be registered on Smack Central (Assets, then RESCAN DISK) before this site can fetch it.';
+                             . '. ' . asset_sync_unlisted_advice(asset_sync_check_all());
             } else {
                 $gallery_msg = 'Assets: ' . $refetch_msg;
             }

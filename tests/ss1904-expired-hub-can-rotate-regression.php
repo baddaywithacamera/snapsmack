@@ -36,7 +36,7 @@ $db = str_replace('\\', '/', $work . '/site.sqlite');
 file_put_contents($work . '/core/db.php', "<?php\nrequire_once __DIR__ . '/constants.php';\n\$pdo = new PDO('sqlite:{$db}');\n\$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n@\$pdo->sqliteCreateFunction('NOW', static fn() => gmdate('Y-m-d H:i:s'));\n");
 $pdo = new PDO("sqlite:{$db}", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
-    CREATE TABLE snap_users (id INTEGER PRIMARY KEY, username TEXT, user_role TEXT, password_hash TEXT, preferred_skin TEXT, ui_mode TEXT, email TEXT);
+    CREATE TABLE snap_users (id INTEGER PRIMARY KEY, username TEXT, user_role TEXT, password_hash TEXT, preferred_skin TEXT, ui_mode TEXT, email TEXT, force_password_change INTEGER NOT NULL DEFAULT 0);
     INSERT INTO snap_users (id, username, user_role) VALUES (1, 'admin', 'admin');
     CREATE TABLE snap_multisite_nodes (id INTEGER PRIMARY KEY, site_url TEXT, site_name TEXT, api_key_local TEXT, role TEXT, status TEXT);");
 

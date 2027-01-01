@@ -288,6 +288,22 @@ PHP);
                $ok && $cp['status'] === 200 && str_contains($cp['body'], 'id="new-password"')
                && !str_contains($cp['body'], 'name="username"'),
                "status {$r['status']} location '{$r['location']}', change page {$cp['status']}");
+
+        // SS-2225: the new password is owed until it is set, on every page.
+        $r = $http('GET', 'smack-admin.php');
+        $check("{$when}: the dashboard sends the owner back to choose a new password first",
+               in_array($r['status'], [302, 303], true) && str_contains($r['location'], 'smack-change-password.php'),
+               "status {$r['status']} location '{$r['location']}'");
+        preg_match('/<meta name="csrf-token" content="([^"]+)"/', $cp['body'], $token);
+        $newPass = 'a new one ' . bin2hex(random_bytes(6));
+        $r = $http('POST', 'smack-change-password.php',
+                   ['csrf_token' => $token[1] ?? '', 'password' => $newPass, 'confirm' => $newPass]);
+        $row = $pdo->query('SELECT password_hash, force_password_change FROM snap_users WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+        $check("{$when}: setting it saves the new password, clears the debt and opens the dashboard",
+               str_contains($r['location'], 'msg=password_changed') && password_verify($newPass, $row['password_hash'])
+               && (int)$row['force_password_change'] === 0 && $signedIn(),
+               "status {$r['status']} location '{$r['location']}' owed {$row['force_password_change']}");
+        $pdo->prepare('UPDATE snap_users SET password_hash = ? WHERE id = 1')->execute([password_hash($ownerPass, PASSWORD_BCRYPT)]);
     }
 
     // After a choice, ?step=2fa on the OLD door is just as shut as the old door.

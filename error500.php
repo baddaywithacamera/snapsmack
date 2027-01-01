@@ -93,14 +93,6 @@ $page_title = '500 - Server Error';
         .btn-secondary:hover {
             background: rgba(255, 68, 68, 0.2);
         }
-        .error-footer {
-            margin-top: 48px;
-            padding-top: 24px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            font-size: 12px;
-            opacity: 0.5;
-            letter-spacing: 0.5px;
-        }
         .snapsmack-logo {
             font-size: 14px;
             letter-spacing: 2px;
@@ -136,9 +128,6 @@ $page_title = '500 - Server Error';
         <strong>SITE ADMIN:</strong> Did your page stop working after applying an update or when trying a new feature? We may have biffed it.<br><br>
         <strong>CHECK OUR MAIN SITE TO SEE IF WE HAVE DEPLOYED A FIX FOR THIS ISSUE YET:</strong><br>
         <a href="https://snapsmack.ca/bugger" style="color: #ff8844; text-decoration: underline;">https://snapsmack.ca/bugger</a>
-    </div>
-    <div class="error-footer">
-        © 2026 Sean McCormick
     </div>
 </div>
 </body>

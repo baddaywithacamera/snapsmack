@@ -44,6 +44,7 @@ $expectedCalls = [
         'core/fediverse.php' => 1,
         'install.php' => 10,
         'tools/_build/generate-skin-visibility-baseline.php' => 1,
+        'tools/_build/render-snapsmack-ca-static.php' => 3,
     ],
 ];
 rbr_expect($calls === $expectedCalls,
@@ -78,6 +79,12 @@ $phpFileWriters = [
         'integrity' => 'developer-only build tool; scalar arrays only',
         'consumer' => 'legacy visibility policy include',
         'failure' => 'build command fails; file is obsolete after schema-v1 removal',
+    ],
+    'tools/_build/render-snapsmack-ca-static.php' => [
+        'origin' => 'version strings and codename from the release JSON files',
+        'integrity' => 'developer-only build tool; PHP literals produced by var_export',
+        'consumer' => 'the site build\'s own include of the version file',
+        'failure' => 'site build fails',
     ],
 ];
 foreach (array_keys($phpFileWriters) as $file) {

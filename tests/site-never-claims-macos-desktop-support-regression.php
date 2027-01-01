@@ -63,10 +63,10 @@ foreach ($it as $file) {
     }
 }
 
-// The FAQ answer itself must still say macOS is not supported.
+// The FAQ's own macOS answer must still open by saying there is no desktop suite.
 $faq = (string)file_get_contents($site . '/faq-running.php');
-if (!preg_match('#<strong>Desktop Companion Apps\.</strong>[^<]*macOS is not supported#', $faq)) {
-    $fail[] = 'faq-running.php: the Desktop Companion Apps answer no longer says "macOS is not supported"';
+if (!preg_match('#id="q-macos">\s*<h3>[^<]*</h3>\s*<p>No native desktop suite for macOS\.#', $faq)) {
+    $fail[] = 'faq-running.php: the macOS answer no longer opens with "No native desktop suite for macOS."';
 }
 if ($pages < 20) {
     $fail[] = "only {$pages} site pages were read; the scan is not reaching the site";

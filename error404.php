@@ -93,14 +93,6 @@ $page_title = '404 - Not Found';
         .btn-secondary:hover {
             background: rgba(57, 255, 20, 0.2);
         }
-        .error-footer {
-            margin-top: 48px;
-            padding-top: 24px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            font-size: 12px;
-            opacity: 0.5;
-            letter-spacing: 0.5px;
-        }
         .snapsmack-logo {
             font-size: 14px;
             letter-spacing: 2px;
@@ -121,9 +113,6 @@ $page_title = '404 - Not Found';
     <div class="error-actions">
         <a href="/" class="btn btn-primary">Back to Gallery</a>
         <a href="/archive" class="btn btn-secondary">Browse Archive</a>
-    </div>
-    <div class="error-footer">
-        © 2026 Sean McCormick
     </div>
 </div>
 </body>

@@ -173,7 +173,8 @@ function nalert_maybe_poll(): void {
                  'network_alert_push_unregister_pending',
                  'network_alert_push_enabled',
                  'network_alert_push_registered',
-                 'network_alert_push_verified_key'
+                 'network_alert_push_verified_key',
+                 'network_alert_push_attempt'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) {
@@ -191,8 +192,30 @@ function nalert_maybe_poll(): void {
      && (($rows['network_alert_push_registered'] ?? '0') !== '1'
         || ($rows['network_alert_push_verified_key'] ?? '') !== nalert_reporting_public_key(
             $rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? ''
-        ))) {
-        nalert_register_push($sc_url);
+        ))
+     && time() - (int)($rows['network_alert_push_attempt'] ?? 0) >= 1800) {
+        // One try per half hour, recorded before it starts. Every site updated
+        // from a build without a verified key lands here, and without this each
+        // admin page waited out the full timeout while Smack Central was down.
+        // Saving the setting on the SMACKBACK page still registers at once.
+        try {
+            if (!isset($rows['network_alert_push_attempt'])) {
+                $pdo->exec(
+                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_attempt', '0')
+                     ON DUPLICATE KEY UPDATE setting_val = setting_val"
+                );
+            }
+            $now = time();
+            $claim = $pdo->prepare(
+                "UPDATE snap_settings SET setting_val = ?
+                 WHERE setting_key = 'network_alert_push_attempt'
+                   AND CAST(setting_val AS SIGNED) <= ?"
+            );
+            $claim->bindValue(1, $now, PDO::PARAM_INT);
+            $claim->bindValue(2, $now - 1800, PDO::PARAM_INT);
+            $claim->execute();
+            if ($claim->rowCount() === 1) nalert_register_push($sc_url);
+        } catch (PDOException $e) { /* cannot record the try: leave it for the next page */ }
     }
 
     if (($rows['network_alert_send'] ?? '0') === '1') {

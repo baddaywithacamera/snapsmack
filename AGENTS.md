@@ -83,6 +83,8 @@ him the month.
   may have fetched. A tag that has never left the machine may be re-pointed,
   with the move recorded in its message. If you cannot reach origin to find
   out, you do not move it.
+- **Worktrees, builds and test output go outside the repository**, and whoever
+  makes them removes them when the work lands.
 - **Never FTP to a SnapSmack install.** Ever. SMACKBACK will see it.
 - **Never a remote lockout.** The hub informs; the site owner decides.
 - **No login page answers at a .php address.** Sean's ruling, 28 December
