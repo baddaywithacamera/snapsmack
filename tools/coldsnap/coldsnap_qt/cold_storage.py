@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 import snap_home
 import snap_library
+import snap_profiles
 from sumna_post import SumnaConnection, InsecureTransportError
 
 from . import theme
@@ -79,6 +80,11 @@ class StorageMode(QWidget):
         self.sync_btn.clicked.connect(self._sync)
         head.addWidget(self.sync_btn)
         left.addLayout(head)
+        self.legacy_notice = hint("")
+        self.legacy_notice.setTextFormat(Qt.TextFormat.PlainText)
+        self.legacy_notice.setWordWrap(True)
+        self.legacy_notice.hide()
+        left.addWidget(self.legacy_notice)
 
         # SEARCH AND SORT. Sean, on a 3423-image shelf: "need to be able to
         # sort by site and date range. search by name."
@@ -385,8 +391,30 @@ class StorageMode(QWidget):
         out.sort(key=lambda c: (-c["rows"], c["site"]))
         return out
 
+    @staticmethod
+    def saved_sites_by_host() -> dict:
+        """Read only profile addresses. Do not load or migrate their credentials."""
+        groups = {}
+        for path in snap_profiles._iter_files():
+            try:
+                profile = snap_profiles._read_metadata(path)
+                if profile:
+                    site = profile["site_url"]
+                    host = snap_home.legacy_site_key(site)
+                    groups.setdefault(host, {})[snap_home.site_key(site)] = snap_home.site_address(site)
+            except (AttributeError, ValueError):
+                continue
+        return groups
+
+    @staticmethod
+    def _library_rows(key: str) -> list:
+        rows = snap_library.all_assets(key)
+        for row in rows:
+            row["site"] = key
+        return rows
+
     @classmethod
-    def assets_for(cls, site: str) -> list:
+    def assets_for(cls, site: str, groups: dict | None = None) -> list:
         """The rows to show, each tagged with the site it came from.
 
         THE TAG IS NOT DECORATION. A thumbnail and a media file both resolve
@@ -396,7 +424,7 @@ class StorageMode(QWidget):
         if site == cls.ALL_SITES:
             out = []
             for cat in cls.site_catalogues():
-                out.extend(cls.assets_for(cat["site"]))
+                out.extend(cls._library_rows(cat["site"]))
             return out
         if not site:
             return []
@@ -404,9 +432,17 @@ class StorageMode(QWidget):
             key = snap_home.site_key(site)
         except ValueError:
             return []
-        rows = snap_library.all_assets(key)
-        for r in rows:
-            r["site"] = key
+        rows = cls._library_rows(key)
+        if "--" not in key:
+            return rows
+        if groups is None:
+            groups = cls.saved_sites_by_host()
+        for host, saved in groups.items():
+            if key != host and len(saved) == 1 and key in saved:
+                exact_ids = {row["asset_id"] for row in rows}
+                rows.extend(dict(row, legacy_view=True) for row in cls._library_rows(host)
+                            if row["asset_id"] not in exact_ids)
+                break
         return rows
 
     # ── grid ────────────────────────────────────────────────────────────────
@@ -490,14 +526,27 @@ class StorageMode(QWidget):
         combo = self.site_combo
         was = combo.currentData()
         cats = self.site_catalogues()
+        self._catalogue_counts = {cat["site"]: cat["rows"] for cat in cats}
+        self._saved_groups = self.saved_sites_by_host()
+        choices = {key: (key, rows) for key, rows in self._catalogue_counts.items()}
+        for host, saved in self._saved_groups.items():
+            for key, address in saved.items():
+                if key == host or (key not in choices and host not in choices):
+                    continue
+                rows = self._catalogue_counts.get(key, 0)
+                if len(saved) == 1 and host in choices:
+                    choices.pop(host)
+                    rows = len(self.assets_for(key, self._saved_groups))
+                    if was == host:
+                        was = key
+                choices[key] = (address, rows)
+        self._catalogue_labels = {key: label for key, (label, _rows) in choices.items()}
         combo.blockSignals(True)
         combo.clear()
-        total = 0
-        for cat in cats:
-            total += cat["rows"]
-            combo.addItem(f"{cat['site']}  ({cat['rows']})", cat["site"])
-        if len(cats) > 1:
-            combo.addItem(f"All sites  ({total})", self.ALL_SITES)
+        for key, (label, rows) in sorted(choices.items(), key=lambda choice: (-choice[1][1], choice[1][0])):
+            combo.addItem(f"{label}  ({rows})", key)
+        if len(choices) > 1:
+            combo.addItem(f"All sites  ({sum(self._catalogue_counts.values())})", self.ALL_SITES)
         # Restore the previous choice; on first open, All. With only one
         # catalogue there is no All entry, so findData misses and index 0 --
         # that single site -- is both the fallback and the right answer.
@@ -573,7 +622,7 @@ class StorageMode(QWidget):
         # SAY WHICH SHELF. With a picker above the grid, a count on its own
         # cannot tell him whether he is looking at one site or all of them.
         where = self.site_combo.currentData() if hasattr(self, "site_combo") else None
-        whose = "all sites" if where == self.ALL_SITES else (where or "")
+        whose = "all sites" if where == self.ALL_SITES else self._catalogue_labels.get(where, where or "")
         tail = f" — {whose}" if whose else ""
         if len(shown) == total:
             self.count_lbl.setText(
@@ -594,6 +643,14 @@ class StorageMode(QWidget):
         self._sel = None
         self.detail.setEnabled(False)
         self.detail_stack.setCurrentIndex(1)
+        notice = ""
+        if hasattr(self, "legacy_notice"):
+            for host, saved in self._saved_groups.items():
+                if where != host and where in saved and len(saved) > 1 and self._catalogue_counts.get(host, 0):
+                    notice = f"Older photos may be filed under {host}."
+                    break
+            self.legacy_notice.setText(notice)
+            self.legacy_notice.setVisible(bool(notice))
 
     def _on_site_changed(self, *_):
         """He chose a different shelf: read it, do not re-enumerate the disk.
@@ -602,13 +659,13 @@ class StorageMode(QWidget):
         refilling it while responding to its own signal is how a combo ends up
         fighting the person using it.
         """
-        self._assets = self.assets_for(self._site())
+        self._assets = self.assets_for(self._site(), self._saved_groups)
         self._populate()
 
     def reload(self):
         """Re-read the chosen shelf, then show it through the current filter."""
         self._refresh_sites()
-        self._assets = self.assets_for(self._site())
+        self._assets = self.assets_for(self._site(), self._saved_groups)
         self._populate()
 
     def _on_pick(self, item, _prev=None):
@@ -639,7 +696,7 @@ class StorageMode(QWidget):
         self.desc_edit.setPlainText(a.get("description", "") or "")
         self.alt_edit.setPlainText(a.get("alt", "") or "")
         self.colour_combo.setCurrentText(_VAL_TO_COLOUR.get(a.get("color_mode", ""), "—"))
-        self.save_btn.setEnabled(a.get("source_ref", "").startswith("img:"))
+        self.save_btn.setEnabled(not a.get("legacy_view") and a.get("source_ref", "").startswith("img:"))
         self.save_status.setText("" if self.save_btn.isEnabled() else
                                  "This image has no site id yet — SYNC FROM SITE to link it.")
         self.ai_status.setText("")
@@ -778,7 +835,7 @@ class StorageMode(QWidget):
     # ── save back to the site ───────────────────────────────────────────────
     def _save(self):
         a = self._sel
-        if a is None or not a.get("source_ref", "").startswith("img:"):
+        if a is None or a.get("legacy_view") or not a.get("source_ref", "").startswith("img:"):
             return
         conn = self._conn()
         if conn is None:

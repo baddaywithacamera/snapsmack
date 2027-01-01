@@ -12,7 +12,7 @@ which catalogue the view reads, and you can read several and say which one each
 row came from. That is what these tests cover.
 
 THE SITE IS STRUCTURAL. There is no site column on assets. One SQLite
-catalogue per host at shared_library/<host>/db/catalog.sqlite, so the directory
+catalogue per site at shared_library/<site-key>/db/catalog.sqlite, so the directory
 name IS the site. No schema change, no migration.
 
 TWO THINGS THE REAL MACHINE TAUGHT THIS FILE.
@@ -168,10 +168,74 @@ def test_a_url_is_accepted_as_well_as_a_host(mode):
     """The connected site arrives as a URL from the config; the picker hands
     back a host. Both must read the same catalogue, or choosing the site you
     are already on would show an empty shelf."""
-    by_url = mode.assets_for("https://big.example.test/some/path")
+    by_url = mode.assets_for("https://big.example.test/")
     by_host = mode.assets_for("big.example.test")
     assert sorted(a["asset_id"] for a in by_url) == sorted(a["asset_id"] for a in by_host)
     assert len(by_url) == 3
+
+
+def test_folder_site_uses_its_own_catalogue(mode):
+    import snap_library
+
+    folder = "https://big.example.test/some/path"
+    assert mode.assets_for(folder) == []
+    snap_library.upsert_asset(folder, {
+        "asset_id": "folder-photo",
+        "orig_name": "folder-photo.jpg",
+        "title": "Folder photo",
+    })
+    assert [a["asset_id"] for a in mode.assets_for(folder)] == ["folder-photo"]
+    assert sorted(a["asset_id"] for a in mode.assets_for("big.example.test")) == ["b1", "b2", "b3"]
+
+
+def test_only_saved_folder_site_can_view_the_old_host_catalogue(mode):
+    import snap_profiles
+
+    folder = "https://big.example.test/some/path"
+    snap_profiles.save({"site_url": folder})
+    rows = mode.assets_for(folder)
+    assert sorted(row["asset_id"] for row in rows) == ["b1", "b2", "b3"]
+    assert all(row["site"] == "big.example.test" and row["legacy_view"] for row in rows)
+    assert len(mode.assets_for(mode.ALL_SITES)) == 4
+
+
+def test_a_legacy_row_in_the_folder_view_cannot_save_to_a_site(mode):
+    from types import SimpleNamespace
+
+    def unexpected_connection():
+        raise AssertionError("A legacy catalogue row must stay read-only in the folder view")
+
+    view = SimpleNamespace(_sel={"legacy_view": True, "source_ref": "img:1"},
+                           _conn=unexpected_connection)
+    mode._save(view)
+
+
+def test_shared_host_keeps_old_photos_at_the_root_and_names_it_in_folder_view(mode, library, monkeypatch):
+    import snap_home
+    import snap_profiles
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication
+    from coldsnap_qt import cold_storage
+
+    root = "https://big.example.test/"
+    folder = root + "some/path"
+    snap_profiles.save({"site_url": root})
+    snap_profiles.save({"site_url": folder})
+    monkeypatch.setattr(cold_storage, "QSettings",
+                        lambda *_: QSettings(str(library / "view.ini"), QSettings.Format.IniFormat))
+    app = QApplication.instance() or QApplication([])
+    page = mode(lambda: {"url": folder})
+    try:
+        index = page.site_combo.findData(snap_home.site_key(folder))
+        assert index >= 0
+        page.site_combo.setCurrentIndex(index)
+        app.processEvents()
+        assert page._assets == []
+        assert not page.legacy_notice.isHidden()
+        assert page.legacy_notice.text() == "Older photos may be filed under big.example.test."
+        assert len(mode.assets_for(root)) == 3
+    finally:
+        page.close()
 
 
 # -- the existing search and sort still work on the tagged rows ------------

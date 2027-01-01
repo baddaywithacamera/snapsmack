@@ -13,6 +13,8 @@ def _sandbox_snapsmack_home(tmp_path, monkeypatch):
     monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
 
 import os
+from pathlib import Path
+import sys
 
 # ── Keep pytest's scratch inside this tool's build area (SS-1116) ──────────
 # Same hooks as tools/hub/tests/conftest.py: the default basetemp under
@@ -30,6 +32,11 @@ def pytest_configure(config):
         os.makedirs(scratch, exist_ok=True)
         config.option.basetemp = scratch
         _OURS.append(scratch)
+
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "_shared"))
+    from snap_private_settings import use_pytest_folder
+
+    use_pytest_folder(config)
 
 
 def pytest_sessionfinish(session, exitstatus):

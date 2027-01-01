@@ -12,7 +12,9 @@ TOPICS = [
      "put away.\n\n"
      "The left side is the WordPress you are leaving. The right side is COLD SNAP's "
      "editor — the same COLD TAKE editor, batch and SEND you already know. SMACKPRESS "
-     "has no editor of its own."),
+     "has no editor of its own.\n\n"
+     "In a small window the WordPress side folds to a strip while the photos are open. "
+     "Press WORDPRESS, or close the photos, to bring it back."),
     ("Before you start",
      "1. Install the SMACKPRESS companion plugin on the WordPress site "
      "(tools/smackpress-wp-companion). Delete it when you are done.\n"

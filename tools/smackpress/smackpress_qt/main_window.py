@@ -18,7 +18,9 @@ import os
 import sys
 
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
-from PySide6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QMessageBox
+from PySide6.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QVBoxLayout, QWidget,
+)
 
 import sumna_offline as O
 from coldsnap_qt.connect_panel import ConnectPanel
@@ -33,7 +35,7 @@ from .source_pane import SourcePane
 BATCH_NAME = "WordPress import"
 
 
-from PySide6.QtCore import QEvent, QObject, QTimer
+from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 
 
 class EditorRowFitter(QObject):
@@ -42,22 +44,38 @@ class EditorRowFitter(QObject):
     COLD SNAP shortens that row by the width of the whole window. Here the
     WordPress panel takes part of it, so the words were cut off. This measures
     the room there is, shortens the words, and then hides the least needed.
+
+    COLD SNAP puts its long words back whenever the editor changes size. Those
+    words must not change the editor's size in turn, or the two undo each other
+    for ever, so SourceFold gives the editor a minimum width that leaves them out.
     """
 
     def __init__(self, take):
         super().__init__(take)
         self.take = take
+        self.fits = 0             # counted so a test can see the row settle
+        self._too_narrow = None   # the width at which even the last step was not enough
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self.fit)
         for widget in (take, take.body.format_strip):   # the strip is as wide as the row
             widget.installEventFilter(self)
-        take.details_toggle_btn.toggled.connect(lambda _open: QTimer.singleShot(0, self.fit))
+        take.details_toggle_btn.toggled.connect(lambda _open: self._timer.start(0))
 
-    def eventFilter(self, _watched, event):
+    def eventFilter(self, watched, event):
         if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
-            QTimer.singleShot(0, self.fit)
+            self._timer.start(0)
+        elif event.type() == QEvent.Type.LayoutRequest and watched is self.take:
+            # Words changed without a change of size.
+            room = self.take.body.format_strip.width()
+            if room != self._too_narrow and self.take.act_layout.minimumSize().width() > room:
+                self._timer.start(0)
         return False
 
     def fit(self):
+        self.fits += 1
         take, row = self.take, self.take.act_layout
+        room = take.body.format_strip.width()
         widgets = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget()]
         zoom = widgets[widgets.index(take._page_hint_lbl) + 1:]
         preview = [take.preview_desktop_btn, take.preview_phone_btn]
@@ -82,10 +100,56 @@ class EditorRowFitter(QObject):
                      lambda: take.details_toggle_btn.setText(take.details_toggle_btn.text()[:1])):
             step()
             row.invalidate()
-            if row.minimumSize().width() <= take.body.format_strip.width():
+            if row.minimumSize().width() <= room:
+                self._too_narrow = None
                 break
+        else:
+            self._too_narrow = room
         take.layout().invalidate()
         take.layout().activate()
+
+
+class SourceFold(QFrame):
+    """The WordPress panel, folded to a strip while the photos need its room.
+
+    Both panels and the editor do not fit in a small window: the photos ran off
+    the right edge and the Text/Visual switch was cut. Closing the photos, here
+    or on the right, brings the WordPress panel back. It never folds during a
+    pull, because only that panel says when a pull has failed.
+    """
+
+    WIDTH = 30   # the same as COLD SNAP's folded photo strip, and styled by it
+
+    def __init__(self, source, take):
+        super().__init__()
+        self.source, self.take = source, take
+        self.setObjectName("RightTrayCollapsed")
+        self.setFixedWidth(self.WIDTH)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(2, 8, 2, 8)
+        col.setSpacing(6)
+        self.arrow, self.label = QPushButton("▶"), QPushButton("\n".join("WORDPRESS"))
+        self.arrow.setObjectName("TrayToggle")
+        self.arrow.setFixedSize(26, 26)
+        self.label.setObjectName("RightTrayStripBtn")
+        for button, stretch in ((self.arrow, 0), (self.label, 1)):
+            button.setToolTip("Close the photos and show WordPress")
+            button.setAccessibleName("Show WordPress")
+            button.clicked.connect(lambda: take.set_photos_open(False))
+            col.addWidget(button, stretch, Qt.AlignTop | Qt.AlignHCenter)
+        col.addStretch(1)
+        self.hide()
+
+    def fit(self, width: int):
+        take = self.take
+        need = (take.photos_tray.width() + take.blocks_tray.width()
+                + take.body.format_strip.minimumSizeHint().width())
+        room = width - self.source.minimumWidth()
+        fold = take.photos_open() and not self.source._busy and room < need
+        # Never the words in the bottom row: see EditorRowFitter.
+        take.setMinimumWidth(need if fold else max(1, min(need, room)))
+        self.source.setVisible(not fold)
+        self.setVisible(fold)
 
 
 class MainWindow(QMainWindow):
@@ -115,13 +179,17 @@ class MainWindow(QMainWindow):
         row.setSpacing(0)
         self.source = SourcePane()
         self.take = TakeMode(cfg)                       # COLD SNAP's COLD TAKE, as-is
+        self.source_fold = SourceFold(self.source, self.take)
         row.addWidget(self.source, 0)
+        row.addWidget(self.source_fold, 0)
         row.addWidget(self.take, 1)
         host = QWidget()
         host.setLayout(row)
         col.addWidget(host, 1)
 
         self._row_fitter = EditorRowFitter(self.take)
+        self.take.photosStateChanged.connect(lambda _open: self._fit_source())
+        self.take.blocksStateChanged.connect(lambda *_state: self._fit_source())
 
         foot = hint("Left: the WordPress you are leaving. Right: COLD SNAP's editor — the same one COLD TAKE uses. "
                     "PULL ACROSS downloads every picture and opens the post; QUEUE POST + SEND publishes it; "
@@ -138,6 +206,13 @@ class MainWindow(QMainWindow):
         ).strip().rstrip("/")
         self.source.existing_destination_lookup = self._existing_destination
         QShortcut(QKeySequence("F1"), self).activated.connect(self._show_help)
+
+    def _fit_source(self):
+        self.source_fold.fit(self.centralWidget().width())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        QTimer.singleShot(0, self._fit_source)   # after COLD SNAP has set its own panels
 
     def _show_help(self):
         from coldsnap_qt.help_dialog import HelpDialog
@@ -167,6 +242,7 @@ class MainWindow(QMainWindow):
         self.take.rail.refresh_drafts()
         self.take._edit(draft)
         self.take.setFocus()
+        self._fit_source()
 
     def _posted_lookup(self, draft_id: str):
         """What COLD SNAP's SEND did with this draft: (post_id, url) or None."""
