@@ -60,6 +60,7 @@ QTableWidget {{ background:{BASE}; border:0; gridline-color:transparent; alterna
 QTableWidget::item {{ border-bottom:1px solid {BORDER}; padding:9px 7px; }}
 QTableWidget::item:selected {{ background:#253a2b; color:{INK}; }}
 QTableWidget QComboBox {{ margin:0; padding:4px 7px; min-height:24px; }}
+QCheckBox#KeepLocation::indicator:unchecked {{ width:12px; height:12px; border:1px solid #829087; border-radius:2px; background:{BASE}; }}
 QProgressBar {{ background:#0b100d; border:1px solid {BORDER}; border-radius:7px; height:13px; text-align:center; }}
 QProgressBar::chunk {{ background:{GREEN}; border-radius:6px; }} QScrollArea {{ border:0; }}
 """
@@ -311,6 +312,7 @@ class Window(QMainWindow):
         copyright_row=QHBoxLayout(); copyright_row.addWidget(label("COPYRIGHT FOR SOLO IMAGE EXIF", "Eyebrow")); self.copyright_text=QLineEdit(); self.copyright_text.setPlaceholderText("Optional. Empty adds no copyright text."); self.copyright_text.setToolTip("Written to SOLO JPEG metadata and the Drive copy only. Never appended to captions. GRAM uploads retain the source file metadata."); copyright_row.addWidget(self.copyright_text,1); pl.addLayout(copyright_row)
         # One choice per site, saved as soon as it is clicked (SS-1998).
         self.keep_location=QCheckBox(snap_location.LABEL); self.keep_location.setToolTip(snap_location.EXPLAIN); self.keep_location.setEnabled(False)
+        self.keep_location.setObjectName("KeepLocation")
         self.keep_location.toggled.connect(self._keep_location_changed); pl.addWidget(self.keep_location)
         l.addWidget(send)
         act,aa=card("Activity"); self.activity_card=act; self.log=QTextEdit(); self.log.setReadOnly(True); self.log.setMinimumHeight(72); aa.addWidget(self.log); l.addWidget(act,1); return page
@@ -320,10 +322,12 @@ class Window(QMainWindow):
         tools=FlowLayout(); allb=QPushButton("Select all"); allb.clicked.connect(lambda:self._select_all(True)); tools.addWidget(allb); none=QPushButton("Select none"); none.clicked.connect(lambda:self._select_all(False)); tools.addWidget(none); clear=QPushButton("Clear queue"); clear.clicked.connect(self._clear_queue); tools.addWidget(clear); up=QPushButton("▲ Move up"); up.setToolTip("Move the highlighted row up one. You can also drag a row."); up.clicked.connect(lambda:self._move_row(-1)); tools.addWidget(up); down=QPushButton("▼ Move down"); down.setToolTip("Move the highlighted row down one. You can also drag a row."); down.clicked.connect(lambda:self._move_row(1)); tools.addWidget(down); rnd=QPushButton("Randomize"); rnd.setToolTip("Shuffle the posting order."); rnd.clicked.connect(self._randomize); tools.addWidget(rnd); reset_times=QPushButton("Reset times"); reset_times.setToolTip("Put every hand-set publish time back on the batch schedule."); reset_times.clicked.connect(self._reset_row_times); tools.addWidget(reset_times); tools.addStretch(1); review=QPushButton("Review prompt…"); review.clicked.connect(self._review_prompt); tools.addWidget(review); enrich=QPushButton("ENRICH SELECTED"); enrich.setObjectName("Primary"); enrich.clicked.connect(self._enrich); tools.addWidget(enrich); self.qpost_btn=QPushButton("POST"); self.qpost_btn.clicked.connect(lambda:self._post(None)); tools.addWidget(self.qpost_btn); self.qpost_solo=QPushButton("POST SOLO"); self.qpost_solo.clicked.connect(lambda:self._post(False)); tools.addWidget(self.qpost_solo); self.qpost_gram=QPushButton("POST GRAM"); self.qpost_gram.clicked.connect(lambda:self._post(True)); tools.addWidget(self.qpost_gram); self.queue_count=label("0 images","Muted"); self.queue_count.setWordWrap(False); tools.addWidget(self.queue_count); l.addLayout(tools)
         batch_tags=QHBoxLayout(); batch_tags.addWidget(label("ADDITIONAL HASHTAGS FOR THIS IMPORT", "Eyebrow")); self.additional_tags=QLineEdit(); self.additional_tags.setPlaceholderText("e.g. #photofrifall #horsconcours"); self.additional_tags.setToolTip("Appended to every selected image when this queue is published. Not saved to the site profile or enrichment prompt."); batch_tags.addWidget(self.additional_tags,1); l.addLayout(batch_tags)
         self.table=QueueTable(0,14); self.table.moved.connect(self._reorder); self.table.setHorizontalHeaderLabels(["USE","PREVIEW","FILE","TITLE","CAPTION","ALT TEXT","TAGS","COLOUR / B&W","ORIENTATION","CATEGORY","ALBUM","STATUS","PUBLISH AT (UTC)","SIZE"]); self.table.verticalHeader().setVisible(False); self.table.setAlternatingRowColors(True); self.table.setShowGrid(False); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.SingleSelection); self.table.setWordWrap(True); self.table.horizontalHeader().setHighlightSections(False); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        # Text columns SHARE the width the window has; nothing dictates it. FILE
-        # used to size to its longest filename and squeeze title/caption/alt to
-        # nothing after an enrich. Rows grow to their wrapped text instead.
-        for c in (2,3,4,5,6): self.table.horizontalHeader().setSectionResizeMode(c,QHeaderView.Stretch)
+        # Keep the review fields readable when the other columns use up the
+        # viewport. The table's own horizontal scrollbar exposes the rest.
+        header = self.table.horizontalHeader()
+        for column, width in ((2, 135), (3, 130), (4, 180), (5, 160), (6, 120)):
+            header.setSectionResizeMode(column, QHeaderView.Interactive)
+            self.table.setColumnWidth(column, width)
         self.table.horizontalHeader().setSectionResizeMode(12,QHeaderView.Fixed); self.table.setColumnWidth(12,150)
         # SIZE sits right after the file it describes, though it is column 13.
         self.table.horizontalHeader().setSectionResizeMode(13,QHeaderView.Fixed); self.table.setColumnWidth(13,170)
