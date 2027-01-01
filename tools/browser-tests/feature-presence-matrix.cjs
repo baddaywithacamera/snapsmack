@@ -29,10 +29,15 @@ const features = [
 
 function generateFixtures() {
     const skins = fs.readdirSync(path.join(root, 'skins'), { withFileTypes: true })
-        .filter(entry => entry.isDirectory()
-            && fs.existsSync(path.join(root, 'skins', entry.name, 'layout.php'))
-            && fs.existsSync(path.join(root, 'skins', entry.name, 'manifest.json')))
+        .filter(entry => entry.isDirectory())
         .map(entry => entry.name).sort();
+    assert.ok(skins.length, 'No skin directories found');
+    for (const skin of skins) {
+        for (const requiredFile of ['layout.php', 'manifest.json']) {
+            const file = path.join(root, 'skins', skin, requiredFile);
+            assert.ok(fs.statSync(file, { throwIfNoEntry: false })?.isFile(), `${skin}: missing ${requiredFile}`);
+        }
+    }
     const pages = [];
     for (const skin of skins) {
         const result = spawnSync('php', ['tools/browser-tests/feature-presence-fixtures.php', out, skin], {
@@ -169,6 +174,11 @@ function startFixtureServer(fixtureIndex) {
     const contentTypes = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
     const server = http.createServer((request, response) => {
         const requestUrl = new URL(request.url, 'http://127.0.0.1');
+        if (requestUrl.pathname === '/previous' || requestUrl.pathname === '/next') {
+            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            response.end('<!doctype html><title>Fixture navigation destination</title>');
+            return;
+        }
         const modalMatch = requestUrl.pathname.match(/^\/modal\/([^/]+)\/[^/]+$/);
         let relative = requestUrl.pathname.replace(/^\/+/, '');
         if (modalMatch && requestUrl.searchParams.get('modal') === '1') {
@@ -286,11 +296,29 @@ async function measure(page, feature, fixture = null) {
             const after = await afterDot.getAttribute('data-slide-index');
             return before !== null && after !== null && before !== after;
         }
-        if (!(await page.locator('a[rel="prev"], a[rel="next"]').count())) return false;
         const before = page.url();
-        await page.keyboard.press('ArrowLeft');
-        await page.waitForTimeout(100);
-        return page.url() !== before;
+        const arrows = [
+            ['ArrowRight', 'prev'],
+            ['ArrowLeft', 'next'],
+        ];
+        for (const [key, relation] of arrows) {
+            const link = page.locator(`a[rel="${relation}"][href]`).first();
+            if (!await link.count()) return false;
+            const href = await link.getAttribute('href');
+            if (!href) return false;
+            const expected = new URL(href, before).href;
+            if (expected === before) return false;
+
+            const destination = page.waitForURL(url => url.href === expected, { waitUntil: 'commit', timeout: 1500 })
+                .then(() => true, error => {
+                    if (error.name !== 'TimeoutError') throw error;
+                    return false;
+                });
+            await page.keyboard.press(key);
+            if (!await destination) return false;
+            await page.goto(before, { waitUntil: 'load' });
+        }
+        return true;
     }
     if (feature === 'help') {
         await page.keyboard.press('F1');
@@ -366,7 +394,10 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
                     if (cell.requirement !== 'REQUIRED') continue;
                     if (feature === 'archive-controls' || feature === 'archive-continuation'
                         || feature === 'telemetry-eligibility') continue;
-                    if (fixture.site_mode === 'carousel' && ['likes', 'comments', 'lightbox', 'keyboard', 'prev-next'].includes(feature)) {
+                    // Help and lightbox probes can leave focus or an overlay
+                    // that legitimately intercepts the solo navigation keys.
+                    if (feature === 'keyboard'
+                        || (fixture.site_mode === 'carousel' && ['likes', 'comments', 'lightbox', 'prev-next'].includes(feature))) {
                         await page.goto(fixtureUrl(baseUrl, primaryFile), { waitUntil: 'load' });
                     }
                     const value = await measure(page, feature, fixture);
