@@ -165,6 +165,22 @@ def gyss_vault_set(args):
     snap_creds.set_site(site, "api_key_gyss", str(args.get("secret") or ""))
 
 
+@app.api
+def gyss_preserve_legacy_site_keys(args):
+    site = str(args.get("siteUrl") or "").strip()
+    snap_home.site_address(site)
+    for field, value in (("api_key", args.get("primary")), ("api_key_local", args.get("local"))):
+        if not value:
+            continue
+        existing = snap_creds.get_site(site, field)
+        if existing and existing != value:
+            raise ValueError("A different site credential is already saved. The legacy profile was left intact.")
+        if not existing:
+            snap_creds.set_site(site, field, value)
+            if snap_creds.get_site(site, field) != value:
+                raise RuntimeError("Could not verify the saved site credential.")
+
+
 def _gyss_vault_site(args):
     # A new profile does not have a file yet. Validate the exact address
     # supplied by the UI so the key can be verified before the file is saved.

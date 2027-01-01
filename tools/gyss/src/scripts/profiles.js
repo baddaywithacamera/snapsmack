@@ -137,6 +137,12 @@ async function storeVerifiedKey(account, secret) {
     }
 }
 
+function legacyPrimary(data) {
+    const encoded = data?.api_key_enc || '';
+    const key = b64DecodeUtf8(encoded);
+    return key && b64EncodeUtf8(key) === encoded ? key : '';
+}
+
 /** Load a single profile by path. Returns profile with raw api_key + extras. */
 export async function loadProfile(path) {
     const data = await readProfile(path);
@@ -151,14 +157,26 @@ export async function loadProfile(path) {
         try { apiKey = await invoke('gyss_vault_get', { account: key }) || ''; }
         catch { /* legacy migration below */ }
     }
-    const legacyKey = exactFile
-        ? (String(extras.api_key_gyss || '') || b64DecodeUtf8(data.api_key_enc || '')) : '';
-    apiKey ||= legacyKey;
+    const oldGYSS = exactFile ? String(extras.api_key_gyss || '') : '';
+    const primary = exactFile ? legacyPrimary(data) : '';
+    const local = exactFile ? String(extras.api_key_local || '') : '';
+    const toStore = oldGYSS || (apiKey ? '' : primary);
+    apiKey ||= toStore;
     if (!apiKey) throw new Error('Discover has no GYSS key for this site. Run Discover Fleet again.');
-    if (legacyKey) {
-        await storeVerifiedKey(key, apiKey);
-        delete extras.api_key_gyss;
-        delete data.api_key_enc;
+    if (primary || local) {
+        await invoke('gyss_preserve_legacy_site_keys', { siteUrl: data.site_url, primary, local });
+    }
+    if (toStore) {
+        const current = await invoke('gyss_vault_get', { account: key });
+        if (current && current !== toStore) {
+            throw new Error('A different GYSS key is already saved. The legacy profile was left intact.');
+        }
+        await storeVerifiedKey(key, toStore);
+    }
+    if (primary || local || oldGYSS) {
+        if (primary) delete data.api_key_enc;
+        if (local) delete extras.api_key_local;
+        if (oldGYSS) delete extras.api_key_gyss;
         data.schema = SCHEMA;
         data.extras = extras;
         await invoke('write_file', { path, content: JSON.stringify(data, null, 2) });
@@ -189,11 +207,16 @@ export async function saveProfile(profile) {
         throw new Error('A legacy profile still occupies this address. Its data was left intact.');
     }
     const apiKey = String(profile.api_key || '');
+    const primary = apiKey ? legacyPrimary(existing) : '';
+    const local = apiKey ? String(existing?.extras?.api_key_local || '') : '';
+    if (primary || local) {
+        await invoke('gyss_preserve_legacy_site_keys', { siteUrl: site, primary, local });
+    }
     if (apiKey) await storeVerifiedKey(key, apiKey);
     const extras = { ...existing?.extras, ...profile.extras };
     delete extras.api_key_gyss;
     delete extras.api_key_local;
-    if (existing?.extras?.api_key_local) extras.api_key_local = existing.extras.api_key_local;
+    if (!local && existing?.extras?.api_key_local) extras.api_key_local = existing.extras.api_key_local;
     if (!apiKey && existing?.extras?.api_key_gyss) extras.api_key_gyss = existing.extras.api_key_gyss;
     const toWrite = {
         ...existing,
@@ -203,7 +226,7 @@ export async function saveProfile(profile) {
         last_connected: profile.last_connected ?? null,
         extras,
     };
-    if (apiKey) delete toWrite.api_key_enc;
+    if (primary) delete toWrite.api_key_enc;
     await invoke('write_file', { path, content: JSON.stringify(toWrite, null, 2) });
     return path;
 }

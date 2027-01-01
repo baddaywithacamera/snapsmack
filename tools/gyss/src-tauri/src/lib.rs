@@ -90,6 +90,7 @@ pub fn run() {
             api_request,
             provision_gyss_key,
             shared_site_credential,
+            gyss_preserve_legacy_site_keys,
             gyss_vault_get,
             gyss_vault_set,
         ])
@@ -178,6 +179,30 @@ fn site_storage_key(site_url: String) -> Result<String, String> {
 fn shared_site_credential(site_url: String, key_type: String) -> Result<String, String> {
     if key_type != "gyss" { return Err("Refused unsupported credential scope".into()); }
     shared_credentials::read(&shared_root(), &site_url, &key_type)
+}
+
+#[tauri::command]
+fn gyss_preserve_legacy_site_keys(
+    site_url: String, primary: Option<String>, local: Option<String>,
+) -> Result<(), String> {
+    let site = shared_credentials::site_key(&site_url)?;
+    for (scope, value) in [("primary", primary), ("local", local)] {
+        let Some(secret) = value.filter(|value| !value.is_empty()) else { continue };
+        let target = format!("SnapSmack.Shared:{site}:{scope}");
+        let entry = keyring::Entry::new_with_target(&target, "SnapSmack.Shared", &site)
+            .map_err(|err| err.to_string())?;
+        match entry.get_secret() {
+            Ok(existing) if existing == secret.as_bytes() => continue,
+            Ok(_) => return Err("A different site credential is already saved. The legacy profile was left intact.".into()),
+            Err(keyring::Error::NoEntry) => (),
+            Err(err) => return Err(err.to_string()),
+        }
+        entry.set_secret(secret.as_bytes()).map_err(|err| err.to_string())?;
+        if entry.get_secret().map_err(|err| err.to_string())? != secret.as_bytes() {
+            return Err("Could not verify the saved site credential.".into());
+        }
+    }
+    Ok(())
 }
 
 #[cfg(windows)]

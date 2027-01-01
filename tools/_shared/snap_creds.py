@@ -55,6 +55,7 @@ from datetime import datetime
 
 import snap_vault
 import snap_home
+import snap_native_creds
 
 
 _SHARED_APP = "SnapSmackShared"     # one vault scope shared by ALL tools (see snap_vault.init)
@@ -342,19 +343,38 @@ def site_secret_name(site_url: str, field: str) -> str:
     return "site:%s:%s" % (snap_home.site_key(site_url), clean_field)
 
 
+_NATIVE_LEGACY_FIELDS = {"api_key": "primary", "api_key_local": "local"}
+
+
 def get_site(site_url: str, field: str, default: str = "") -> str:
     init()
-    return get(site_secret_name(site_url, field), default)
+    key = site_secret_name(site_url, field)
+    value = get(key)
+    scope = _NATIVE_LEGACY_FIELDS.get(field)
+    if value or not scope or os.name != "nt" or has(key):
+        return value or default
+    return snap_native_creds.get_site(site_url, scope) or default
 
 
 def set_site(site_url: str, field: str, value: str) -> None:
     init()
-    set(site_secret_name(site_url, field), value)
+    key = site_secret_name(site_url, field)
+    set(key, value)
+    if os.name == "nt" and field in _NATIVE_LEGACY_FIELDS and get(key) == value:
+        _remove_native_legacy(site_url, field)
 
 
 def delete_site(site_url: str, field: str) -> None:
     init()
+    _remove_native_legacy(site_url, field)
     delete(site_secret_name(site_url, field))
+
+
+def _remove_native_legacy(site_url: str, field: str) -> None:
+    scope = _NATIVE_LEGACY_FIELDS.get(field)
+    if scope and os.name == "nt" and snap_native_creds.get_site(site_url, scope):
+        if not snap_native_creds.delete_site(site_url, scope):
+            raise RuntimeError("Could not remove the protected legacy site credential.")
 
 
 # ── Config integration ───────────────────────────────────────────────────────
