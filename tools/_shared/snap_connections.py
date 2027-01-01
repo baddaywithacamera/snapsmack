@@ -7,6 +7,7 @@ instead of keeping a second fleet database.
 
 from __future__ import annotations
 
+import logging
 from typing import Iterable
 
 import snap_creds
@@ -27,6 +28,7 @@ _FIELDS = {
     "smackpress": ("api_key_smackpress",),
     "bloggerflogger": ("api_key_bloggerflogger",),
 }
+_log = logging.getLogger(__name__)
 
 
 def _secret(site_url: str, fields: Iterable[str]) -> str:
@@ -41,7 +43,7 @@ def _secret(site_url: str, fields: Iterable[str]) -> str:
     return ""
 
 
-def list_connections(key_type: str = "sybu") -> list[dict]:
+def list_connections(key_type: str = "sybu", *, skipped: list[str] | None = None) -> list[dict]:
     """Return all Discover profiles with the requested least-privilege key.
 
     A row is still returned when its key is unavailable so UIs can say that the
@@ -49,13 +51,21 @@ def list_connections(key_type: str = "sybu") -> list[dict]:
     """
     fields = _FIELDS.get(key_type, (f"api_key_{key_type}",))
     result = []
-    for profile in snap_profiles.list_profiles():
+    profiles = snap_profiles.list_profiles() if skipped is None else snap_profiles.list_profiles(skipped=skipped)
+    for profile in profiles:
         site = (profile.get("site_url") or "").strip()
         if not site:
             continue
-        key = _secret(site, fields)
+        name = profile.get("name") or site
+        try:
+            key = _secret(site, fields)
+        except Exception:
+            _log.warning("Skipped saved connection %r because its credential is unavailable.", name)
+            if skipped is not None:
+                skipped.append(name)
+            continue
         result.append({
-            "name": profile.get("name") or site,
+            "name": name,
             "site_url": site,
             "api_key": key,
             "credential_available": bool(key),
@@ -64,6 +74,12 @@ def list_connections(key_type: str = "sybu") -> list[dict]:
             "extras": dict(profile.get("extras") or {}),
         })
     return result
+
+
+def connection_inventory(key_type: str = "sybu") -> tuple[list[dict], list[str]]:
+    """Return resolved connections and the names skipped by the profile loader."""
+    skipped = []
+    return list_connections(key_type, skipped=skipped), skipped
 
 
 def resolve(site_url: str = "", key_type: str = "sybu") -> dict | None:

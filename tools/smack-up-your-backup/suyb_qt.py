@@ -295,7 +295,12 @@ class SuybWindow(QMainWindow):
         hl.addWidget(self.cloud_connection)
         help_btn = QPushButton("HELP · F1"); help_btn.clicked.connect(self._show_help); hl.addWidget(help_btn)
         test = QPushButton("Test connection"); test.clicked.connect(self._test_connection); hl.addWidget(test)
-        ml.addWidget(header); ml.addWidget(self.pages, 1); shell.addWidget(main, 1)
+        ml.addWidget(header)
+        self.profile_warning = _label("", "StatusWarn")
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        ml.addWidget(self.profile_warning)
+        ml.addWidget(self.pages, 1); shell.addWidget(main, 1)
         self.setCentralWidget(root)
 
     def _page(self, title, subtitle):
@@ -564,8 +569,17 @@ class SuybWindow(QMainWindow):
     # ── Sites ────────────────────────────────────────────────────────────
 
     def _load_profiles(self, select=""):
+        try:
+            import snap_profiles
+        except ImportError:
+            names, message = profile_manager.list_profiles(), ""
+        else:
+            names, skipped = snap_profiles.inventory_from(profile_manager.list_profiles)
+            message = snap_profiles.skipped_profile_message(skipped)
+        self.profile_warning.setText(message)
+        self.profile_warning.setVisible(bool(message))
         self.profile_combo.blockSignals(True); self.profile_combo.clear()
-        self.profile_combo.addItems(profile_manager.list_profiles())
+        self.profile_combo.addItems(names)
         cfg = config_module.load(); wanted = select or cfg.get("app", "last_profile", fallback="")
         idx = self.profile_combo.findText(wanted)
         self.profile_combo.setCurrentIndex(idx if idx >= 0 else (0 if self.profile_combo.count() else -1))
