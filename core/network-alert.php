@@ -199,11 +199,22 @@ function nalert_maybe_poll(): void {
         // admin page waited out the full timeout while Smack Central was down.
         // Saving the setting on the SMACKBACK page still registers at once.
         try {
-            $pdo->prepare(
-                "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_attempt', ?)
-                 ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
-            )->execute([(string)time()]);
-            nalert_register_push($sc_url);
+            if (!isset($rows['network_alert_push_attempt'])) {
+                $pdo->exec(
+                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_attempt', '0')
+                     ON DUPLICATE KEY UPDATE setting_val = setting_val"
+                );
+            }
+            $now = time();
+            $claim = $pdo->prepare(
+                "UPDATE snap_settings SET setting_val = ?
+                 WHERE setting_key = 'network_alert_push_attempt'
+                   AND CAST(setting_val AS SIGNED) <= ?"
+            );
+            $claim->bindValue(1, $now, PDO::PARAM_INT);
+            $claim->bindValue(2, $now - 1800, PDO::PARAM_INT);
+            $claim->execute();
+            if ($claim->rowCount() === 1) nalert_register_push($sc_url);
         } catch (PDOException $e) { /* cannot record the try: leave it for the next page */ }
     }
 

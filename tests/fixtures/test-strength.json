@@ -3216,7 +3216,7 @@
         ]
     },
     "network-alert-registration-does-not-stall-admin-regression.php": {
-        "assertions": 9,
+        "assertions": 11,
         "predicates": 1,
         "thresholds": []
     },

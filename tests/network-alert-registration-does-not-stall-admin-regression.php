@@ -17,17 +17,22 @@ if (!preg_match('/^function nalert_maybe_poll\(\): void \{.*?^\}/ms', $source, $
 
 /** MariaDB's upsert, in SQLite's words. Every other statement passes unchanged. */
 final class UpsertPdo extends PDO {
-    public function prepare(string $query, array $options = []): PDOStatement|false {
-        $query = preg_replace('/ON DUPLICATE KEY UPDATE setting_val = VALUES\(setting_val\)/',
-            'ON CONFLICT(setting_key) DO UPDATE SET setting_val = excluded.setting_val', $query);
-        return parent::prepare($query, $options);
+    public function exec(string $statement): int|false {
+        $statement = str_replace('ON DUPLICATE KEY UPDATE setting_val = setting_val',
+            'ON CONFLICT(setting_key) DO NOTHING', $statement);
+        return parent::exec($statement);
     }
 }
 
 const NALERT_SC_URL = 'https://central.invalid';
 $calls = 0;
 $publicKey = 'key-one';
-function nalert_maybe_retry_unregister(string $url): void {}
+$afterSettingsRead = null;
+function nalert_maybe_retry_unregister(string $url): void {
+    $afterSettingsRead = $GLOBALS['afterSettingsRead'];
+    $GLOBALS['afterSettingsRead'] = null;
+    if ($afterSettingsRead !== null) $afterSettingsRead();
+}
 function nalert_ensure_reporting_key(PDO $db, string $url, string $wrapped): string { return $wrapped; }
 function nalert_poll_sc(string $url): ?string { return null; }
 function nalert_reporting_public_key(string $url, string $wrapped): ?string { return $GLOBALS['publicKey']; }
@@ -73,6 +78,14 @@ $check('registered and verified: no attempt at all', $pages(20) === 0);
 
 $publicKey = 'key-two';
 $check('a changed key is registered again', $pages(20) === 1);
+
+$set('network_alert_push_attempt', (string)(time() - 1801));
+$afterSettingsRead = static fn() => nalert_maybe_poll();
+$check('two overlapping pages claim only one attempt', $pages(1) === 1);
+
+$pdo->exec("DELETE FROM snap_settings WHERE setting_key = 'network_alert_push_attempt'");
+$afterSettingsRead = static fn() => nalert_maybe_poll();
+$check('two overlapping first requests also claim only one attempt', $pages(1) === 1);
 
 echo $fails ? "\nFAIL: {$fails}\n" : "\nPASS\n";
 exit($fails ? 1 : 0);
