@@ -9,6 +9,8 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
 GHOSTED_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = GHOSTED_ROOT.parents[1]
@@ -16,9 +18,24 @@ if str(GHOSTED_ROOT) not in sys.path:
     sys.path.insert(0, str(GHOSTED_ROOT))
 
 from ghosted.archive_reader import discover_archives, read_candidate  # noqa: E402
+from ghosted.destination_client import DestinationClient  # noqa: E402
 from ghosted.ghost_parser import parse_ghost_json  # noqa: E402
 from ghosted.import_engine import ImportEngine  # noqa: E402
 from ghosted.job_store import JobStore  # noqa: E402
+
+
+def test_destination_routes_media_verification_through_api_query():
+    session = Mock()
+    session.request.return_value.status_code = 200
+    session.request.return_value.json.return_value = {"status": "ok", "record": {"id": 17}}
+    client = DestinationClient("https://fixture.invalid/blog/", "fixture", session=session)
+
+    assert client.verify("media", 17)["record"]["id"] == 17
+
+    method, url = session.request.call_args.args
+    assert method == "GET"
+    assert urlsplit(url).path == "/blog/api.php"
+    assert parse_qs(urlsplit(url).query) == {"route": ["bloggerflogger/verify/media/17"]}
 
 
 def _load_ghost_adapter():

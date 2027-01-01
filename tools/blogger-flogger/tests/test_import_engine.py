@@ -6,7 +6,10 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
+from blogger_flogger.destination_client import DestinationClient
 from blogger_flogger.import_engine import ImportEngine
 from blogger_flogger.job_store import JobStore
 from blogger_flogger.source_model import SourceBlog, SourceEntry
@@ -37,6 +40,24 @@ class FakeClient:
 
 
 class EngineTests(unittest.TestCase):
+    def test_destination_routes_lookup_through_api_query(self):
+        session = Mock()
+        session.request.return_value.status_code = 200
+        session.request.return_value.json.return_value = {"status": "ok", "found": False}
+        client = DestinationClient("https://fixture.invalid/blog/", "fixture", session=session)
+
+        client.lookup("source & space", "post", "post/17")
+
+        method, url = session.request.call_args.args
+        self.assertEqual(method, "GET")
+        self.assertEqual(urlsplit(url).path, "/blog/api.php")
+        self.assertEqual(parse_qs(urlsplit(url).query), {
+            "route": ["bloggerflogger/import-map"],
+            "source_site_id": ["source & space"],
+            "source_type": ["post"],
+            "source_id": ["post/17"],
+        })
+
     def test_posts_pages_comments_import_once_and_rerun_is_empty(self):
         post = SourceEntry("p1", "post", "Post", "Body", "2020-01-02T03:04:05Z", "",
                            "published", "https://x.blogspot.com/2020/01/post.html",

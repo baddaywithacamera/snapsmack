@@ -82,7 +82,9 @@ function snap_bucket_ids(PDO $pdo, int $post_id): array {
  */
 function snap_bucket_save(PDO $pdo, int $post_id, array $image_ids): int {
     if ($post_id <= 0) return 0;
-    snap_bucket_ensure($pdo);
+    $own_transaction = !$pdo->inTransaction();
+    // A schema repair can implicitly commit an importer's transaction.
+    if ($own_transaction) snap_bucket_ensure($pdo);
 
     // Ints only, no duplicates, order preserved — the UNIQUE KEY would reject a
     // repeat anyway and take the whole transaction down with it.
@@ -92,7 +94,7 @@ function snap_bucket_save(PDO $pdo, int $post_id, array $image_ids): int {
         if ($id > 0 && !in_array($id, $clean, true)) $clean[] = $id;
     }
 
-    $pdo->beginTransaction();
+    if ($own_transaction) $pdo->beginTransaction();
     try {
         $pdo->prepare("DELETE FROM snap_bucket_items WHERE post_id = ?")->execute([$post_id]);
         if ($clean) {
@@ -103,9 +105,9 @@ function snap_bucket_save(PDO $pdo, int $post_id, array $image_ids): int {
                 $ins->execute([$post_id, $id, $pos]);
             }
         }
-        $pdo->commit();
+        if ($own_transaction) $pdo->commit();
     } catch (PDOException $e) {
-        $pdo->rollBack();
+        if ($own_transaction) $pdo->rollBack();
         throw $e;
     }
     return count($clean);
