@@ -5,7 +5,13 @@ a = Analysis(
     ['smackpress_qt_launcher.py'],
     pathex=['../coldsnap', 'smackpress', '../_shared'],
     binaries=[],
-    datas=[],
+    # COLD SNAP's editor, used here, draws its mosaic preview with the CMS engines
+    # in QtWebEngine and imports it at startup; excluding it stops SMACKPRESS opening.
+    datas=[('../../assets/js/' + name, 'preview_engines/js') for name in
+           ('ss-engine-mosaic.js', 'ss-engine-columns.js', 'ss-engine-rows.js')] +
+          [('../../assets/css/' + name, 'preview_engines/css') for name in
+           ('ss-engine-mosaic.css', 'ss-engine-scroll-wall.css')] +
+          [('../coldsnap/assets/coldsnap-mosaic-preview.js', 'assets')],
     hiddenimports=['app_cli', 'snap_cli', 'snap_connections', 'snap_profiles', 'snap_creds', 'snap_home', 'snap_hq_gate', 'snap_paths', 'snap_session_gate', 'snap_site_settings', 'snap_stepup', 'snap_vault', 'snap_single_instance', 'snap_imgsafe', 'sumna_offline', 'sumna_post', 'coldsnap_qt'],
     hookspath=[],
     hooksconfig={},
@@ -18,7 +24,6 @@ a = Analysis(
         'llvmlite', 'pandas', 'numpy.distutils', 'altair', 'streamlit',
         'gradio', 'IPython', 'ipykernel', 'notebook', 'uvicorn', 'fastapi',
         'starlette', 'fsspec', 'pyarrow',
-        'PySide6.QtWebEngineCore', 'PySide6.QtWebEngineWidgets',
         'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.Qt3DCore',
         'PySide6.QtMultimedia', 'PySide6.QtCharts', 'PySide6.QtPdf',
     ],

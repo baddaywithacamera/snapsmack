@@ -38,5 +38,18 @@ def pytest_configure(config):
         config.add_cleanup(run_dir.cleanup)
         scratch = os.path.join(run_dir.name, "session")
         config.option.basetemp = scratch
+    # Otherwise a test run changes the zoom, trays and drafts list of the COLD SNAP you use.
+    shared = os.path.join(os.path.dirname(here), "_shared")
+    if shared not in sys.path:
+        sys.path.append(shared)
+    try:
+        import PySide6  # noqa: F401
+    except ImportError:
+        return
+    import snap_private_settings
+
+    folder = tempfile.TemporaryDirectory(prefix="snap-test-settings-", ignore_cleanup_errors=True)
+    config.add_cleanup(folder.cleanup)
+    snap_private_settings.use_folder(folder.name)
 
 # ===== SNAPSMACK EOF =====
