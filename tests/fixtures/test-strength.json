@@ -398,8 +398,8 @@
         ]
     },
     "asset-refetch-control-regression.php": {
-        "assertions": 38,
-        "predicates": 18,
+        "assertions": 51,
+        "predicates": 31,
         "thresholds": []
     },
     "asset-security-inventory-regression.php": {
@@ -763,6 +763,11 @@
             200,
             404
         ]
+    },
+    "central-bootstrap-is-a-download-regression.php": {
+        "assertions": 13,
+        "predicates": 2,
+        "thresholds": []
     },
     "central-network-alert-report-level-regression.php": {
         "assertions": 112,
@@ -2356,9 +2361,11 @@
         "thresholds": []
     },
     "instantreplay-real-restore-mariadb-regression.php": {
-        "assertions": 15,
-        "predicates": 5,
+        "assertions": 22,
+        "predicates": 10,
         "thresholds": [
+            4,
+            512,
             512
         ]
     },
@@ -5325,7 +5332,7 @@
         ]
     },
     "ss1524-offline-signed-release-rehearsal-regression.php": {
-        "assertions": 41,
+        "assertions": 42,
         "predicates": 21,
         "thresholds": [
             60
@@ -5532,8 +5539,8 @@
         ]
     },
     "ss2166-central-asset-delete-single-lookup-mariadb-regression.php": {
-        "assertions": 25,
-        "predicates": 20,
+        "assertions": 26,
+        "predicates": 21,
         "thresholds": [
             2,
             4,
