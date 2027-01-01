@@ -8,6 +8,7 @@
     const status = byId('status');
     const audio = byId('audio');
     const storeKey = 'ohsnap_private_effect';
+    const noVisibleChange = 'The effect is running but has not changed the preview yet.';
     let source = '';
     let description = '';
     let engine;
@@ -34,11 +35,19 @@
             targets: { photo: { element: byId('photo') } },
             canvas: byId('drawing'),
             source,
-            onPaint: () => { byId('save').disabled = false; },
-            onError: () => {
+            onPaint: () => {
+                byId('save').disabled = false;
+                if (status.textContent === noVisibleChange) status.textContent = 'Previewing on this computer.';
+            },
+            onFrame: () => {
+                if (byId('save').disabled && status.textContent === 'Previewing on this computer.') {
+                    status.textContent = noVisibleChange;
+                }
+            },
+            onError: message => {
                 stop();
                 byId('save').disabled = true;
-                status.textContent = 'This effect could not be previewed. Try describing it differently.';
+                status.textContent = message;
             },
         });
         byId('stop').disabled = false;
@@ -116,11 +125,17 @@
             byId('save').disabled = true;
             byId('preview').disabled = false;
             status.textContent = 'Your effect is ready to preview.';
-        } catch {
+        } catch (error) {
             const settings = OhSnapAI.describe();
-            status.textContent = settings.ready
-                ? 'The AI could not make the effect. Check the connection or try again.'
-                : settings.text;
+            if (error?.name === 'PrivateEffectReplyError') {
+                status.textContent = error.message;
+            } else if (error?.name === 'AiRequestTimeoutError') {
+                status.textContent = 'The AI took too long to answer. Try again when the provider is ready.';
+            } else {
+                status.textContent = settings.ready
+                    ? 'The AI did not send back an effect. Check the provider connection or try again.'
+                    : settings.text;
+            }
         } finally { byId('make').disabled = false; }
     });
 

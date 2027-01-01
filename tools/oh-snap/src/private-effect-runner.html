@@ -2,7 +2,7 @@
 <!-- SNAPSMACK_EOF_HEADER: last non-empty line must be the canonical marker. -->
 <meta charset="utf-8">
 <title>Local skin engine runner</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xcjQgHOIdapGpwUvFRc95U57WZn9yyXlVr/T1yFRSMQ=' data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s1er61asYhl6fvI/HcfsJNvp3APChVDiUjOUluNTd9k=' data:; worker-src blob:; base-uri 'none'; form-action 'none'">
 <script>
 (() => {
     'use strict';
@@ -16,12 +16,12 @@
         let pending = false;
         let nextDisplay;
 
-        function fail() {
+        function fail(reason) {
             clearTimeout(watchdog);
             worker?.terminate();
             URL.revokeObjectURL(workerUrl);
             engineChannel.port1.close();
-            port.postMessage({ kind: 'error' });
+            port.postMessage({ kind: 'error', reason });
             port.close();
         }
 
@@ -38,15 +38,19 @@
             "    port.onmessage = async ({data}) => {",
             "        try {",
             "            await display(data, (effect) => post({kind:'effect', effect}), canvas);",
-            "            if (bitmap) { const image = bitmap(); post({kind:'drawing', bitmap:image}, [image]); }",
+            "            if (bitmap) {",
+            "                let image;",
+            "                try { image = bitmap(); } catch (error) { if (error.name !== 'InvalidStateError') throw error; }",
+            "                if (image) post({kind:'drawing', bitmap:image}, [image]);",
+            "            }",
             "            post({kind:'done'});",
-            "        } catch { post({kind:'error'}); }",
+            "        } catch { post({kind:'error', reason:'frame'}); }",
             "    };",
             "    try {",
             "        ({onDisplay: display} = await import(event.data.url));",
             "        if (typeof display !== 'function') throw new Error('Define onDisplay(event, paint).');",
             "        post({kind:'ready'});",
-            "    } catch { post({kind:'error'}); }",
+            "    } catch { post({kind:'error', reason:'source'}); }",
             "}, { once: true });",
         ].join('\n');
         const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
@@ -58,11 +62,11 @@
             return;
         }
 
-        worker.onerror = fail;
-        engineChannel.port1.onmessageerror = fail;
+        worker.onerror = () => fail();
+        engineChannel.port1.onmessageerror = () => fail();
         engineChannel.port1.onmessage = ({ data }) => {
             if (data?.kind === 'error') {
-                fail();
+                fail(data.reason);
                 return;
             }
             if (data?.kind === 'drawing' && pending) {
@@ -75,6 +79,8 @@
                 if (data.kind === 'ready') {
                     URL.revokeObjectURL(workerUrl);
                     port.postMessage({ kind: 'ready' });
+                } else {
+                    port.postMessage({ kind: 'done' });
                 }
                 if (nextDisplay) {
                     const next = nextDisplay;
@@ -89,13 +95,13 @@
                 return;
             }
             pending = true;
-            watchdog = setTimeout(fail, 1000);
+            watchdog = setTimeout(() => fail('timeout'), 1000);
             engineChannel.port1.postMessage(data.event);
         }
         port.onmessage = ({ data }) => {
             if (data?.kind === 'display') display(data);
         };
-        watchdog = setTimeout(fail, 1000);
+        watchdog = setTimeout(() => fail('timeout'), 1000);
         const drawingSize = event.data.drawingSize;
         worker.postMessage({ url: engineUrl, drawingSize }, [engineChannel.port2]);
     }

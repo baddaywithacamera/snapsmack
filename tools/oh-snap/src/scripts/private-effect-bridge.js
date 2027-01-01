@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    function start({ region, targets, source, initialEvent, canvas, onPaint = () => {}, onError = () => {} }) {
+    function start({ region, targets, source, initialEvent, canvas, onPaint = () => {}, onFrame = () => {}, onError = () => {} }) {
         const frame = document.createElement('iframe');
         frame.title = 'Local skin engine';
         frame.hidden = true;
@@ -55,7 +55,16 @@
                 return;
             }
             if (data?.kind === 'error') {
-                fail('The local engine stopped.');
+                const messages = {
+                    source: 'The AI sent an effect the preview could not start. Try describing it differently.',
+                    frame: 'The effect stopped before it could draw the photo. Try describing it differently.',
+                    timeout: 'The effect took too long to respond in preview. Try a simpler description.',
+                };
+                fail(Object.hasOwn(messages, data.reason) ? messages[data.reason] : 'The local preview stopped.');
+                return;
+            }
+            if (data?.kind === 'done') {
+                onFrame();
                 return;
             }
             if (data?.kind === 'drawing' && data.bitmap instanceof ImageBitmap) {

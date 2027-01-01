@@ -11,9 +11,6 @@ const root = path.resolve(__dirname, '../src');
 const engine = `function onDisplay(event, paint, canvas) {
     paint({ action: 'visual', target: 'photo', x: 12 * event.moved, y: 0,
         scale: 1, brightness: 1 + event.level * event.intensity, border: '#389dcf', glow: 10 * event.level });
-    const drawing = canvas.getContext('2d');
-    drawing.fillStyle = '#389dcf';
-    drawing.fillRect(0, 0, canvas.width, canvas.height);
 }`;
 let received;
 let requests = 0;
@@ -28,7 +25,10 @@ const server = http.createServer(async (req, res) => {
         received = JSON.parse(Buffer.concat(parts));
         requests++;
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ response: JSON.stringify({ source: engine }) }));
+        const noOp = received.prompt.includes('Do nothing to the photo.');
+        const prose = received.prompt.includes('This fixture returns prose.');
+        const source = noOp ? 'function onDisplay() {}' : engine;
+        res.end(JSON.stringify({ response: prose ? 'No effect was written.' : JSON.stringify({ source }) }));
         return;
     }
     const name = path.resolve(root, '.' + (req.url === '/' ? '/index.html' : req.url));
@@ -64,8 +64,9 @@ const server = http.createServer(async (req, res) => {
         await page.waitForFunction(() => document.getElementById('private-effect-status').textContent === 'Your effect is ready to preview.');
         assert.equal(requests, 1);
         assert.equal(received.model, 'preview-fixture');
-        assert.equal(received.prompt, 'user: ' + words);
-        assert.match(received.system, /onDisplay/);
+        assert.equal(received.format, 'json');
+        assert.ok(received.prompt.includes('Photo effect request: ' + words));
+        assert.match(received.prompt, /onDisplay/);
         assert.equal(await page.evaluate(() => localStorage.getItem('ohsnap_private_effect')), null);
         await page.getByRole('button', { name: 'Preview', exact: true }).filter({ visible: true }).first().click();
         await page.waitForFunction(() => /brightness\(1\.[1-9]/.test(document.getElementById('private-effect-photo').style.filter));
@@ -82,6 +83,20 @@ const server = http.createServer(async (req, res) => {
         await page.getByRole('button', { name: 'Private Effect', exact: true }).filter({ visible: true }).click();
         assert.equal(await page.getByRole('button', { name: 'Preview', exact: true }).filter({ visible: true }).first().isEnabled(), true);
         assert.equal(requests, 1);
+
+        const wordsBox = page.getByRole('textbox', { name: 'Describe the effect' });
+        const make = page.getByRole('button', { name: 'Make Effect' });
+        const preview = page.getByRole('button', { name: 'Preview', exact: true }).filter({ visible: true }).first();
+        await wordsBox.fill('This fixture returns prose.');
+        await make.click();
+        await page.waitForFunction(() => document.getElementById('private-effect-status').textContent.startsWith('The AI replied without an effect'));
+        await wordsBox.fill('Do nothing to the photo.');
+        await make.click();
+        await page.waitForFunction(() => document.getElementById('private-effect-status').textContent === 'Your effect is ready to preview.');
+        await preview.click();
+        await page.waitForFunction(() => document.getElementById('private-effect-status').textContent.includes('has not changed the preview yet'));
+        assert.equal(await page.getByRole('button', { name: 'Keep on This Computer' }).isEnabled(), false);
+        assert.equal(requests, 3);
         console.log((cdp ? 'Native WebView2' : 'Browser') + ' private effect: adapter request, preview, off, private save and reload PASS.');
     } finally {
         await browser?.close();

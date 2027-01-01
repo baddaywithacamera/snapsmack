@@ -98,14 +98,22 @@ Available CSS variables for this skin:
     async function privateEffect(words) {
         const settings = OhSnapSettings.load();
         const instructions = [
-            'Turn the photographer’s words into a private photo effect.',
-            'Respond only with a JSON object containing a source string, or an empty source if you cannot make the effect.',
-            'The source defines function onDisplay(event, paint, canvas). It runs in a worker with no access to the site, DOM or network.',
-            'event contains level (0 to 1), time (seconds), moved (click count), and intensity (0 to 1).',
-            'paint accepts {action:"visual",target:"photo",x,y,scale,brightness,opacity,border,glow}. The border uses a six-digit hex colour.',
-            'All of x, y, and scale must be numbers when positioning. Look at level on each frame to react to audio.',
-            'You can draw in the supplied canvas with its 2D context. Its drawing buffer starts blank on each frame.',
-            'Do not read or write any other resource. Return JavaScript only inside the source field.',
+            'Write one complete private photo effect for the request. Reply with a JSON object containing only a source string.',
+            'The string defines exactly function onDisplay(event, paint, canvas). The host calls it every frame. Do not export it, call it yourself, or wrap the source in backticks.',
+            'To change the photo, call paint with an object containing action:"visual" and target:"photo". Returning an object or CSS does nothing.',
+            'event.level is audio strength (0 to 1), event.time is elapsed seconds, event.moved is the number of Move Photo clicks, and event.intensity is the slider (0 to 1).',
+            'Supply only the properties you change. x and y are pixels and require a numeric scale in the same call. brightness defaults to 1; opacity is 0 to 1. border is a six-digit hex colour and glow is a numeric radius in pixels.',
+            'The optional drawing canvas supports canvas.getContext("2d"). It starts blank each frame. The worker has no page, DOM, or network access.',
+            'Example: green glow that grows with sound. ' + JSON.stringify({
+                source: 'function onDisplay(event, paint, canvas) { paint({action:"visual", target:"photo", border:"#40d080", glow:4 + 24 * event.level * event.intensity}); }',
+            }),
+            'Example: brighten with sound. ' + JSON.stringify({
+                source: 'function onDisplay(event, paint, canvas) { paint({action:"visual", target:"photo", brightness:1 + 0.7 * event.level * event.intensity}); }',
+            }),
+            'Example: move left when Move Photo is clicked. ' + JSON.stringify({
+                source: 'function onDisplay(event, paint, canvas) { paint({action:"visual", target:"photo", x:-12 * event.moved, y:0, scale:1}); }',
+            }),
+            'Write a complete function adapted to the request. If you cannot implement it, reply {"source":""}.',
         ].join('\n');
         return _request(settings, instructions, words, null, [], _parseEffect);
     }
@@ -114,11 +122,20 @@ Available CSS variables for this skin:
         const json = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
         let response;
         try { response = JSON.parse(json); }
-        catch { throw new Error('The AI did not return a usable private effect. Try describing it again.'); }
-        if (typeof response?.source !== 'string' || !response.source.trim()) {
-            throw new Error('The AI did not return a usable private effect. Try describing it again.');
+        catch { throw privateEffectReplyError('The AI replied without an effect the app could read. Try describing it differently.'); }
+        const source = typeof response?.source === 'string'
+            ? response.source.trim().replace(/^```(?:javascript|js)?\s*/i, '').replace(/\s*```$/, '').trim()
+            : '';
+        if (!source) {
+            throw privateEffectReplyError('The AI returned no effect. Try a simpler description.');
         }
-        return response.source;
+        return source;
+    }
+
+    function privateEffectReplyError(message) {
+        const error = new Error(message);
+        error.name = 'PrivateEffectReplyError';
+        return error;
     }
 
     function _request(settings, system, words, image, conversation, parse) {
@@ -267,13 +284,17 @@ Available CSS variables for this skin:
         const model    = s.ollama_model || 'llama3';
 
         if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(endpoint)) throw new Error('Ollama must use a local localhost or 127.0.0.1 endpoint.');
+        const effect = parse === _parseEffect;
+        const prompt = effect
+            ? `${system}\n\nPhoto effect request: ${userMsg}\nReply with the JSON effect object.`
+            : [...conversation.map(turn=>`${turn.role}: ${turn.content}`),`user: ${userMsg}`].join('\n');
         const res = await _fetch(`${endpoint}/api/generate`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model,
-                system,
-                prompt: [...conversation.map(turn=>`${turn.role}: ${turn.content}`),`user: ${userMsg}`].join('\n'),
+                ...(effect ? { format: 'json' } : { system }),
+                prompt,
                 stream: false,
                 options: { num_predict: 4096, temperature: 0.3 },
             }),
@@ -289,7 +310,14 @@ Available CSS variables for this skin:
     // --- UTILS ---
     async function _fetch(url, options) {
         try { return await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(120000)}); }
-        catch(err) { if(err.name==='TimeoutError'||err.name==='AbortError') throw new Error('AI request timed out after two minutes. Your design is unchanged.'); throw new Error(`AI connection failed: ${err.message}`); }
+        catch (error) {
+            if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+                const timeout = new Error('AI request timed out after two minutes. Your design is unchanged.');
+                timeout.name = 'AiRequestTimeoutError';
+                throw timeout;
+            }
+            throw new Error(`AI connection failed: ${error.message}`);
+        }
     }
 
     /**
