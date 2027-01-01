@@ -53,5 +53,20 @@
     "case": "nondefault port in folder",
     "address": "https://member.example.test:8443/alice",
     "site_key": "member.example.test--57590c5bc4bff1a3985314b1d3a6931e0c760719545cd62988e3864c12e7b81d"
+  },
+  {
+    "case": "root saved as page",
+    "address": "https://member.example.test/smack-admin.php?fast=1",
+    "site_key": "member.example.test"
+  },
+  {
+    "case": "folder saved as page",
+    "address": "https://member.example.test/alice/api.php?route=health",
+    "site_key": "member.example.test--fd6592abdc9c8a68465119276af34f24804af57307b18553e68f82747a5bacd7"
+  },
+  {
+    "case": "folder unreserved escape",
+    "address": "https://member.example.test/%61lice",
+    "site_key": "member.example.test--fd6592abdc9c8a68465119276af34f24804af57307b18553e68f82747a5bacd7"
   }
 ]

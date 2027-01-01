@@ -38,8 +38,7 @@ import { sharedHome, siteKey } from './paths.js';
  * foreverphotograph.ing.
  */
 export function hostnameFor(siteUrl) {
-    try { return siteKey(siteUrl); }
-    catch { return String(siteUrl || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase(); }
+    return siteKey(siteUrl);
 }
 
 async function libraryDir(hostname) {
@@ -125,7 +124,7 @@ export async function thumbSrc(hostname, image) {
  */
 export async function syncLibrary(api, profile, opts = {}) {
     const onProgress = opts.onProgress || (() => {});
-    const hostname   = hostnameFor(profile.site_url);
+    const hostname   = await hostnameFor(profile.site_url);
     const { index, meta } = await loadLibrary(hostname);
     const since = meta.synced_at || null;
 

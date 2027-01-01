@@ -78,6 +78,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             shared_home,
+            site_storage_key,
             read_file,
             write_file,
             list_dir,
@@ -166,6 +167,11 @@ fn refuse_executable(p: &std::path::Path) -> Result<(), String> {
 #[tauri::command]
 fn shared_home() -> String {
     shared_root().to_string_lossy().to_string()
+}
+
+#[tauri::command]
+fn site_storage_key(site_url: String) -> Result<String, String> {
+    shared_credentials::site_key(&site_url)
 }
 
 #[tauri::command]

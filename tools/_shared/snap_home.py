@@ -43,11 +43,12 @@ Usage:
 # Missing or different = truncated/corrupted. Restore before saving.
 """
 
+from hashlib import sha256
 import os
 import re
 import shutil
 import sys
-from urllib.parse import urlparse
+from urllib.parse import quote, urlsplit
 
 # snap_paths is a sibling in tools/_shared/. Tools put _shared on sys.path before
 # importing snap_home, so this plain import resolves the same way snap_stepup does.
@@ -120,27 +121,48 @@ def prompts_dir() -> str:
 
 
 # ── Per-site ─────────────────────────────────────────────────────────────────
-def site_key(site: str) -> str:
-    """Normalise a site URL or hostname to a safe single folder name.
-
-    'https://UsedCarParts.PhotoBlogs.fyi/x' -> 'usedcarparts.photoblogs.fyi'
-    Keeps host only, lowercased; anything outside [a-z0-9.-] becomes '-'. Raises
-    ValueError on input that yields nothing usable (so callers fail loud, not into
-    a surprise folder)."""
+def legacy_site_key(site: str) -> str:
+    """Return the hostname-only name used before folder sites were supported."""
     raw = (site or "").strip()
     if not raw:
         raise ValueError("site is empty")
-    # Give urlparse a scheme to latch onto so a bare host parses as the netloc.
-    parsed = urlparse(raw if "://" in raw else "https://" + raw)
-    host = (parsed.hostname or "").lower()
-    if not host:
-        # No recognisable host — fall back to the raw string, still sanitised.
-        host = raw.lower()
+    parsed = urlsplit(raw if "://" in raw else "https://" + raw)
+    host = (parsed.hostname or raw).lower()
     key = re.sub(r"[^a-z0-9.-]", "-", host).strip(".-")
     key = re.sub(r"-{2,}", "-", key)
     if not key:
-        raise ValueError(f"site yields no usable folder name: {site!r}")
+        raise ValueError("site has no usable host")
     return key
+
+
+def site_key(site: str) -> str:
+    """Keep legacy root names, but give each folder and nondefault port its own key."""
+    raw = (site or "").strip()
+    if re.fullmatch(r"[a-z0-9.-]+--[0-9a-f]{64}", raw):
+        return raw  # Library and draft callers also pass already computed keys.
+    host_key = legacy_site_key(raw)
+    parsed = urlsplit(raw if "://" in raw else "https://" + raw)
+    def normalize_escape(match):
+        decoded = chr(int(match[0][1:], 16))
+        return decoded if re.fullmatch(r"[a-zA-Z0-9._~-]", decoded) else match[0].upper()
+
+    path = quote(parsed.path, safe="/%:@!$&'()*+,;=-._~")
+    path = re.sub(r"%[0-9a-fA-F]{2}", normalize_escape, path).rstrip("/")
+    if path.rsplit("/", 1)[-1].lower().endswith(".php"):
+        path = path.rpartition("/")[0]
+    default_port = 80 if parsed.scheme.lower() == "http" else 443
+    port = parsed.port
+    if not path and port in (None, default_port):
+        return host_key
+
+    host = (parsed.hostname or "").rstrip(".")
+    if not host:
+        raise ValueError("site has no usable host")
+    authority = f"[{host}]" if ":" in host else host
+    if port not in (None, default_port):
+        authority += f":{port}"
+    digest = sha256((authority + path).encode("utf-8")).hexdigest()
+    return f"{host_key[:120]}--{digest}"
 
 
 def site_dir(site: str) -> str:
