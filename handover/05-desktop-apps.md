@@ -1,0 +1,21 @@
+<!-- SNAPSMACK_EOF_HEADER: Last non-empty line is the canonical SNAPSMACK EOF marker. -->
+
+# 5. Desktop apps
+
+Facts supplied by Codex, 31 December 2026.
+
+- The tools are in `tools/`, one folder each. SNAP HQ (`tools/hub/`) is the
+  launcher that opens the others. Most are Python with Qt. OH SNAP
+  (`tools/oh-snap/`) is Rust with Tauri, and needs Microsoft's WebView2 on Windows.
+- Installed versions that day on the owner's PC: SNAP HQ 0.7.64, COLD SNAP
+  0.7.80, SNAP SLAPPER 0.7.69, OH SNAP 0.3.11. LIVE.
+- Each tool has its own build recipe beside it, a `build.bat` or `.spec` file.
+  `tools/DESKTOP-RELEASE-CHECKLIST.md` covers building, checking and recording
+  an installed version.
+- If a tool looks out of date, compare the version and file checksum SNAP HQ
+  recorded with the installed file before rebuilding.
+
+PLANNED: a public GitHub repository holding only finished downloads, one release
+per tool and version with a checksum file. PLANNED: Linux versions.
+
+<!-- ===== SNAPSMACK EOF ===== -->
