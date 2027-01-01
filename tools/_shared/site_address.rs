@@ -15,20 +15,9 @@ pub fn site_key(site: &str) -> Result<String, String> {
             return Ok(raw.to_owned());
         }
     }
-    let (scheme, tail) = raw.split_once("://").unwrap_or(("https", raw));
-    let authority_end = tail.find(['/', '?', '#']).unwrap_or(tail.len());
-    let (authority, suffix) = tail.split_at(authority_end);
-    let authority = authority.rsplit('@').next().unwrap_or_default();
-    let (host, port_text) = if let Some(ipv6) = authority.strip_prefix('[') {
-        let (address, remainder) = ipv6.split_once(']').ok_or("Invalid site IPv6 address")?;
-        (address, remainder.strip_prefix(':').unwrap_or_default())
-    } else {
-        authority.rsplit_once(':').unwrap_or((authority, ""))
-    };
-    if host.is_empty() {
-        return Err("Site URL has no usable host".into());
-    }
-    let host = host.trim_end_matches('.').to_lowercase();
+    let address = site_address(raw)?;
+    let authority = address.split('/').next().unwrap_or_default();
+    let (host, port) = authority_parts(authority)?;
     let mut clean = String::new();
     for ch in host.chars() {
         let safe = if ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-') { ch } else { '-' };
@@ -40,7 +29,39 @@ pub fn site_key(site: &str) -> Result<String, String> {
     if clean.is_empty() {
         return Err("Site URL has no usable host".into());
     }
+    if address.ends_with('/') && port.is_empty() {
+        return Ok(clean.to_owned());
+    }
+    let identity = address.strip_suffix('/').unwrap_or(&address);
+    Ok(format!("{}--{:x}", &clean[..clean.len().min(120)], Sha256::digest(identity.as_bytes())))
+}
 
+fn authority_parts(authority: &str) -> Result<(&str, &str), String> {
+    if let Some(ipv6) = authority.strip_prefix('[') {
+        let (address, remainder) = ipv6.split_once(']').ok_or("Invalid site IPv6 address")?;
+        let port = if remainder.is_empty() {
+            ""
+        } else {
+            remainder.strip_prefix(':').ok_or("Invalid site address")?
+        };
+        Ok((address, port))
+    } else {
+        Ok(authority.rsplit_once(':').unwrap_or((authority, "")))
+    }
+}
+
+/// The exact address sent by the native desktop API client.
+pub fn site_address(site: &str) -> Result<String, String> {
+    let raw = site.trim();
+    let (scheme, tail) = raw.split_once("://").unwrap_or(("https", raw));
+    let authority_end = tail.find(['/', '?', '#']).unwrap_or(tail.len());
+    let (authority, suffix) = tail.split_at(authority_end);
+    let authority = authority.rsplit('@').next().unwrap_or_default();
+    let (host, port_text) = authority_parts(authority)?;
+    let host = host.trim_end_matches('.').to_lowercase();
+    if host.is_empty() {
+        return Err("Site URL has no usable host".into());
+    }
     let default_port = if scheme.eq_ignore_ascii_case("http") { 80 } else { 443 };
     let port = if port_text.is_empty() {
         None
@@ -53,16 +74,12 @@ pub fn site_key(site: &str) -> Result<String, String> {
     if path.rsplit('/').next().unwrap_or_default().to_ascii_lowercase().ends_with(".php") {
         path.truncate(path.rfind('/').unwrap_or(0));
     }
-    if path.is_empty() && port.is_none() {
-        return Ok(clean.to_owned());
-    }
-
     let mut identity = if host.contains(':') { format!("[{host}]") } else { host };
     if let Some(port) = port {
         identity.push_str(&format!(":{port}"));
     }
-    identity.push_str(&path);
-    Ok(format!("{}--{:x}", &clean[..clean.len().min(120)], Sha256::digest(identity.as_bytes())))
+    identity.push_str(if path.is_empty() { "/" } else { &path });
+    Ok(identity)
 }
 
 fn canonical_path(path: &str) -> String {
@@ -106,6 +123,7 @@ mod tests {
         for record in fixture.as_array().unwrap() {
             let address = record["address"].as_str().unwrap();
             let expected = record["site_key"].as_str().unwrap();
+            assert_eq!(site_address(address).unwrap(), record["site_address"].as_str().unwrap(), "{address}");
             assert_eq!(site_key(address).unwrap(), expected, "{address}");
         }
     }

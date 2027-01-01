@@ -254,13 +254,8 @@ async fn api_request(
         .build()
         .map_err(|e| e.to_string())?;
     // Mutual-auth A1 (SECAUDIT 054): name the site this request is meant for.
-    // Only /api.php at the top of a domain is allowed above, so the site is the
-    // one at the top, which the slash says. The server refuses any other site.
-    let site_host = host.trim_end_matches('.').to_ascii_lowercase();
-    let site_name = match parsed.port() {
-        Some(port) => format!("{site_host}:{port}/"),
-        None => format!("{site_host}/"),
-    };
+    // The same address rule also selects the profile's saved credential.
+    let site_name = shared_credentials::site_address::site_address(parsed.as_str())?;
     let mut request = if verb == "GET" { client.get(parsed) } else { client.post(parsed) };
     request = request
         .bearer_auth(api_key.trim())

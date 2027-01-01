@@ -6,7 +6,7 @@ use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
 #[path = "../../../_shared/site_address.rs"]
-mod site_address;
+pub(super) mod site_address;
 pub(crate) use site_address::site_key;
 
 #[cfg(windows)]

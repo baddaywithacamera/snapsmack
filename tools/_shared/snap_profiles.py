@@ -228,7 +228,13 @@ def _read(path):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        return data if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            return None
+        # Report corrupted legacy data without writing to the vault. Migration
+        # remains behind the address check in _read_verified.
+        if data.get("api_key_enc"):
+            _legacy_deobfuscate(data["api_key_enc"])
+        return data
     except snap_creds.LegacyCredentialDecodeError:
         raise
     except Exception:
