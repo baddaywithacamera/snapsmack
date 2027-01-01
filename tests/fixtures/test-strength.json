@@ -4847,6 +4847,17 @@
             403
         ]
     },
+    "smack-central-sign-in-lock-uses-one-clock-mariadb-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": [
+            4,
+            60,
+            100,
+            880,
+            900
+        ]
+    },
     "smack-central-sign-out-ends-session-http-regression.php": {
         "assertions": 20,
         "predicates": 12,
@@ -6088,6 +6099,11 @@
         "thresholds": [
             2
         ]
+    },
+    "updater-replace-never-loses-the-old-file-regression.php": {
+        "assertions": 1,
+        "predicates": 2,
+        "thresholds": []
     },
     "updater-rollback-is-honest-regression.php": {
         "assertions": 27,

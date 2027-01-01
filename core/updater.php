@@ -1218,11 +1218,19 @@ function updater_replace_file(string $dest, string $content): bool {
         return true;
     }
 
-    if (is_file($dest) && @unlink($dest) && @rename($tmp, $dest)) {
-        if (function_exists('opcache_invalidate')) {
-            @opcache_invalidate($dest, true);
+    // SS-2231: some hosts refuse to rename over a file that is in use. The old
+    // file is moved aside, never deleted first: if the new one still cannot
+    // take its place, the old one goes back and the page is never missing.
+    $aside = $tmp . '.old';
+    if (is_file($dest) && @rename($dest, $aside)) {
+        if (@rename($tmp, $dest)) {
+            @unlink($aside);
+            if (function_exists('opcache_invalidate')) {
+                @opcache_invalidate($dest, true);
+            }
+            return true;
         }
-        return true;
+        @rename($aside, $dest);
     }
 
     @unlink($tmp);
