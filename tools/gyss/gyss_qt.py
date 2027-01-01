@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication,QAbstractItemView,QCheckBox,QColorDi
 
 HERE=os.path.dirname(os.path.abspath(__file__)); SHARED=os.path.abspath(os.path.join(HERE,"..","_shared")); sys.path.insert(0,SHARED)
 import snap_connections, snap_creds, snap_desktop_handoff, snap_home, snap_profiles
+from snap_exe import program
 try: import snap_native_creds
 except Exception: snap_native_creds=None
 try: import snap_library
@@ -573,7 +574,7 @@ class Window(QMainWindow):
         if mode not in {"photoblog","carousel","smacktalk"}:
             QMessageBox.information(self,"Verify this site","Test the connection or sync its library once so GYSS knows which COLD SNAP editor to open.");return
         snap_desktop_handoff.write_request("coldsnap",{"source":"gyss","site_url":self.profile["site_url"],"site_mode":mode})
-        exe=os.path.join(snap_home.install_dir("coldsnap"),"coldsnap.exe")
+        exe=os.path.join(snap_home.install_dir("coldsnap"),program("coldsnap"))
         if not os.path.isfile(exe):
             QMessageBox.warning(self,"COLD SNAP is not installed",f"GYSS saved the handoff, but could not find:\n{exe}\n\nInstall or rebuild COLD SNAP, then try again.");return
         try:subprocess.Popen([exe],cwd=os.path.dirname(exe))
@@ -589,7 +590,7 @@ class Window(QMainWindow):
             QMessageBox.information(self,"Choose a SMACKTALK site","A COLD TAKE bucket belongs to a SMACKTALK site. Choose that site's library first.");return
         photos=[{"id":int(row.get("id") or 0),"filename":row.get("filename") or "","alt":row.get("alt") or "","width":row.get("width") or 0,"height":row.get("height") or 0,"full_url":row.get("full_url") or row.get("thumb_url") or ""} for row in selected]
         snap_desktop_handoff.write_request("coldsnap",{"source":"gyss","site_url":self.profile["site_url"],"site_mode":"smacktalk","selected_images":photos})
-        exe=os.path.join(snap_home.install_dir("coldsnap"),"coldsnap.exe")
+        exe=os.path.join(snap_home.install_dir("coldsnap"),program("coldsnap"))
         try:subprocess.Popen([exe],cwd=os.path.dirname(exe))
         except OSError as exc:QMessageBox.critical(self,"Could not open COLD SNAP",str(exc));return
         self.status.setText(f"● Sent {len(photos)} photographs to COLD TAKE")

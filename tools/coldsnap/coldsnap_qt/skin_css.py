@@ -299,6 +299,11 @@ def _find_browser_exe() -> str:
     for p in _EDGE_PATHS:
         if os.path.isfile(p):
             return p
+    if os.name != "nt":
+        for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"):
+            found = shutil.which(name)
+            if found:
+                return found
     return ""
 
 

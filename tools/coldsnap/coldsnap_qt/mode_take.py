@@ -4071,14 +4071,20 @@ class TakeMode(QWidget):
             image = self._image_for_uuid(self._slapper_asset_uuid)
             path = str(getattr(image, "slapper_edited_path", "") or "") if image else ""
             folder = os.path.dirname(os.path.abspath(path)) if path else ""
-            if folder and os.path.isdir(folder) and hasattr(os, "startfile"):
-                os.startfile(folder)  # noqa: S606 - owner-requested local folder
+            if folder and os.path.isdir(folder):
+                if hasattr(os, "startfile"):
+                    os.startfile(folder)  # noqa: S606 - owner-requested local folder
+                else:
+                    from PySide6.QtCore import QUrl
+                    from PySide6.QtGui import QDesktopServices
+                    QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
         elif self._slapper_state == "launch-error":
             self._browse_for_slapper()
 
     def _browse_for_slapper(self):
         path, _kind = QFileDialog.getOpenFileName(
-            self, "Find SNAP SLAPPER", "", "Applications (*.exe);;All files (*)")
+            self, "Find SNAP SLAPPER", "",
+            "Applications (*.exe);;All files (*)" if os.name == "nt" else "All files (*)")
         if not path:
             return
         self._view_settings.setValue("snap_slapper_executable", path)

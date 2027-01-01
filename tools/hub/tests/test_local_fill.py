@@ -22,8 +22,8 @@ def test_install_is_separate_from_slapper(monkeypatch, tmp_path):
 def test_fill_sends_only_a_bounded_crop_to_external_runner(monkeypatch, tmp_path):
     monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
     root = pathlib.Path(local_fill.install_root())
-    (root / "venv" / "Scripts").mkdir(parents=True)
-    (root / "venv" / "Scripts" / "python.exe").write_bytes(b"")
+    pathlib.Path(local_fill._python()).parent.mkdir(parents=True)
+    pathlib.Path(local_fill._python()).write_bytes(b"")
     source_runner = pathlib.Path(local_fill._resource("local_fill_runner.py"))
     (root / "local_fill_runner.py").write_bytes(source_runner.read_bytes())
     (root / "installed.txt").write_text(local_fill.MODEL, encoding="utf-8")
@@ -54,8 +54,8 @@ def test_fill_sends_only_a_bounded_crop_to_external_runner(monkeypatch, tmp_path
 def test_modified_runner_is_not_treated_as_installed(monkeypatch, tmp_path):
     monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
     root = pathlib.Path(local_fill.install_root())
-    (root / "venv" / "Scripts").mkdir(parents=True)
-    (root / "venv" / "Scripts" / "python.exe").write_bytes(b"")
+    pathlib.Path(local_fill._python()).parent.mkdir(parents=True)
+    pathlib.Path(local_fill._python()).write_bytes(b"")
     (root / "local_fill_runner.py").write_text("modified", encoding="utf-8")
     (root / "installed.txt").write_text(local_fill.MODEL, encoding="utf-8")
     assert not local_fill.installed()

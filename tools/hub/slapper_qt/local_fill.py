@@ -12,6 +12,7 @@ import tempfile
 from PIL import Image
 
 import snap_home
+from snap_exe import venv_python
 import subprocess_limits
 
 MODEL = "stable-diffusion-v1-5/stable-diffusion-inpainting"
@@ -41,7 +42,7 @@ def install_root():
 
 
 def _python():
-    return os.path.join(install_root(), "venv", "Scripts", "python.exe")
+    return venv_python(os.path.join(install_root(), "venv"))
 
 
 def _runner():

@@ -20,8 +20,12 @@ def find_executable(configured="") -> str:
     candidates = [configured, os.environ.get("SNAP_SLAPPER_EXE", "")]
     try:
         import snap_home
+        from snap_exe import program
+        if os.name != "nt":
+            candidates.append(os.path.join(
+                snap_home.home(), "snap_slapper", program("SNAP SLAPPER")))
         candidates.append(os.path.join(
-            snap_home.install_dir("snap-slapper"), "SNAP SLAPPER.exe"))
+            snap_home.install_dir("snap-slapper"), program("SNAP SLAPPER")))
     except Exception:  # noqa: BLE001 - the fixed install path remains available
         pass
     candidates.extend((

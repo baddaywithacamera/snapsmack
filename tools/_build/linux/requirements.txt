@@ -1,0 +1,2 @@
+keyring==25.7.0
+SecretStorage==3.5.0

@@ -40,6 +40,8 @@ def version_parts(version):
 
 
 def windows_resource(version, product, original=None):
+    if os.name != "nt":
+        return None  # only Windows programs carry a version resource
     from PyInstaller.utils.win32 import versioninfo
 
     parts = version_parts(version)
@@ -75,9 +77,13 @@ def windows_resource(version, product, original=None):
 
 
 def write_sidecar(executable, version):
+    executable = Path(executable)
+    if os.name != "nt":
+        version_parts(version)
+        executable.with_name("version.txt").write_text(version + "\n", encoding="ascii")
+        return
     from PyInstaller.utils.win32 import versioninfo
 
-    executable = Path(executable)
     resource = versioninfo.read_version_info_from_executable(str(executable))
     actual = {
         value.val

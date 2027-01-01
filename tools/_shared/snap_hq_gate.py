@@ -90,7 +90,8 @@ def installed() -> bool:
     if os.name == "nt":
         return any(os.path.isfile(path) for path in (
             r"C:\snapsmack\hub\SNAP HQ.exe", r"C:\snapsmack\hub\hub.exe"))
-    return bool(shutil.which("snap-hq") or os.path.isfile("/opt/snapsmack/hub/snap-hq"))
+    return bool(os.path.isfile(os.path.join(snap_home.home(), "hub", "SNAP HQ"))
+                or shutil.which("snap-hq") or os.path.isfile("/opt/snapsmack/hub/snap-hq"))
 
 
 def require(*, packaged_only: bool = True) -> None:

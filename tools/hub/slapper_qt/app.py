@@ -12,6 +12,7 @@ from . import theme, BUILD_VERSION
 from .editor_window import EditorWindow
 from .library_window import LibraryWindow
 import snap_device_auth
+from snap_exe import program
 
 try:
     import snap_log
@@ -158,7 +159,7 @@ def main(argv=None):
 def _snap_hq_executable():
     try:
         import snap_home
-        return os.path.join(snap_home.install_dir("hub"), "SNAP HQ.exe")
+        return os.path.join(snap_home.install_dir("hub"), program("SNAP HQ"))
     except Exception:  # noqa: BLE001
         return r"C:\snapsmack\hub\SNAP HQ.exe"
 

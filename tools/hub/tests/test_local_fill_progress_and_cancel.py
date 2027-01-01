@@ -138,8 +138,8 @@ def test_stream_refuses_the_arguments_it_cannot_honour(tmp_path):
 def _installed(monkeypatch, tmp_path):
     monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
     root = pathlib.Path(local_fill.install_root())
-    (root / "venv" / "Scripts").mkdir(parents=True)
-    (root / "venv" / "Scripts" / "python.exe").write_bytes(b"")
+    pathlib.Path(local_fill._python()).parent.mkdir(parents=True)
+    pathlib.Path(local_fill._python()).write_bytes(b"")
     source = pathlib.Path(local_fill._resource("local_fill_runner.py"))
     (root / "local_fill_runner.py").write_bytes(source.read_bytes())
     (root / "installed.txt").write_text(local_fill.MODEL, encoding="utf-8")

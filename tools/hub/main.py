@@ -39,6 +39,7 @@ def _add_shared_to_path():
             sys.path.insert(0, cand)
 
 _add_shared_to_path()
+from snap_exe import program
 try:
     import snap_creds
     import snap_connections
@@ -106,34 +107,34 @@ def _shared_root():
 _R = _shared_root()
 LAUNCH_SECTIONS = [
     ("MAKE", [
-        ("SNAP SLAPPER",        "photo manager and editor", [os.path.join(_R, "snap_slapper", "SNAP SLAPPER.exe")]),
-        ("COLD SNAP",           "offline poster",           [os.path.join(_R, "coldsnap", "coldsnap.exe")]),
-        ("OH SNAP",             "skin designer",            [os.path.join(_R, "ohsnap", "oh-snap.exe")]),
+        ("SNAP SLAPPER",        "photo manager and editor", [os.path.join(_R, "snap_slapper", program("SNAP SLAPPER"))]),
+        ("COLD SNAP",           "offline poster",           [os.path.join(_R, "coldsnap", program("coldsnap"))]),
+        ("OH SNAP",             "skin designer",            [os.path.join(_R, "ohsnap", program("oh-snap"))]),
     ]),
     ("PUBLISH & SORT", [
-        ("SMACK YOUR BATCH UP", "batch poster",             [os.path.join(_R, "sybu", "sybu.exe")]),
-        ("GET YOUR SHIT SORTED","offline sorter",           [os.path.join(_R, "gyss", "GET YOUR SHIT SORTED.exe")]),
-        ("SHOTS FIRED",         "schedule board",           [os.path.join(_R, "shots-fired", "shots-fired.exe")]),
-        ("SMACK YOUR MOUTH",    "comments: mod + reply",    [os.path.join(_R, "smack-your-mouth", "smackmouth.exe")]),
+        ("SMACK YOUR BATCH UP", "batch poster",             [os.path.join(_R, "sybu", program("sybu"))]),
+        ("GET YOUR SHIT SORTED","offline sorter",           [os.path.join(_R, "gyss", program("GET YOUR SHIT SORTED"))]),
+        ("SHOTS FIRED",         "schedule board",           [os.path.join(_R, "shots-fired", program("shots-fired"))]),
+        ("SMACK YOUR MOUTH",    "comments: mod + reply",    [os.path.join(_R, "smack-your-mouth", program("smackmouth"))]),
     ]),
     ("KEEP", [
-        ("SMACK UP YOUR BACKUP","backup",                   [os.path.join(_R, "suyb", "suyb.exe")]),
-        ("CRONOMETER",          "fleet cron health",        [os.path.join(_R, "cronometer", "cronometer.exe")]),
-        ("INSTANT REPLAY",      "test-blog restore",        [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
-        ("KEYS PLEASE",         "API key manager & audit",  [os.path.join(_R, "keysplease", "keysplease.exe")]),
-        ("DRIVE BY",            "backup inventory & pruning",[os.path.join(_R, "driveby", "driveby.exe")]),
-        ("TRAFFIC COP",         "web & tool logs",          [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
+        ("SMACK UP YOUR BACKUP","backup",                   [os.path.join(_R, "suyb", program("suyb"))]),
+        ("CRONOMETER",          "fleet cron health",        [os.path.join(_R, "cronometer", program("cronometer"))]),
+        ("INSTANT REPLAY",      "test-blog restore",        [os.path.join(_R, "instantreplay", program("instantreplay"))]),
+        ("KEYS PLEASE",         "API key manager & audit",  [os.path.join(_R, "keysplease", program("keysplease"))]),
+        ("DRIVE BY",            "backup inventory & pruning",[os.path.join(_R, "driveby", program("driveby"))]),
+        ("TRAFFIC COP",         "web & tool logs",          [os.path.join(_R, "traffic-cop", program("traffic-cop"))]),
     ]),
 ]
 ROSTER = [row for _title, rows in LAUNCH_SECTIONS for row in rows]
 
 MIGRATION_ROSTER = [
-    ("SMACKPRESS", "WordPress → SMACKTALK", [os.path.join(_R, "smackpress", "SmackPress.exe")]),
-    ("BLOGGER FLOGGER", "Blogger → SMACKTALK", [os.path.join(_R, "blogger-flogger", "blogger-flogger.exe")]),
-    ("GHOSTED", "Ghost → SMACKTALK", [os.path.join(_R, "ghosted", "ghosted.exe")]),
-    ("UNZUCKER", "Instagram → GRAMOFSMACK", [os.path.join(_R, "unzucker", "unzucker.exe")]),
-    ("FLKR FCKR", "Flickr → SMACKONEOUT", [os.path.join(_R, "flkr-fckr", "flkr-fckr.exe")]),
-    ("FED UP", "Fediverse → SNAPSMACK", [os.path.join(_R, "fed-up", "fed-up.exe")]),
+    ("SMACKPRESS", "WordPress → SMACKTALK", [os.path.join(_R, "smackpress", program("SmackPress"))]),
+    ("BLOGGER FLOGGER", "Blogger → SMACKTALK", [os.path.join(_R, "blogger-flogger", program("blogger-flogger"))]),
+    ("GHOSTED", "Ghost → SMACKTALK", [os.path.join(_R, "ghosted", program("ghosted"))]),
+    ("UNZUCKER", "Instagram → GRAMOFSMACK", [os.path.join(_R, "unzucker", program("unzucker"))]),
+    ("FLKR FCKR", "Flickr → SMACKONEOUT", [os.path.join(_R, "flkr-fckr", program("flkr-fckr"))]),
+    ("FED UP", "Fediverse → SNAPSMACK", [os.path.join(_R, "fed-up", program("fed-up"))]),
 ]
 
 
@@ -270,8 +271,15 @@ def _exe_pin_verify(path):
 
 def _read_pe_version(path):
     """Return 'major.minor.patch' from a Windows PE FileVersion resource, or ''."""
-    if os.name != "nt" or not path or not os.path.isfile(path):
+    if not path or not os.path.isfile(path):
         return ""
+    if os.name != "nt":
+        # Linux programs carry no version resource; the build writes it beside them.
+        try:
+            with open(os.path.join(os.path.dirname(path), "version.txt"), encoding="ascii") as fh:
+                return fh.read(32).strip()
+        except (OSError, ValueError):
+            return ""
     try:
         import ctypes
         from ctypes import wintypes

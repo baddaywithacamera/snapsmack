@@ -16,7 +16,8 @@ def main():
     root, runner_source = map(os.path.abspath, sys.argv[1:])
     os.makedirs(root, exist_ok=True)
     venv = os.path.join(root, "venv")
-    python = os.path.join(venv, "Scripts", "python.exe")
+    python = os.path.join(venv, *(("Scripts", "python.exe") if os.name == "nt"
+                                else ("bin", "python")))
     if not os.path.isfile(python):
         print("Creating the separate Local Generative Fill environment…", flush=True)
         run([sys.executable, "-m", "venv", venv])

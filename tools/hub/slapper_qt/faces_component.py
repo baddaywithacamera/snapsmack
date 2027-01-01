@@ -19,6 +19,7 @@ import subprocess
 import sys
 
 import snap_home
+from snap_exe import venv_python
 import slapper_faces
 
 MAX_LINE_BYTES = 4 * 1024 * 1024        # one result for one photograph
@@ -29,7 +30,7 @@ def install_root():
 
 
 def _python():
-    return os.path.join(install_root(), "venv", "Scripts", "python.exe")
+    return venv_python(os.path.join(install_root(), "venv"))
 
 
 def _runner():
