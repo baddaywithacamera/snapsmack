@@ -114,7 +114,7 @@ try {
     $newer = implode('.', $parts);
     $registryPort = $port();
     file_put_contents("$feed/registry.json", json_encode(['skins' => [$slug => [
-        'name' => 'FULL MONTY', 'version' => $newer, 'status' => 'beta',
+        'name' => 'FULL MONTY', 'version' => $newer, 'status' => 'stable',
         'download_url' => "http://127.0.0.1:{$registryPort}/{$slug}-{$newer}.zip",
         'signature' => str_repeat('0', 128), 'size' => 1000,
     ]]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));

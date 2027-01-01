@@ -1485,7 +1485,7 @@ try {
                 'custom_css_public'         => '',
                 'custom_css_admin'          => '',
                 'footer_injection_scripts'  => '',
-                'skin_registry_url'         => 'https://snapsmack.ca/releases/skins/registry.json',
+                'skin_registry_url'         => 'https://snapsmack.ca/releases/skins/tracks/registry.json',
                 'site_description'          => '',
                 'albums_link_enabled'       => '0',
                 // Community accounts (visitor sign-ups for likes/comments)

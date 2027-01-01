@@ -471,6 +471,9 @@ if ($action === 'skin_update') {
     if (empty($slug) || empty($download_url)) {
         $flash_msg  = 'SKIN UPDATE FAILED: MISSING DATA. TRY CHECKING FOR UPDATES AGAIN.';
         $flash_type = 'error';
+    } elseif (skin_registry_site_feed_settings($pdo)['update_track'] !== 'dev' && skin_registry_is_dev_package($download_url)) {
+        $flash_msg  = 'Stable-track sites cannot install development skin packages.';
+        $flash_type = 'error';
     } else {
         $result = skin_registry_install($slug, $download_url, $signature, $public_key);
         if ($result['success']) {

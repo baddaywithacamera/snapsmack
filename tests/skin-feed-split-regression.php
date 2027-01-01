@@ -39,13 +39,33 @@ $DEV    = SKIN_REGISTRY_DEV_URL;
 $CUSTOM = 'https://feeds.example.invalid/my-skins.json';
 
 // ── 1. Which feeds a site reads ────────────────────────────────────────────────
-$expect($DEV === 'https://snapsmack.ca/releases/skins/registry-dev.json', 'the dev feed sits beside the stable one');
+$expect($DEV === 'https://snapsmack.ca/releases/skins/tracks/registry-dev.json', 'the dev feed sits beside the stable one');
 $expect(skin_registry_feed_urls('stable', '') === [$STABLE], 'a BORING site reads the stable feed only');
 $expect(skin_registry_feed_urls('stable', $STABLE) === [$STABLE], 'the address install.php writes is not a custom feed');
 $expect(skin_registry_feed_urls('stable', 'https://snapsmack.ca/skins/registry.json') === [$STABLE],
     'the pre-move address is not a custom feed');
 $expect(skin_registry_feed_urls('dev', '') === [$STABLE, $DEV], 'a dev-track site reads stable, then dev');
 $expect(skin_registry_feed_urls('dev', $STABLE) === [$STABLE, $DEV], 'a dev-track site with the written default still reads both');
+$expect(skin_registry_feed_urls('dev', SKIN_REGISTRY_LEGACY_URL) === [$STABLE, $DEV], 'an existing install with the old built-in URL also reads both new feeds');
+$expect(skin_registry_is_dev_package('https://snapsmack.ca/releases/skins/tracks/dev/beatbox-0.9.1D.zip'),
+    'the real dev package directory is restricted');
+$expect(skin_registry_is_dev_package('https://snapsmack.ca/releases/skins/tracks/dev/beatbox.zip?download=1')
+    && !skin_registry_is_dev_package('https://snapsmack.ca/releases/skins/tracks/stable/beatbox-0.9.0.zip'),
+    'the restriction distinguishes the dev path from a stable package');
+$expect(skin_registry_is_stable_entry(['version' => '0.1.16', 'status' => 'beta'], 'telegram')
+    && !skin_registry_is_stable_entry(['version' => '0.1.16D', 'status' => 'beta'], 'telegram')
+    && !skin_registry_is_stable_entry(['version' => '0.1.16', 'status' => 'beta'], 'tilez'),
+    'the phone exception keeps TELEGRAM upkeep without opening the gallery to beta or dev packages');
+$expect(!skin_registry_core_compatible(['requires_snapsmack' => '0.7.1055'], '0.7.1053')
+    && skin_registry_core_compatible(['requires_snapsmack' => '0.7.1055'], '0.7.1055'),
+    'the stable CMS comparison enforces both sides of the minimum version');
+$expect(skin_registry_is_stable_entry(['version' => '0.9.3']), 'an entry with no status is stable');
+$expect(skin_registry_recovery_entry(['skins' => ['beatbox' => ['version' => '0.9.0']]], 'beatbox', '0.1.29', 0) === null,
+    'Recover does not select the latest version when the installed version differs');
+$exact = ['version' => '0.1.29', 'status' => 'beta'];
+$expect(skin_registry_recovery_entry(['skins' => [['slug' => 'beatbox'] + $exact]], 'beatbox', '0.1.29', 0) === ['slug' => 'beatbox'] + $exact
+    && skin_registry_recovery_entry(['skins' => ['beatbox' => $exact]], 'beatbox', '0.1.29', 1) === null,
+    'Recover can select the same installed legacy beta but never a different epoch');
 $expect(skin_registry_feed_urls('dev', $CUSTOM, true) === [$CUSTOM], 'where a caller honours it, a custom feed wins over the dev track');
 $expect(skin_registry_feed_urls('stable', $CUSTOM, true) === [$STABLE], 'stable track never honours a custom feed override');
 $expect(skin_registry_feed_urls('stable', $CUSTOM, false) === [$STABLE], 'a caller that ignored custom feeds still ignores them (PM 20473)');

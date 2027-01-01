@@ -125,9 +125,12 @@ try {
         $zips = glob("$feed/{$slug}-*.zip") ?: [];
         if ($pkgCode !== 0 || count($zips) !== 1) throw new RuntimeException("the packager did not build {$slug}: " . implode(' | ', array_slice($pkgOut, -3)));
         $body = (string)file_get_contents($zips[0]);
+        $manifest = json_decode((string)file_get_contents("$root/skins/{$slug}/manifest.json"), true);
         $entries[$slug] = [
             'name' => strtoupper($slug),
-            'version' => (string)(json_decode((string)file_get_contents("$root/skins/{$slug}/manifest.json"), true)['version'] ?? '0'),
+            'version' => (string)($manifest['version'] ?? '0'),
+            'status' => $manifest['status'] ?? 'stable',
+            'features' => $manifest['features'] ?? [],
             'download_url' => "http://127.0.0.1:{$registryPort}/" . basename($zips[0]),
             'signature' => sodium_bin2hex(sodium_crypto_sign_detached($body, sodium_crypto_sign_secretkey($keypair))),
             'size' => strlen($body),

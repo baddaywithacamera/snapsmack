@@ -236,8 +236,14 @@ function snap_skin_next_track_version(string $previous, string $track): ?string
     return $major . '.' . $minor . '.' . ($patch + 1) . ($track === 'dev' ? 'D' : '');
 }
 
+/** Beta phone skins maintained automatically on the stable track. */
+function snap_skin_is_automatic_phone(string $slug): bool
+{
+    return in_array($slug, ['photogram', 'telegram'], true);
+}
+
 /** Publication rules for the selected feed, independent of the other feed. */
-function snap_skin_track_publish_problem(array $candidate, string $track): string
+function snap_skin_track_publish_problem(array $candidate, string $track, string $slug = ''): string
 {
     $version = (string)($candidate['version'] ?? '');
     $series = snap_version_series_problem($version);
@@ -248,7 +254,10 @@ function snap_skin_track_publish_problem(array $candidate, string $track): strin
         if (snap_version_build_letter($version) !== '') {
             return 'The stable feed requires a version without D.';
         }
-        if (($candidate['status'] ?? 'stable') !== 'stable') {
+        // The CMS maintains these phone skins directly. They stay out of the gallery.
+        $status = $candidate['status'] ?? 'stable';
+        $phone_beta = $status === 'beta' && snap_skin_is_automatic_phone($slug);
+        if ($status !== 'stable' && !$phone_beta) {
             return 'Only skins marked stable can be published on the stable feed.';
         }
         return '';

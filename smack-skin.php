@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
             require_once __DIR__ . '/core/release-pubkey.php';
             $public_key   = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
 
-            if ($feed_settings['update_track'] !== 'dev' && str_contains($download_url, '/skins/dev/')) {
+            if ($feed_settings['update_track'] !== 'dev' && skin_registry_is_dev_package($download_url)) {
                 $gallery_err = 'Stable-track sites cannot install development skin packages.';
             } elseif (empty($download_url)) {
                 $gallery_err = 'No download URL provided for this skin.';

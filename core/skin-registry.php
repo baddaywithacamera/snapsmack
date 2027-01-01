@@ -62,11 +62,14 @@ require_once __DIR__ . '/version-series.php';
 
 // Default registry URL — can be overridden via snap_settings.skin_registry_url
 if (!defined('SKIN_REGISTRY_DEFAULT_URL')) {
-    define('SKIN_REGISTRY_DEFAULT_URL', 'https://snapsmack.ca/releases/skins/registry.json');
+    define('SKIN_REGISTRY_DEFAULT_URL', 'https://snapsmack.ca/releases/skins/tracks/registry.json');
 }
 // The dev skin feed, read only by dev-track (BITCHIN') sites; see skin_registry_feed_urls().
 if (!defined('SKIN_REGISTRY_DEV_URL')) {
-    define('SKIN_REGISTRY_DEV_URL', 'https://snapsmack.ca/releases/skins/registry-dev.json');
+    define('SKIN_REGISTRY_DEV_URL', 'https://snapsmack.ca/releases/skins/tracks/registry-dev.json');
+}
+if (!defined('SKIN_REGISTRY_LEGACY_URL')) {
+    define('SKIN_REGISTRY_LEGACY_URL', 'https://snapsmack.ca/releases/skins/registry.json');
 }
 
 // Where skins live on disk
@@ -206,11 +209,22 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
     }
 
     $before_reason = $_already;
+    $manifest_path = SKINS_DIR . '/' . $slug . '/manifest.json';
+    $manifest_bytes = @file_get_contents($manifest_path, false, null, 0, 1048577);
+    $installed = is_string($manifest_bytes) && strlen($manifest_bytes) <= 1048576
+        ? json_decode($manifest_bytes, true) : [];
+    $version = (string)($installed['version'] ?? '');
+    $epoch = (int)($installed['version_epoch'] ?? 0);
+    $feed_settings = skin_registry_site_feed_settings($pdo);
 
     // FRESH. A cached registry is how a stale version gets reinstalled, and
     // recovery is exactly the moment to be reading the current truth.
-    // No URL given: the site's own feed, so a skin installed from the dev feed
-    // on a dev-track site finds its signed package there.
+    // Recover retains its historical custom-address override. The normal
+    // stable gallery ignores that override, and Recover only takes an exact
+    // match for the skin that is already on disk.
+    if ($registry_url === '' && skin_registry_is_custom_url($feed_settings['skin_registry_url'])) {
+        $registry_url = trim($feed_settings['skin_registry_url']);
+    }
     $registry = $registry_url === ''
         ? skin_registry_fetch_for_site($pdo, true, true)
         : skin_registry_fetch($registry_url, true);
@@ -224,26 +238,18 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
         return false;
     }
 
-    // registry.json carries `skins` as a MAP keyed by slug (see
-    // skin_registry_compare and the fleet push, which both index it that
-    // way). An older list-shaped feed is still read, because guessing wrong
-    // here would report "not in the registry" for a skin that is in it.
-    $entry = null;
-    $catalogue = $registry['skins'] ?? [];
-    if (is_array($catalogue)) {
-        if (isset($catalogue[$slug]) && is_array($catalogue[$slug])) {
-            $entry = $catalogue[$slug];
-        } else {
-            foreach ($catalogue as $key => $candidate) {
-                if (!is_array($candidate)) continue;
-                if ((string)($candidate['slug'] ?? $key) === $slug) { $entry = $candidate; break; }
-            }
-        }
+    $entry = skin_registry_recovery_entry($registry, $slug, $version, $epoch);
+    // Legacy beta packages may be absent from the stable catalogue. Recovery
+    // may use their signed bytes only to repair the version already on disk.
+    if ($entry === null && $version !== '' && $registry_url === '' && $feed_settings['update_track'] === 'stable'
+        && ($installed['status'] ?? 'stable') !== 'stable' && SKIN_REGISTRY_LEGACY_URL !== SKIN_REGISTRY_DEFAULT_URL) {
+        $legacy = skin_registry_fetch(SKIN_REGISTRY_LEGACY_URL, true, false);
+        $entry = skin_registry_recovery_entry($legacy, $slug, $version, $epoch);
     }
 
     if ($entry === null) {
-        $message = 'The skin registry does not list ' . $slug . ', so there is no signed package to recover from. '
-                 . 'The reason settings are refused is: ' . (string)$before_reason . '. Nothing was changed.';
+        $message = 'The skin registry does not list a signed package for the installed version of ' . $slug
+                 . '. The reason settings are refused is: ' . (string)$before_reason . '. Nothing was changed.';
         return false;
     }
     $download_url = trim((string)($entry['download_url'] ?? ''));
@@ -260,7 +266,8 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
         $download_url,
         (string)($entry['signature'] ?? ''),
         $public_key,
-        (int)($entry['size'] ?? 0)
+        (int)($entry['size'] ?? 0),
+        ['version' => $version, 'version_epoch' => $epoch]
     );
 
     if (empty($result['success'])) {
@@ -283,6 +290,20 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
              . (isset($entry['version']) && $entry['version'] !== '' ? ' at version ' . (string)$entry['version'] : '')
              . ', and its settings will save again. The previous refusal was: ' . (string)$before_reason . '.';
     return true;
+}
+
+/** Find the exact installed version and epoch in a map or an older list. */
+function skin_registry_recovery_entry(array $registry, string $slug, string $version, int $epoch): ?array {
+    if ($version === '') return null;
+    foreach ($registry['skins'] ?? [] as $key => $entry) {
+        if (!is_array($entry) || (string)($entry['slug'] ?? $key) !== $slug) continue;
+        foreach ([$entry, $entry['stable_offer'] ?? [], $entry['dev_offer'] ?? []] as $offer) {
+            if (($offer['version'] ?? null) === $version && (int)($offer['version_epoch'] ?? 0) === $epoch) {
+                return $offer;
+            }
+        }
+    }
+    return null;
 }
 
 /**
@@ -678,8 +699,8 @@ function skin_registry_cache_key(string $registry_url): string {
 
 // ─── STABLE AND DEV SKIN FEEDS ──────────────────────────────────────────────
 //
-// A BORING (stable track) site reads releases/skins/registry.json, exactly as
-// before. A BITCHIN' (dev track) site reads that AND registry-dev.json, and
+// A BORING (stable track) site reads releases/skins/tracks/registry.json.
+// A BITCHIN' (dev track) site reads that AND registry-dev.json, and
 // keeps, per skin, the newer entry it can install. The dev feed holds only dev
 // packages, so a stable publish reaches dev sites with no copying, and
 // publishing a dev package cannot change what a stable site sees.
@@ -697,6 +718,7 @@ function skin_registry_is_custom_url(string $stored): bool {
     if ($stored === '') return false;
     $not_custom = [
         rtrim(SKIN_REGISTRY_DEFAULT_URL, '/'),
+        rtrim(SKIN_REGISTRY_LEGACY_URL, '/'),
         'https://snapsmack.ca/skins/registry.json',
     ];
     return !in_array($stored, $not_custom, true);
@@ -717,16 +739,30 @@ function skin_registry_is_custom_url(string $stored): bool {
  *
  * @return list<string>
  */
-function skin_registry_is_stable_entry(array $entry): bool {
-    if (strtolower(trim((string)($entry['status'] ?? ''))) !== 'stable') {
-        return false;
-    }
+function skin_registry_is_dev_package(string $url): bool {
+    $path = rawurldecode((string)parse_url($url, PHP_URL_PATH));
+    return preg_match('~/(?:skins/(?:tracks/)?dev/)|-\d+(?:\.\d+){1,2}D\.zip$~i', $path) === 1;
+}
+
+function skin_registry_is_stable_entry(array $entry, string $slug = ''): bool {
+    $status = strtolower(trim((string)($entry['status'] ?? 'stable')));
+    $phone = snap_skin_is_automatic_phone($slug);
     $version = trim((string)($entry['version'] ?? ''));
-    return $version !== '' && !preg_match('/D$/i', $version);
+    return ($status === 'stable' || ($phone && $status === 'beta'))
+        && $version !== '' && !preg_match('/D$/i', $version)
+        && !skin_registry_is_dev_package((string)($entry['download_url'] ?? ''));
+}
+
+function skin_registry_core_compatible(array $entry, string $core_version = ''): bool {
+    $needs = trim((string)($entry['requires_snapsmack'] ?? ''));
+    if ($core_version === '' && defined('SNAPSMACK_VERSION_SHORT')) $core_version = (string)SNAPSMACK_VERSION_SHORT;
+    return $needs === '' || $core_version === '' || !snap_compare_release_versions($needs, $core_version, '>');
 }
 
 function skin_registry_filter_stable_skins(array $skins): array {
-    return array_filter($skins, static fn($entry): bool => is_array($entry) && skin_registry_is_stable_entry($entry));
+    return array_filter($skins, static fn($entry, $key): bool => is_array($entry)
+        && skin_registry_is_stable_entry($entry, (string)($entry['slug'] ?? $key))
+        && skin_registry_core_compatible($entry), ARRAY_FILTER_USE_BOTH);
 }
 
 function skin_registry_feed_urls(string $update_track, string $stored_url, bool $honour_custom = true): array {
@@ -748,21 +784,13 @@ function skin_registry_feed_urls(string $update_track, string $stored_url, bool 
  * newer core than this one. A dev entry that cannot be installed here must
  * never hide a stable one that can (Muse 20472, PM 20473).
  *
- * The requires_snapsmack check is made HERE ONLY. Nothing else enforces it
- * today, and a stable entry is not filtered by it.
  */
 function skin_registry_dev_entry_usable(array $entry, string $core_version = ''): bool {
     $version = trim((string)($entry['version'] ?? ''));
     if ($version === '' || snap_version_parts($version) === null) return false;
     if (($entry['status'] ?? 'stable') === 'development') return false;
     if (trim((string)($entry['download_url'] ?? '')) === '') return false;
-    $needs = trim((string)($entry['requires_snapsmack'] ?? ''));
-    if ($core_version === '' && defined('SNAPSMACK_VERSION_SHORT')) $core_version = (string)SNAPSMACK_VERSION_SHORT;
-    if ($needs !== '' && $core_version !== ''
-        && snap_compare_release_versions($needs, $core_version, '>')) {
-        return false;
-    }
-    return true;
+    return skin_registry_core_compatible($entry, $core_version);
 }
 
 /**
@@ -856,6 +884,9 @@ function skin_registry_fetch_for_track(string $update_track, string $stored_url,
     [$stable_url, $dev_url] = $urls;
     $stable = $fetch($stable_url, $force_fresh, false);
     $dev    = $fetch($dev_url, $force_fresh, false);
+    if (is_array($stable['skins'] ?? null)) {
+        $stable['skins'] = skin_registry_filter_stable_skins($stable['skins']);
+    }
     $stable_ok = empty($stable['error']) && is_array($stable['skins'] ?? null);
     $dev_ok    = empty($dev['error']) && is_array($dev['skins'] ?? null);
     if (!$stable_ok && !$dev_ok) {
@@ -954,12 +985,9 @@ function skin_registry_compare(array $registry, array $local, string $update_tra
 
     foreach ($skins as $slug => $remote) {
         if (!is_array($remote)) continue;
-        $remote_ver = (string)($remote['version'] ?? '0.0');
-        if ($update_track !== 'dev') {
-            $status = strtolower(trim((string)($remote['status'] ?? 'stable')));
-            if ($status !== 'stable' || preg_match('/D$/i', trim($remote_ver))) {
-                continue;
-            }
+        if (!skin_registry_core_compatible($remote)
+            || ($update_track !== 'dev' && !skin_registry_is_stable_entry($remote, (string)$slug))) {
+            continue;
         }
         $is_installed = isset($local[$slug]);
         $local_ver    = $local[$slug]['version'] ?? null;
@@ -1186,7 +1214,7 @@ function snapsmack_skin_validate_staged_package(string $source): ?string {
         ? 'Skin install refused: package violates the skin security policy.' : null;
 }
 
-function skin_registry_install(string $slug, string $download_url, string $signature = '', string $public_key = '', int $expected_size = 0): array {
+function skin_registry_install(string $slug, string $download_url, string $signature = '', string $public_key = '', int $expected_size = 0, ?array $expected_release = null): array {
 
     // Sanitize slug — alphanumeric, hyphens, underscores only
     if (!preg_match('/^[a-zA-Z0-9_-]+$/', $slug)) {
@@ -1317,6 +1345,19 @@ function skin_registry_install(string $slug, string $download_url, string $signa
         _skin_rmdir_recursive($staging);
         @unlink($tmp_zip);
         return ['success' => false, 'message' => $staged_error];
+    }
+    $manifest = json_decode((string)file_get_contents($source . '/manifest.json'), true);
+    $release_problem = '';
+    if ($expected_release !== null && (($manifest['version'] ?? null) !== $expected_release['version']
+        || (int)($manifest['version_epoch'] ?? 0) !== $expected_release['version_epoch'])) {
+        $release_problem = 'The signed package does not match the installed skin version.';
+    } elseif (is_array($manifest) && !skin_registry_core_compatible($manifest)) {
+        $release_problem = 'This skin version requires SnapSmack ' . $manifest['requires_snapsmack'] . ' or newer.';
+    }
+    if ($release_problem !== '') {
+        _skin_rmdir_recursive($staging);
+        @unlink($tmp_zip);
+        return ['success' => false, 'message' => $release_problem];
     }
     $expected_manifest_hash = hash_file('sha256', $source . '/manifest.json');
 

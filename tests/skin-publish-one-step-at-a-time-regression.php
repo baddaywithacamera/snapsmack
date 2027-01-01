@@ -63,6 +63,10 @@ $check(snap_skin_track_publish_problem(['version' => '0.9.3D', 'status' => 'stab
     'a D version cannot publish to the stable feed');
 $check(snap_skin_track_publish_problem(['version' => '0.9.3', 'status' => 'beta'], 'stable') !== '',
     'a beta skin cannot publish to the stable feed');
+$check(snap_skin_track_publish_problem(['version' => '0.1.16', 'status' => 'beta'], 'stable', 'telegram') === '',
+    'stable retains the existing automatically maintained Telegram beta package');
+$check(snap_skin_track_publish_problem(['version' => '0.1.16D', 'status' => 'beta'], 'stable', 'telegram') !== '',
+    'the automatic phone exception never admits a D package on stable');
 $check(snap_skin_track_publish_problem(['version' => '0.1.26D', 'status' => 'development'], 'dev') === '',
     'a development skin can publish a D version to the dev feed');
 $check(snap_skin_track_publish_problem(['version' => '0.9.3', 'status' => 'stable'], 'dev') !== '',

@@ -198,6 +198,12 @@ try {
                 'download_url' => "{$feedBase}/switch-skin-0.5.0.zip", 'signature' => $stableSig,
                 'features' => ['carousel' => false],
             ],
+            'future-core' => [
+                'name' => 'Future Core Skin', 'version' => '0.3.0', 'status' => 'stable',
+                'requires_snapsmack' => '0.7.2000',
+                'download_url' => "{$feedBase}/noop-future.zip",
+                'features' => ['carousel' => false],
+            ],
             'leaked-beta' => [
                 'name' => 'Leaked Beta', 'version' => '0.3.0', 'status' => 'beta',
                 'author' => 'Test', 'description' => 'Must never appear on stable',
@@ -235,7 +241,7 @@ try {
         if (!is_file($cfgFile)) continue;
         $cfgBody = (string)file_get_contents($cfgFile);
         $cfgBody = str_replace(
-            ['https://snapsmack.ca/releases/skins/registry.json', 'https://snapsmack.ca/releases/skins/registry-dev.json'],
+            ['https://snapsmack.ca/releases/skins/tracks/registry.json', 'https://snapsmack.ca/releases/skins/tracks/registry-dev.json'],
             ["{$feedBase}/registry.json", "{$feedBase}/registry-dev.json"],
             $cfgBody
         );
@@ -307,6 +313,7 @@ try {
     $check('stable gallery shows stable Beatbox', str_contains($gal['body'], 'Beatbox'));
     $check('stable gallery hides beta and D-version skins',
         !str_contains($gal['body'], 'Leaked Beta') && !str_contains($gal['body'], 'Leaked D'));
+    $check('stable gallery excludes a skin requiring a newer CMS', !str_contains($gal['body'], 'Future Core Skin'));
     $wipPos = strpos($gal['body'], 'WIP Skin');
     $wipCtx = $wipPos !== false ? substr($gal['body'], max(0, $wipPos - 100), 600) : 'not-found';
     $check('stable gallery keeps already-installed non-stable WIP Skin visible with plain no-updates notice',
@@ -358,6 +365,19 @@ try {
     $check('switch dev -> stable preserves shared snap_settings and keeps dev-only setting harmlessly inert',
         $sharedVal === '#ff5500' && $devOnlyVal === '3-col-experimental',
         "shared={$sharedVal}, dev_only={$devOnlyVal}");
+
+    // Recover the installed version even though the dev track normally offers a newer one.
+    $q->execute(['skin_registry_url', "{$feedBase}/registry.json"]);
+    $pdo->exec("DELETE FROM snap_file_manifest WHERE skin_id = 'switch-skin'");
+    $recover = $http($cookies, 'smack-skin.php?tab=gallery', [
+        'csrf_token' => $galDev['csrf'],
+        'gallery_action' => 'recover_provenance',
+        'skin_slug' => 'switch-skin',
+    ]);
+    $recovered = json_decode((string)file_get_contents("$site/skins/switch-skin/manifest.json"), true);
+    $recoveredRows = (int)$pdo->query("SELECT COUNT(*) FROM snap_file_manifest WHERE skin_id = 'switch-skin'")->fetchColumn();
+    $check('Recover restores the signed record for the installed version and leaves the newer dev package unused',
+        $recover['code'] === 200 && ($recovered['version'] ?? '') === '0.5.0' && $recoveredRows > 0);
 } finally {
     if ($web) { proc_terminate($web); proc_close($web); }
     if ($feedWeb) { proc_terminate($feedWeb); proc_close($feedWeb); }

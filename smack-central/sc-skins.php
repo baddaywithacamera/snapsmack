@@ -806,7 +806,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     $package_manifest = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
                 }
 
-                $track_problem = snap_skin_track_publish_problem($meta, $feed);
+                $track_problem = snap_skin_track_publish_problem($meta, $feed, $slug);
                 if ($track_problem !== '') {
                     $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'Refused: ' . $track_problem];
                     continue;

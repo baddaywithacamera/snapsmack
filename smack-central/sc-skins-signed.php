@@ -150,7 +150,7 @@ function sc_skin_signed_check(array $in, array $env): array {
     }
     $series = snap_version_series_problem((string)$entry['version']);
     if ($series !== '') return $no('Refused: ' . $series);
-    $track_problem = snap_skin_track_publish_problem($manifest, (string)($env['feed'] ?? 'stable'));
+    $track_problem = snap_skin_track_publish_problem($manifest, (string)($env['feed'] ?? 'stable'), $slug);
     if ($track_problem !== '') return $no('Refused: ' . $track_problem);
     $published = is_array($env['published_entry'] ?? null) ? $env['published_entry'] : null;
     $candidate_cmp = snap_release_version_with_epoch(['version' => $entry['version'], 'version_epoch' => (int)($entry['version_epoch'] ?? 0)]);
