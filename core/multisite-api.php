@@ -555,7 +555,7 @@ if ($resource === 'keys' && $method === 'GET') {
     ms_ok(['keys' => snap_ohsnap_keys_list($pdo)]);
 }
 
-if (($resource === 'keys/revoke' || $resource === 'keys/delete') && $method === 'POST') {
+if ($resource === 'keys' && count($parts) === 3 && in_array($sub_action, ['revoke', 'delete'], true) && $method === 'POST') {
     if ($node['role'] !== 'hub') ms_err('Only a hub may manage keys on this node', 403);
     if ($ms_key_scope !== 'full') ms_err('A full hub key is required', 403);
     require_once __DIR__ . '/ohsnap-keys-helpers.php';
@@ -580,13 +580,13 @@ if (($resource === 'keys/revoke' || $resource === 'keys/delete') && $method === 
         ms_err((string)$ra['error'], $code);
     }
 
-    $res = ($resource === 'keys/revoke')
+    $res = ($sub_action === 'revoke')
         ? snap_ohsnap_key_revoke($pdo, $key_id)
         : snap_ohsnap_key_delete($pdo, $key_id);
     if (!$res['ok']) {
         ms_err((string)($res['error'] ?? 'Key action failed'), (int)$res['status']);
     }
-    ms_ok(['key_id' => $key_id, 'action' => $resource === 'keys/revoke' ? 'revoked' : 'deleted']);
+    ms_ok(['key_id' => $key_id, 'action' => $sub_action === 'revoke' ? 'revoked' : 'deleted']);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
