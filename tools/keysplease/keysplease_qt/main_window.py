@@ -1,33 +1,51 @@
-"""KEYS PLEASE main window — fleet API key status, create/revoke/delete, and audit (SS-1398 / SS-1400)."""
+"""KEYS PLEASE fleet key status, revoke/delete actions and audit."""
 
 import os
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QListWidget, QMainWindow, QPushButton, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget,
 )
 
 from _version import BUILD_VERSION
-from keysplease_core.audit_log import append_action_record
+from keysplease_core.audit_log import append_action_record, mark_live_audit
 from keysplease_core.models import SiteKeyRecord
-from keysplease_core.providers import FakeKeysProvider
+
+
+class _SiteTask(QThread):
+    def __init__(self, operation, parent):
+        super().__init__(parent)
+        self.operation = operation
+        self.result = None
+        self.error = None
+
+    def run(self):
+        try:
+            self.result = self.operation()
+        except Exception as exc:
+            self.error = exc
+        finally:
+            self.operation = None
 
 
 class MainWindow(QMainWindow):
-    """Read-only fleet key status + session-only step-up create/revoke/delete."""
+    """Read the fleet and run confirmed key actions with step-up authentication."""
 
-    def __init__(self, provider=None, log_path: str = None):
+    def __init__(self, provider, log_path: str = None, *, background: bool = True):
         super().__init__()
         self.setWindowTitle(f"KEYS PLEASE — build {BUILD_VERSION}")
         self.resize(1220, 820)
         self.setMinimumSize(940, 640)
 
-        self._provider = provider or FakeKeysProvider()
+        self._provider = provider
         self._log_path = log_path
-        self._records: list[SiteKeyRecord] = []
+        self._background = background
+        self._task = None
+        self._task_finished = None
+        self._rows: list[SiteKeyRecord | None] = []
         self._batch_action: str = ""  # "revoke" or "delete"
         self._batch_items: list[SiteKeyRecord] = []
 
@@ -45,8 +63,10 @@ class MainWindow(QMainWindow):
         title = QLabel("KEYS PLEASE")
         title.setObjectName("AppTitle")
         h_row.addWidget(title)
-        self.status_lbl = QLabel("Read-only status view · session auth never saved")
+        self.status_lbl = QLabel("Reading discovered sites…")
         self.status_lbl.setObjectName("Muted")
+        self.status_lbl.setTextFormat(Qt.PlainText)
+        self.status_lbl.setWordWrap(True)
         h_row.addWidget(self.status_lbl, 1)
         self.refresh_btn = QPushButton("Refresh")
         self.refresh_btn.setObjectName("Primary")
@@ -103,40 +123,29 @@ class MainWindow(QMainWindow):
         self.table.itemSelectionChanged.connect(self._sync_selection_actions)
         root.addWidget(self.table, 1)
 
-        # Create + Batch Preview / Confirm drawer
+        # Batch preview and confirmation.
         actions = QFrame()
         actions.setObjectName("SummaryBar")
         p_col = QVBoxLayout(actions)
         p_col.setContentsMargins(16, 10, 16, 12)
         p_col.setSpacing(8)
 
-        create_row = QHBoxLayout()
-        create_row.addWidget(QLabel("New key for site:"))
-        self.create_site_edit = QLineEdit("https://foundtextures.example")
-        create_row.addWidget(self.create_site_edit, 1)
-        create_row.addWidget(QLabel("Tool type:"))
-        self.create_type_combo = QComboBox()
-        for t in ("sybu", "suyb", "smackpress", "gyss", "flkrfckr", "ohsnap", "hub"):
-            self.create_type_combo.addItem(t, t)
-        create_row.addWidget(self.create_type_combo)
-        self.create_btn = QPushButton("Create Key → Vault")
-        self.create_btn.setObjectName("Primary")
-        self.create_btn.clicked.connect(self.create_key_to_vault)
-        create_row.addWidget(self.create_btn)
+        actions_row = QHBoxLayout()
+        actions_row.addWidget(QLabel("Create keys on the site's API Keys page."), 1)
 
         self.preview_revoke_btn = QPushButton("Preview Revoke Selected")
         self.preview_revoke_btn.clicked.connect(lambda: self.preview_batch("revoke"))
-        create_row.addWidget(self.preview_revoke_btn)
+        actions_row.addWidget(self.preview_revoke_btn)
 
         self.preview_delete_btn = QPushButton("Preview Delete Selected (Revoked Only)")
         self.preview_delete_btn.setEnabled(False)
         self.preview_delete_btn.clicked.connect(lambda: self.preview_batch("delete"))
-        create_row.addWidget(self.preview_delete_btn)
+        actions_row.addWidget(self.preview_delete_btn)
 
         self.rotate_fleet_btn = QPushButton("Rotate Fleet Login Address")
         self.rotate_fleet_btn.clicked.connect(self.rotate_fleet_login_address)
-        create_row.addWidget(self.rotate_fleet_btn)
-        p_col.addLayout(create_row)
+        actions_row.addWidget(self.rotate_fleet_btn)
+        p_col.addLayout(actions_row)
 
         self.preview_list = QListWidget()
         self.preview_list.setMaximumHeight(110)
@@ -166,13 +175,54 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         self.clear_session_auth()
+        if self._task is not None:
+            self.status_lbl.setText("The site request is still running.")
+            event.ignore()
+            return
         super().closeEvent(event)
 
-    def refresh_keys(self):
-        self._records = self._provider.list_keys()
-        self.table.setRowCount(len(self._records))
-        for row, rec in enumerate(self._records):
-            vals = (
+    def _start_task(self, operation, finished):
+        if self._task is not None:
+            return None
+        if not self._background:
+            try:
+                result = operation()
+            except Exception as exc:
+                return finished(None, exc)
+            return finished(result, None)
+        self._task_finished = finished
+        self._task = _SiteTask(operation, self)
+        self._task.finished.connect(self._finish_task)
+        self._sync_selection_actions()
+        self._task.start()
+        return None
+
+    def _finish_task(self):
+        task, done = self._task, self._task_finished
+        self._task = self._task_finished = None
+        done(task.result, task.error)
+        task.deleteLater()
+        self._sync_selection_actions()
+
+    def refresh_keys(self, _checked=False, *, notice=""):
+        if self._task is not None:
+            return
+        self._batch_items = []
+        self.preview_list.clear()
+        self.confirm_input.clear()
+        self.status_lbl.setText("Reading discovered sites…")
+        self._start_task(self._provider.list_keys, lambda records, error: self._draw_keys(records, error, notice))
+
+    def _draw_keys(self, records, error, notice):
+        self.table.clearSelection()
+        self.table.setRowCount(0)
+        self._rows = []
+        if error:
+            self.status_lbl.setText(f"Fleet not read: {error}")
+            self._sync_selection_actions()
+            return
+        for rec in records:
+            self._add_row(rec, (
                 rec.site_name,
                 rec.label,
                 rec.key_type,
@@ -182,47 +232,45 @@ class MainWindow(QMainWindow):
                 rec.last_used_at or "Never",
                 "ACTIVE" if rec.is_active else "REVOKED",
                 ", ".join(rec.flags) if rec.flags else "OK",
-            )
-            for col, text in enumerate(vals):
-                self.table.setItem(row, col, QTableWidgetItem(text))
+            ))
+        reads = self._provider.site_reads
+        for read in reads:
+            if read.count:
+                continue
+            state = "NOT READ" if read.error else "NO KEYS"
+            self._add_row(None, (read.site_name, "", "", "", "", "", "", state, read.error))
+        if not reads:
+            summary = "No discovered sites. Run discovery in SNAP HQ."
+        else:
+            unread = sum(bool(read.error) for read in reads)
+            summary = f"{len(records)} keys · {unread} of {len(reads)} sites not read"
+        self.status_lbl.setText(f"{notice} · {summary}" if notice else summary)
         self._sync_selection_actions()
+
+    def _add_row(self, record, values):
+        row = self.table.rowCount()
+        self._rows.append(record)
+        self.table.insertRow(row)
+        for col, value in enumerate(values):
+            item = QTableWidgetItem(str(value))
+            if record is None:
+                item.setFlags(item.flags() & ~Qt.ItemIsSelectable)
+            self.table.setItem(row, col, item)
 
     def selected_records(self) -> list[SiteKeyRecord]:
         rows = sorted({idx.row() for idx in self.table.selectionModel().selectedRows()})
-        return [self._records[r] for r in rows if 0 <= r < len(self._records)]
+        return [self._rows[r] for r in rows if 0 <= r < len(self._rows) and self._rows[r] is not None]
 
     def _sync_selection_actions(self):
         sel = self.selected_records()
+        ready = self._task is None
         # SS-1400: Delete is ONLY offered when every selected key is already revoked.
-        can_delete = bool(sel) and all(not r.is_active for r in sel)
+        can_delete = ready and bool(sel) and all(not r.is_active for r in sel)
         self.preview_delete_btn.setEnabled(can_delete)
-        self.preview_revoke_btn.setEnabled(bool(sel) and any(r.is_active for r in sel))
-
-    def create_key_to_vault(self) -> str:
-        url = self.create_site_edit.text().strip()
-        ktype = str(self.create_type_combo.currentData() or "sybu")
-        try:
-            rec = self._provider.create_key(
-                url, url, ktype, self.pw_input.text(), self.totp_input.text()
-            )
-        except Exception as exc:  # noqa: BLE001
-            self.status_lbl.setText(f"Create refused: {exc}")
-            return ""
-        append_action_record(
-            action="create",
-            site_url=rec.site_url,
-            key_id=rec.key_id,
-            key_type=rec.key_type,
-            key_prefix=rec.key_prefix,
-            outcome="stored_in_vault",
-            log_path=self._log_path,
-        )
-        # Never display raw key on screen — only prefix + confirmation.
-        self.status_lbl.setText(
-            f"Created {rec.key_type} key ({rec.key_prefix}…) and wrote straight to {rec.key_type} vault entry."
-        )
-        self.refresh_keys()
-        return rec.key_prefix
+        self.preview_revoke_btn.setEnabled(ready and any(r.is_active for r in sel))
+        self.refresh_btn.setEnabled(ready)
+        self.rotate_fleet_btn.setEnabled(ready)
+        self._sync_execute_btn()
 
     def preview_batch(self, action: str) -> list[SiteKeyRecord]:
         sel = self.selected_records()
@@ -251,79 +299,102 @@ class MainWindow(QMainWindow):
 
     def _sync_execute_btn(self):
         ok = (
-            bool(self._batch_items)
+            self._task is None
+            and bool(self._batch_items)
             and self.confirm_input.text().strip() == self._expected_confirm()
         )
         self.execute_btn.setEnabled(ok)
 
-    def execute_batch(self) -> int:
-        if not self._batch_items or self.confirm_input.text().strip() != self._expected_confirm():
+    def execute_batch(self):
+        if self._task is not None or not self._batch_items or self.confirm_input.text().strip() != self._expected_confirm():
             return 0
         pw = self.pw_input.text()
-        totp = self.totp_input.text()
+        totp = self.totp_input.text().strip()
+        if not pw.strip() or not (len(totp) == 6 and totp.isascii() and totp.isdigit()):
+            self.status_lbl.setText("Enter the site's password and a six-digit authenticator code.")
+            return 0
+        items, action = list(self._batch_items), self._batch_action
+        self._batch_items = []
+        self.preview_list.clear()
+        self.confirm_input.clear()
+        self.clear_session_auth()
+        self.status_lbl.setText(f"Waiting for the site to confirm {action}…")
+        return self._start_task(lambda: self._run_batch(items, action, pw, totp), self._batch_done)
+
+    def _run_batch(self, items, action, password, totp):
+        mark_live_audit(self._log_path)
+        change = self._provider.delete_key if action == "delete" else self._provider.revoke_key
         count = 0
-        for rec in list(self._batch_items):
+        problem = ""
+        for rec in items:
             try:
-                if self._batch_action == "delete":
-                    self._provider.delete_key(rec.key_id, pw, totp)
-                else:
-                    self._provider.revoke_key(rec.key_id, pw, totp)
+                outcome = change(rec, password, totp)
+                count += 1
+            except Exception as exc:
+                problem = f"{rec.site_name}: {exc}"
+                outcome = str(exc)
+            try:
                 append_action_record(
-                    action=self._batch_action,
+                    action=action,
                     site_url=rec.site_url,
                     key_id=rec.key_id,
                     key_type=rec.key_type,
                     key_prefix=rec.key_prefix,
-                    outcome="ok",
+                    outcome=outcome,
                     log_path=self._log_path,
                 )
-                count += 1
-            except Exception as exc:  # noqa: BLE001
-                self.status_lbl.setText(f"{self._batch_action} refused: {exc}")
+            except OSError:
+                problem = (problem + " " if problem else "") + "Could not write the local audit log."
+            if problem:
                 break
-        self._batch_items = []
-        self.preview_list.clear()
-        self.confirm_input.clear()
-        self.refresh_keys()
+        return count, problem
+
+    def _batch_done(self, result, error):
+        if error:
+            self.status_lbl.setText(f"Action could not start: {error}")
+            return 0
+        count, problem = result
+        notice = f"{count} change(s) verified"
+        if problem:
+            notice += f" · {problem}"
+        self.refresh_keys(notice=notice)
         return count
 
     def rotate_fleet_login_address(self):
-        from keysplease_core.fleet_login import generate_fleet_login_slug, save_to_keepassxc, rotate_fleet_login
-        from keysplease_core.providers import vault_entry_name
-        from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
+        from keysplease_core.fleet_login import generate_fleet_login_slug, save_to_keepassxc
+        from PySide6.QtWidgets import QInputDialog, QMessageBox
 
-        hub_url = self.create_site_edit.text().strip().rstrip("/")
         pw = self.pw_input.text()
         totp = self.totp_input.text().strip()
-        if not hub_url or not pw.strip() or not totp.isdigit() or len(totp) != 6:
-            QMessageBox.warning(self, "Step-Up Required", "Enter Hub URL, Session Password, and 6-digit TOTP first.")
+        if not pw.strip() or not (len(totp) == 6 and totp.isascii() and totp.isdigit()):
+            QMessageBox.warning(self, "Step-Up Required", "Enter the hub password and a six-digit authenticator code first.")
             return
 
-        slug = generate_fleet_login_slug(24)
-        QApplication.clipboard().setText(f"{hub_url}/{slug}")
-
-        kdbx, ok = QInputDialog.getText(
-            self,
-            "KeePassXC Database (optional)",
-            f"Generated fleet login address (copied to clipboard):\n{hub_url}/{slug}\n\n"
-            "Enter .kdbx path to save via keepassxc-cli, or leave blank to use clipboard:",
-        )
+        choices = [read.site_url for read in self._provider.site_reads]
+        if not choices:
+            QMessageBox.warning(self, "No Discovered Sites", "Run discovery in SNAP HQ and refresh first.")
+            return
+        hub_url, ok = QInputDialog.getItem(self, "Rotate Fleet Login Address", "Hub URL:", choices, 0, False)
         if not ok:
             return
-        if kdbx.strip():
-            saved, msg = save_to_keepassxc(kdbx.strip(), f"SnapSmack Fleet ({hub_url})", hub_url, slug)
-            if not saved:
-                QMessageBox.warning(self, "KeePassXC", f"{msg}\nThe address remains in your clipboard.")
+        slug = generate_fleet_login_slug(24)
+        self.clear_session_auth()
 
-        hub_key = str(self._provider.vault.get(vault_entry_name("hub", hub_url), "") or "")
-        if not hub_key:
-            self.status_lbl.setText(f"Generated {slug} (copied). Paste into Hub Network Settings if offline.")
-            return
-        try:
-            res = rotate_fleet_login(hub_url, hub_key, slug, 1, pw, totp)
-            self.status_lbl.setText(f"Fleet login rotated on {hub_url} (pending={len(res.get('pending_spokes', []))}).")
-        except Exception as exc:
-            QMessageBox.critical(self, "Fleet Rotation Failed", str(exc))
+        def finished(res, error):
+            if error:
+                QMessageBox.critical(self, "Fleet Rotation Failed", str(error))
+                return
+            self.status_lbl.setText(f"Fleet login rotated on {hub_url}.")
+            kdbx, save = QInputDialog.getText(
+                self, "Fleet Login Rotated",
+                f"New address:\n{hub_url}/{slug}\n\nEnter a .kdbx path to save it in KeePassXC, or leave it blank:",
+            )
+            if save and kdbx.strip():
+                saved, message = save_to_keepassxc(kdbx.strip(), f"SnapSmack Fleet ({hub_url})", hub_url, slug)
+                if not saved:
+                    QMessageBox.warning(self, "KeePassXC", message)
+
+        self._start_task(lambda: self._provider.rotate_login(hub_url, slug, pw, totp), finished)
 
 
 # ===== SNAPSMACK EOF =====

@@ -33,6 +33,7 @@ def main() -> int:
 
     from . import theme
     from .main_window import MainWindow
+    from keysplease_core.providers import FleetKeysProvider
 
     app = QApplication(sys.argv)
     app.setApplicationName("KEYS PLEASE")
@@ -42,7 +43,7 @@ def main() -> int:
     if os.path.isfile(icon_path):
         app.setWindowIcon(QIcon(icon_path))
     app.setStyleSheet(theme.stylesheet())
-    win = MainWindow()
+    win = MainWindow(FleetKeysProvider())
     win.show()
     return app.exec()
 

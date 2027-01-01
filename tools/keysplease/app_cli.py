@@ -20,9 +20,11 @@ def execute(args):
     from keysplease_core import audit_log, providers
 
     if args.command == "keys":
-        prov = providers.FakeKeysProvider()
+        prov = providers.FleetKeysProvider()
         items = [asdict(k) for k in prov.list_keys()]
-        return {"keys": items, "count": len(items)}
+        return {"keys": items, "count": len(items),
+                "sites": [{**asdict(read), "state": "not_read" if read.error else "read"}
+                          for read in prov.site_reads]}
 
     if args.command == "audit-log":
         log_path = Path(audit_log.default_log_path())
@@ -33,7 +35,11 @@ def execute(args):
                     line = line.strip()
                     if line:
                         try:
-                            entries.append(json.loads(line))
+                            entry = json.loads(line)
+                            if isinstance(entry, dict):
+                                if "source" not in entry and entry.get("action") != audit_log.LIVE_MARKER:
+                                    entry["source"] = "legacy_offline_fixture"
+                                entries.append(entry)
                         except ValueError:
                             pass
         limit = max(1, min(500, int(args.limit)))

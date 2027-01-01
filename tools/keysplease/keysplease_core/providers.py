@@ -1,107 +1,177 @@
-"""Offline fixture & vault-isolation provider for KEYS PLEASE (SS-1398 / SS-1400)."""
+"""Read and change API key metadata through the discovered site's own API."""
 
-import secrets
-from datetime import datetime, timedelta, timezone
-from urllib.parse import urlparse
+from dataclasses import dataclass
+from ipaddress import ip_address
+from urllib.parse import urlsplit
+
+import requests
+import snap_profiles
+import snap_site_scope
 
 from .models import SiteKeyRecord, compute_attention_flags
 
 
-def vault_entry_name(key_type: str, site_url: str) -> str:
-    """Isolated per-tool, per-site vault key name (never shared across tools)."""
-    host = (urlparse(site_url).hostname or site_url).lower().replace(".", "_")
-    return f"keysplease_{key_type.lower()}_{host}_api_key"
+@dataclass(frozen=True)
+class SiteRead:
+    site_url: str
+    site_name: str
+    count: int = 0
+    error: str = ""
 
 
-class FakeKeysProvider:
-    """Offline fixture provider simulating fleet keys, vault prefixes, and SS-1400 enforcement."""
+class FleetKeysProvider:
+    def __init__(self, *, profiles=snap_profiles.list_profiles, session=None):
+        self._profiles = profiles
+        self._session = session if session is not None else requests.Session()
+        self._sites = {}
+        self.site_reads: list[SiteRead] = []
 
-    def __init__(self, vault_store=None):
-        self.vault = vault_store if vault_store is not None else {}
-        now = datetime.now(timezone.utc)
-        soon = (now + timedelta(days=10)).strftime("%Y-%m-%d %H:%M:%S")
-        future = (now + timedelta(days=180)).strftime("%Y-%m-%d %H:%M:%S")
-        past = (now - timedelta(days=5)).strftime("%Y-%m-%d %H:%M:%S")
-
-        self._records = [
-            SiteKeyRecord(
-                "https://foundtextures.example", "Found Textures", 101,
-                "HUB auto-provisioned (sybu)", "sybu", "aa11bb22",
-                "2026-06-01 10:00:00", soon, "2026-11-16 08:00:00", True,
-            ),
-            SiteKeyRecord(
-                "https://foundtextures.example", "Found Textures", 102,
-                "HUB auto-provisioned (suyb)", "suyb", "cc33dd44",
-                "2026-06-01 10:00:00", future, None, True,
-            ),
-            SiteKeyRecord(
-                "https://photowalk.example", "Photowalking", 201,
-                "Old SmackPress key", "smackpress", "ee55ff66",
-                "2025-11-01 10:00:00", past, "2026-10-01 09:00:00", False,
-            ),
-        ]
-        self.vault[vault_entry_name("sybu", "https://foundtextures.example")] = "aa11bb22_secret_sybu"
-        # Revoked key still lingering on desktop vault
-        self.vault[vault_entry_name("smackpress", "https://photowalk.example")] = "ee55ff66_old_secret"
-        self._next_id = 300
-
-    def _desktop_prefix(self, key_type: str, site_url: str) -> str:
-        val = str(self.vault.get(vault_entry_name(key_type, site_url), "") or "")
-        return val[:8] if val else ""
-
-    def list_keys(self) -> list[SiteKeyRecord]:
-        out = []
-        for rec in self._records:
-            rec.flags = compute_attention_flags(rec, self._desktop_prefix(rec.key_type, rec.site_url))
-            out.append(rec)
-        return out
-
-    def create_key(self, site_url: str, site_name: str, key_type: str, password: str, totp: str) -> SiteKeyRecord:
-        if not password.strip() or not totp.strip().isdigit() or len(totp.strip()) != 6:
-            raise PermissionError("Password and 6-digit TOTP required for session.")
-        raw = secrets.token_hex(32)
-        prefix = raw[:8]
-        self._next_id += 1
-        rec = SiteKeyRecord(
-            site_url=site_url,
-            site_name=site_name,
-            key_id=self._next_id,
-            label=f"KEYS PLEASE ({key_type})",
-            key_type=key_type,
-            key_prefix=prefix,
-            created_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-            expires_at=(datetime.now(timezone.utc) + timedelta(days=365)).strftime("%Y-%m-%d %H:%M:%S"),
-            last_used_at=None,
-            is_active=True,
-        )
-        self._records.insert(0, rec)
-        # Write straight into the owning tool's vault entry; NEVER return raw key!
-        # If vault write fails, revoke immediately so no orphan active key remains on server.
+    def _request(self, site, route, *, body=None):
+        url = site["site_url"]
+        parts = urlsplit(url)
+        host = parts.hostname
+        if not host or parts.username is not None or parts.query or parts.fragment:
+            raise ValueError("The discovered site URL is invalid.")
         try:
-            self.vault[vault_entry_name(key_type, site_url)] = raw
-        except Exception:
-            rec.is_active = False
-            raise
-        return rec
+            loopback = ip_address(host).is_loopback
+        except ValueError:
+            loopback = host == "localhost"
+        if parts.scheme != "https" and not (parts.scheme == "http" and loopback):
+            raise ValueError("This site needs HTTPS for key management.")
 
-    def revoke_key(self, key_id: int, password: str, totp: str) -> SiteKeyRecord:
-        if not password.strip() or not totp.strip().isdigit() or len(totp.strip()) != 6:
-            raise PermissionError("Password and 6-digit TOTP required for session.")
-        for rec in self._records:
-            if rec.key_id == key_id:
-                rec.is_active = False
-                return rec
-        raise KeyError(f"Key {key_id} not found.")
+        key = str((site.get("extras") or {}).get("api_key_local") or "").strip()
+        if not key:
+            raise PermissionError("Full site key unavailable. Refresh discovery in SNAP HQ.")
+        try:
+            reply = self._session.request(
+                "GET" if body is None else "POST",
+                url + "/api.php",
+                params={"route": "multisite/" + route},
+                headers={
+                    "Authorization": "Bearer " + key,
+                    "Accept": "application/json",
+                    "Cache-Control": "no-cache",
+                    **snap_site_scope.header(url),
+                },
+                json=body,
+                timeout=15,
+                allow_redirects=False,
+            )
+        except requests.RequestException as exc:
+            raise RuntimeError("Could not reach this site's API.") from exc
+        if 300 <= reply.status_code < 400:
+            raise RuntimeError("The site redirected the API request.")
+        try:
+            payload = reply.json()
+        except ValueError as exc:
+            raise RuntimeError(f"The site returned HTTP {reply.status_code} without JSON.") from exc
+        if not isinstance(payload, dict):
+            raise RuntimeError("The site returned an invalid API response.")
+        if not 200 <= reply.status_code < 300 or payload.get("ok") is not True:
+            reason = str(payload.get("error") or payload.get("message") or "The site refused the request.")
+            for secret in [key, (body or {}).get("reauth_password"), (body or {}).get("reauth_totp")]:
+                if secret:
+                    reason = reason.replace(secret, "[redacted]")
+            raise RuntimeError(f"HTTP {reply.status_code}: {' '.join(reason.split())}")
+        return payload
 
-    def delete_key(self, key_id: int, password: str, totp: str) -> SiteKeyRecord:
-        if not password.strip() or not totp.strip().isdigit() or len(totp.strip()) != 6:
-            raise PermissionError("Password and 6-digit TOTP required for session.")
-        for idx, rec in enumerate(self._records):
-            if rec.key_id == key_id:
-                if rec.is_active:
-                    raise PermissionError("Live key must be revoked before it can be deleted (SS-1400).")
-                return self._records.pop(idx)
-        raise KeyError(f"Key {key_id} not found.")
+    def _read_site(self, site):
+        data = self._request(site, "keys").get("keys")
+        if not isinstance(data, list):
+            raise RuntimeError("The site did not return a key list.")
+        records = []
+        ids = set()
+        for row in data:
+            try:
+                key_id = int(row["id"])
+                enabled = row["is_active"]
+                if key_id <= 0 or key_id in ids or enabled not in (0, 1, "0", "1"):
+                    raise ValueError()
+                record = SiteKeyRecord(
+                    site["site_url"], site["name"], key_id,
+                    str(row["label"]), str(row["key_type"]), str(row["key_prefix"])[:8],
+                    str(row.get("created_at") or ""), row.get("expires_at"),
+                    row.get("last_used_at"), bool(int(enabled)),
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise RuntimeError("The site returned incomplete or invalid key metadata.") from exc
+            ids.add(key_id)
+            field = "api_key_" + record.key_type
+            extras = site.get("extras") or {}
+            desktop_key = extras.get(field)
+            if record.key_type == "sybu":
+                desktop_key = desktop_key or site.get("api_key")
+            prefix = str(desktop_key)[:8] if desktop_key else None
+            if not record.is_active and prefix != record.key_prefix:
+                prefix = None
+            record.flags = compute_attention_flags(record, prefix)
+            if prefix is None:
+                # An API key can be used by an external client or another
+                # desktop. An unreported local copy is not proof of a fault.
+                record.flags = [flag for flag in record.flags if flag != "DESKTOP COPY MISSING"]
+            records.append(record)
+        return records
+
+    def list_keys(self):
+        self._sites = {}
+        self.site_reads = []
+        records = []
+        for profile in self._profiles():
+            url = str(profile.get("site_url") or "").strip().rstrip("/")
+            if not url or url in self._sites:
+                continue
+            site = {**profile, "site_url": url, "name": str(profile.get("name") or url)}
+            self._sites[url] = site
+            try:
+                keys = self._read_site(site)
+            except (RuntimeError, PermissionError, ValueError) as exc:
+                self.site_reads.append(SiteRead(url, site["name"], error=str(exc)))
+            else:
+                self.site_reads.append(SiteRead(url, site["name"], count=len(keys)))
+                records.extend(keys)
+        return records
+
+    def _site(self, site_url):
+        site = self._sites.get(site_url.strip().rstrip("/"))
+        if site is None:
+            raise ValueError("Select a site discovered in SNAP HQ.")
+        return site
+
+    def _change(self, verb, record, password, totp):
+        site = self._site(record.site_url)
+        acknowledged = self._request(site, f"keys/{verb}", body={
+            "key_id": record.key_id,
+            "reauth_password": password,
+            "reauth_totp": totp,
+        })
+        expected_action = "revoked" if verb == "revoke" else "deleted"
+        if acknowledged.get("key_id") != record.key_id or acknowledged.get("action") != expected_action:
+            raise RuntimeError("The site returned an unexpected action receipt. Refresh before retrying.")
+        try:
+            fresh = self._read_site(site)
+        except (RuntimeError, PermissionError, ValueError) as exc:
+            raise RuntimeError(f"The site reported {expected_action}, but verification failed: {exc}") from exc
+        current = next((row for row in fresh if row.key_id == record.key_id), None)
+        verified = current is None if verb == "delete" else (
+            current is not None and not current.is_active and current.key_prefix == record.key_prefix
+        )
+        if not verified:
+            raise RuntimeError(f"The site reported {expected_action}, but its current key list did not confirm it.")
+        return f"Site reported {expected_action}; verified by fresh read."
+
+    def revoke_key(self, record, password, totp):
+        return self._change("revoke", record, password, totp)
+
+    def delete_key(self, record, password, totp):
+        return self._change("delete", record, password, totp)
+
+    def rotate_login(self, hub_url, slug, password, totp):
+        return self._request(self._site(hub_url), "login-address/rotate", body={
+            "slug": slug,
+            "interval_months": 1,
+            "reauth_password": password,
+            "reauth_totp": totp,
+        })
 
 
 # ===== SNAPSMACK EOF =====

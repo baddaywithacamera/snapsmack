@@ -1,169 +1,183 @@
-"""Tests for KEYS PLEASE (SS-1398 & SS-1400)."""
+"""Tests for the live key ledger, action verification and Qt status."""
 
 import json
 import os
-import pathlib
+from pathlib import Path
 import sys
-import tempfile
+from unittest.mock import Mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtCore import QEventLoop, QTimer
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+import pytest
 
-from PySide6.QtWidgets import QApplication
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT.parent / "_shared")]
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-from keysplease_core.providers import FakeKeysProvider, vault_entry_name
+from keysplease_core.audit_log import LIVE_MARKER
+from keysplease_core.providers import FleetKeysProvider
 from keysplease_qt.main_window import MainWindow
+from fixture_provider import FakeKeysProvider
 
 
-def _app():
+@pytest.fixture(scope="module")
+def app():
     return QApplication.instance() or QApplication([])
 
 
-def test_status_flags_ss1400_delete_guard_and_revoke_then_delete():
-    _app()
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(__file__)) as td:
-        log_file = pathlib.Path(td) / "actions.jsonl"
-        vault = {}
-        prov = FakeKeysProvider(vault_store=vault)
-        win = MainWindow(provider=prov, log_path=str(log_file))
-
-        # Status view loaded without password/TOTP and computed attention flags
-        flags_col = [win.table.item(r, 8).text() for r in range(win.table.rowCount())]
-        assert any("EXPIRING SOON" in f for f in flags_col)
-        assert any("REVOKED BUT STILL IN VAULT" in f for f in flags_col)
-
-        # Select active row 0 -> Delete button MUST be disabled (SS-1400)
-        win.table.selectRow(0)
-        assert win.preview_revoke_btn.isEnabled()
-        assert not win.preview_delete_btn.isEnabled()
-
-        # Revoke row 0 with session auth + typed confirmation
-        win.pw_input.setText("admin-pass")
-        win.totp_input.setText("123456")
-        win.preview_batch("revoke")
-        win.confirm_input.setText("REVOKE 1 KEYS")
-        assert win.execute_btn.isEnabled()
-        assert win.execute_batch() == 1
-
-        # Now select revoked key (row 2 or whichever is REVOKED) -> Delete enabled
-        revoked_rows = [r for r in range(win.table.rowCount()) if win.table.item(r, 7).text() == "REVOKED"]
-        assert revoked_rows
-        win.table.selectRow(revoked_rows[0])
-        assert win.preview_delete_btn.isEnabled()
-        win.preview_batch("delete")
-        win.confirm_input.setText("DELETE 1 KEYS")
-        assert win.execute_batch() == 1
-
-        # Verify append-only log contains actions and NO secrets
-        text = log_file.read_text(encoding="utf-8")
-        lines = [json.loads(line) for line in text.strip().splitlines()]
-        assert [l["action"] for l in lines] == ["revoke", "delete"]
-        assert "admin-pass" not in text and "123456" not in text
+def stepup(window):
+    window.pw_input.setText("fixture-password")
+    window.totp_input.setText("246802")
 
 
-def test_create_key_writes_straight_to_vault_and_never_displays_raw_key():
-    _app()
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(__file__)) as td:
-        log_file = pathlib.Path(td) / "actions.jsonl"
-        vault = {}
-        prov = FakeKeysProvider(vault_store=vault)
-        win = MainWindow(provider=prov, log_path=str(log_file))
+def test_active_key_must_be_revoked_and_legacy_audit_stays_intact(app, tmp_path):
+    log_file = tmp_path / "actions.jsonl"
+    legacy = '{"action": "revoke", "outcome": "ok", "key_id": 101}\n'
+    log_file.write_text(legacy, encoding="utf-8")
+    window = MainWindow(FakeKeysProvider(), log_path=str(log_file), background=False)
+    flags = [window.table.item(row, 8).text() for row in range(window.table.rowCount())]
+    assert any("EXPIRING SOON" in flag for flag in flags)
+    assert any("REVOKED BUT STILL IN VAULT" in flag for flag in flags)
+    assert window.table.item(3, 7).text() == "NOT READ"
+    assert "Only a hub" in window.table.item(3, 8).text()
+    assert not any("Create Key" in button.text() for button in window.findChildren(QPushButton))
 
-        win.pw_input.setText("admin-pass")
-        win.totp_input.setText("654321")
-        win.create_site_edit.setText("https://newblog.example")
-        win.create_type_combo.setCurrentText("suyb")
-        prefix = win.create_key_to_vault()
-        assert len(prefix) == 8
+    window.table.selectRow(0)
+    assert window.preview_revoke_btn.isEnabled()
+    assert not window.preview_delete_btn.isEnabled()
+    assert [rec.key_id for rec in window.preview_batch("revoke")] == [101]
+    window.confirm_input.setText("REVOKE 1 KEYS")
+    assert window.execute_batch() == 0
+    stepup(window)
+    assert window.execute_batch() == 1
+    assert window.pw_input.text() == window.totp_input.text() == ""
 
-        raw_key = vault[vault_entry_name("suyb", "https://newblog.example")]
-        assert len(raw_key) == 64
-        # Raw key must NEVER appear on screen or in the log
-        assert raw_key not in win.status_lbl.text()
-        assert raw_key not in log_file.read_text(encoding="utf-8")
+    window.table.selectRow(0)
+    assert window.preview_delete_btn.isEnabled()
+    window.preview_batch("delete")
+    window.confirm_input.setText("DELETE 1 KEYS")
+    stepup(window)
+    assert window.execute_batch() == 1
 
-        # Closing clears session auth
-        win.close()
-        assert win.pw_input.text() == ""
-        assert win.totp_input.text() == ""
-
-
-def test_vault_write_failure_leaves_no_orphan_active_key():
-    _app()
-
-    class _FailingVault(dict):
-        def __setitem__(self, k, v):
-            raise RuntimeError("vault locked")
-
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(__file__)) as td:
-        log_file = pathlib.Path(td) / "actions.jsonl"
-        prov = FakeKeysProvider(vault_store={})
-        prov.vault = _FailingVault()
-        before_active = sum(1 for r in prov.list_keys() if r.is_active)
-        win = MainWindow(provider=prov, log_path=str(log_file))
-        win.pw_input.setText("admin-pass")
-        win.totp_input.setText("123456")
-        win.create_site_edit.setText("https://orphan-check.example")
-        win.create_type_combo.setCurrentText("sybu")
-
-        prefix = win.create_key_to_vault()
-        assert prefix == ""
-        assert "Create refused" in win.status_lbl.text()
-        # No orphan active key remains on the server
-        after_active = sum(1 for r in prov.list_keys() if r.is_active)
-        assert after_active == before_active
-        assert any(
-            r.site_url == "https://orphan-check.example" and not r.is_active
-            for r in prov.list_keys()
-        )
+    raw = log_file.read_text(encoding="utf-8")
+    assert raw.startswith(legacy)
+    rows = [json.loads(line) for line in raw.splitlines()]
+    assert [row["action"] for row in rows] == ["revoke", LIVE_MARKER, "revoke", "delete"]
+    assert all(row["source"] == "site_api" and "verified" in row["outcome"] for row in rows[2:])
+    assert "fixture-password" not in raw and "246802" not in raw
+    window.close()
 
 
-def test_active_key_delete_refused_and_batch_preview_matches_execution():
-    _app()
-    import pytest
-
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(__file__)) as td:
-        log_file = pathlib.Path(td) / "actions.jsonl"
-        prov = FakeKeysProvider(vault_store={})
-        win = MainWindow(provider=prov, log_path=str(log_file))
-        win.pw_input.setText("admin-pass")
-        win.totp_input.setText("123456")
-
-        # Negative control 1: provider refuses deleting an active key directly
-        with pytest.raises(PermissionError, match="SS-1400"):
-            prov.delete_key(101, "admin-pass", "123456")
-
-        # Negative control 2: mixed selection (active 101/102 + revoked 201) disables delete button
-        # and preview_batch("delete") excludes active keys, keeping only revoked 201
-        win.table.selectAll()
-        assert not win.preview_delete_btn.isEnabled()
-        assert [r.key_id for r in win.preview_batch("delete")] == [201]
-
-        # Batch preview for revoke includes ONLY active keys (101, 102) and matches execution 1:1
-        planned = win.preview_batch("revoke")
-        planned_ids = [r.key_id for r in planned]
-        assert planned_ids == [101, 102]
-        assert win.preview_list.count() == 2
-        win.confirm_input.setText("REVOKE 2 KEYS")
-        assert win.execute_batch() == 2
-
-        lines = [json.loads(l) for l in log_file.read_text(encoding="utf-8").strip().splitlines()]
-        assert [l["key_id"] for l in lines] == planned_ids
-        raw_log = log_file.read_text(encoding="utf-8")
-        assert "admin-pass" not in raw_log and "123456" not in raw_log
+def test_live_gui_finishes_first_refresh_in_background(app):
+    window = MainWindow(FakeKeysProvider())
+    assert window._task is not None
+    loop = QEventLoop()
+    window._task.finished.connect(loop.quit)
+    QTimer.singleShot(2000, loop.quit)
+    loop.exec()
+    assert window._task is None
+    assert window.table.item(0, 7).text() == "ACTIVE"
+    window.close()
 
 
-def test_fleet_rotation_without_step_up_warns_instead_of_raising(monkeypatch):
-    """The step-up warning in rotate_fleet_login_address must show, not NameError."""
-    from PySide6.QtWidgets import QMessageBox
+def test_window_records_refusal_without_claiming_a_change(app, tmp_path):
+    provider = FakeKeysProvider()
+    provider.revoke_key = Mock(side_effect=RuntimeError("Site did not verify the change."))
+    log_file = tmp_path / "audit.jsonl"
+    window = MainWindow(provider, log_path=str(log_file), background=False)
+    window.table.selectRow(0)
+    window.preview_batch("revoke")
+    window.confirm_input.setText("REVOKE 1 KEYS")
+    stepup(window)
 
-    _app()
+    assert window.execute_batch() == 0
+    assert "0 change(s) verified" in window.status_lbl.text()
+    assert window.table.item(0, 7).text() == "ACTIVE"
+    rows = [json.loads(line) for line in log_file.read_text(encoding="utf-8").splitlines()]
+    assert rows[-1]["outcome"] == "Site did not verify the change."
+    window.close()
+
+
+def test_fleet_rotation_without_step_up_warns_instead_of_raising(app, monkeypatch):
     shown = []
     monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: shown.append(a[1])))
-    win = MainWindow(provider=FakeKeysProvider(vault_store={}))
-    win.rotate_fleet_login_address()
+    window = MainWindow(FakeKeysProvider(), background=False)
+    window.rotate_fleet_login_address()
     assert shown == ["Step-Up Required"]
+    window.close()
+
+
+def reply(payload, status=200):
+    response = Mock()
+    response.status_code = status
+    response.json.return_value = payload
+    return response
+
+
+def profile(name, key):
+    return {"site_url": f"https://{name}.invalid", "name": name, "extras": {"api_key_local": key}}
+
+
+def key_metadata(active="1"):
+    return {"id": 12, "label": "Fixture key", "key_type": "sybu", "key_prefix": "aabbccdd",
+            "is_active": active}
+
+
+def test_live_provider_uses_site_scoped_credentials_and_fresh_readback():
+    session = Mock()
+    session.request.side_effect = [
+        reply({"ok": False, "error": "A full hub key is required"}, 403),
+        reply({"ok": True, "keys": [key_metadata()]}),
+        reply({"ok": True, "keys": [key_metadata()]}),
+        reply({"ok": True, "key_id": 12, "action": "revoked"}),
+        reply({"ok": True, "keys": [key_metadata("0")]}),
+    ]
+    provider = FleetKeysProvider(profiles=lambda: [
+        profile("hub", "hub-fixture"), profile("left", "left-fixture"), profile("right", "right-fixture"),
+        profile("missing", ""),
+    ], session=session)
+    left, right = provider.list_keys()
+    assert left.is_active and right.is_active and left.key_id == right.key_id
+    assert [read.site_name for read in provider.site_reads if read.error] == ["hub", "missing"]
+    assert provider.revoke_key(right, "fixture-password", "246802").endswith("verified by fresh read.")
+    write, verify = session.request.call_args_list[-2:]
+    assert write.args == ("POST", "https://right.invalid/api.php")
+    assert write.kwargs["params"] == {"route": "multisite/keys/revoke"}
+    assert write.kwargs["headers"]["Authorization"] == "Bearer right-fixture"
+    assert write.kwargs["headers"]["X-Snap-Site"] == "right.invalid"
+    assert write.kwargs["json"] == {"key_id": 12, "reauth_password": "fixture-password", "reauth_totp": "246802"}
+    assert write.kwargs["allow_redirects"] is False
+    assert verify.args == ("GET", "https://right.invalid/api.php")
+    assert verify.kwargs["params"] == {"route": "multisite/keys"}
+
+
+def test_acknowledged_but_unconfirmed_change_is_not_success():
+    session = Mock()
+    session.request.side_effect = [
+        reply({"ok": True, "keys": [key_metadata()]}),
+        reply({"ok": True, "key_id": 12, "action": "revoked"}),
+        reply({"ok": True, "keys": [key_metadata()]}),
+    ]
+    provider = FleetKeysProvider(profiles=lambda: [profile("left", "left-fixture")], session=session)
+    record, = provider.list_keys()
+    with pytest.raises(RuntimeError, match="current key list did not confirm"):
+        provider.revoke_key(record, "fixture-password", "246802")
+    assert session.request.call_count == 3
+
+
+def test_refused_request_reason_does_not_record_credentials():
+    session = Mock()
+    session.request.side_effect = [
+        reply({"ok": True, "keys": [key_metadata()]}),
+        reply({"ok": False, "error": "Rejected left-fixture fixture-password 246802"}, 403),
+    ]
+    provider = FleetKeysProvider(profiles=lambda: [profile("left", "left-fixture")], session=session)
+    record, = provider.list_keys()
+    with pytest.raises(RuntimeError, match="HTTP 403: Rejected") as exc:
+        provider.revoke_key(record, "fixture-password", "246802")
+    assert "left-fixture" not in str(exc.value)
+    assert "fixture-password" not in str(exc.value)
+    assert "246802" not in str(exc.value)
 
 
 # ===== SNAPSMACK EOF =====
