@@ -27,7 +27,7 @@ def _check(out: Path, result: dict) -> None:
     home = out / "home"
     home.mkdir(parents=True, exist_ok=True)
     os.environ["SNAPSMACK_HOME"] = str(home)
-    from PySide6.QtCore import QBuffer, QIODevice
+    from PySide6.QtCore import QBuffer, QIODevice, QPoint
     from PySide6.QtGui import QColor, QImage
     from PySide6.QtWidgets import QApplication, QPushButton
     import smackpress_qt  # noqa: F401 — puts coldsnap + _shared on sys.path
@@ -89,11 +89,17 @@ def _check(out: Path, result: dict) -> None:
             window.take.set_photos_open(photos_open)
             end = time.monotonic() + 0.5
             wait(lambda: time.monotonic() > end, 1)
+            place = f"{width}, blocks {blocks}, photos {photos_open}"
+            strip, tray = window.take.body.format_strip, window.take.photos_tray
+            if tray.mapTo(window, QPoint(tray.width(), 0)).x() > window.width():
+                result["cut_off"].append(f"{place}: the photos run off the edge")
+            if strip.width() < strip.minimumSizeHint().width():
+                result["cut_off"].append(f"{place}: the editor's top row")
             for button in (row.itemAt(i).widget() for i in range(row.count())):
                 # The round - and + buttons are a fixed size on purpose.
                 if (isinstance(button, QPushButton) and button.isVisible() and len(button.text()) > 1
                         and button.width() < button.minimumSizeHint().width()):
-                    result["cut_off"].append(f"{width}, blocks {blocks}, photos {photos_open}: {button.text()}")
+                    result["cut_off"].append(f"{place}: {button.text()}")
 
     tiles = []
     for number in range(4):
