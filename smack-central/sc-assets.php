@@ -58,9 +58,15 @@ try {
 
 function sc_assets_write_manifest(): bool {
     try {
-        $rows  = sc_db()->query("SELECT rel_path, download_url, file_size, sha256 FROM sc_assets ORDER BY asset_type, rel_path")->fetchAll(PDO::FETCH_ASSOC);
+        // FONTS ONLY (SS-2223). The CMS package carries no fonts, so this is where
+        // sites get them. Scripts and styles come inside the package and belong to
+        // its version: on 31 December 2026 every one listed here was an old copy,
+        // which a site would have installed as a repair. A font whose file is gone
+        // is left out too; a site cannot fetch it.
+        $rows  = sc_db()->query("SELECT rel_path, file_path, download_url, file_size, sha256 FROM sc_assets WHERE asset_type = 'font' ORDER BY rel_path")->fetchAll(PDO::FETCH_ASSOC);
         $assets = [];
         foreach ($rows as $r) {
+            if (!is_file($r['file_path'])) continue;
             $assets[$r['rel_path']] = [
                 'url'    => $r['download_url'],
                 'size'   => (int)$r['file_size'],
@@ -232,7 +238,7 @@ if ($action === 'upload_script' && $preflight_ok) {
     }
     if ($uploaded > 0) {
         sc_assets_write_manifest();
-        $flash = "{$uploaded} script file(s) uploaded and manifest updated.";
+        $flash = "{$uploaded} script file(s) stored. Sites are not offered scripts from here; they come with the CMS package.";
         $flash_type = 'success';
     }
 }
@@ -426,6 +432,7 @@ require __DIR__ . '/sc-layout-top.php';
 
 <!-- ═════════════════════════════════════════════════════ SCRIPTS TAB ═══ -->
 <div id="tab-scripts" hidden>
+<p class="sc-dim">Sites are not offered these. Scripts and styles come with the CMS package; only fonts are listed for sites to fetch.</p>
 <?php if (empty($scripts)): ?>
 <p class="sc-dim">No scripts uploaded yet. Use the Upload tab to add JS engine files.</p>
 <?php else: ?>
