@@ -243,6 +243,21 @@ fn gyss_vault_set(_account: String, _secret: String) -> Result<(), String> {
     Err("No protected credential service is available".into())
 }
 
+/// Is this a site's api.php? A site can be in a folder of a shared domain.
+fn is_site_api(url: &reqwest::Url) -> bool {
+    url.path().ends_with("/api.php")
+}
+
+/// The api.php of the site at this address, folder included.
+fn site_api_path(site: &reqwest::Url) -> String {
+    let path = site.path().trim_end_matches('/');
+    let folder = match path.rsplit_once('/') {
+        Some((before, last)) if last.to_ascii_lowercase().ends_with(".php") => before,
+        _ => path,
+    };
+    format!("{}/api.php", folder.trim_end_matches('/'))
+}
+
 /// Perform only authenticated GET/POST calls to SnapSmack's GYSS API route.
 /// This is intentionally not a generic HTTP proxy: HTTPS is mandatory except
 /// for loopback development, redirects are refused so credentials cannot cross
@@ -266,7 +281,7 @@ async fn api_request(
     if parsed.username() != "" || parsed.password().is_some() || parsed.fragment().is_some() {
         return Err("Refused: malformed site URL".into());
     }
-    if parsed.path() != "/api.php" {
+    if !is_site_api(&parsed) {
         return Err("Refused: only the SnapSmack API endpoint is allowed".into());
     }
     let route_ok = parsed
@@ -336,7 +351,8 @@ async fn provision_gyss_key(site_url: String, api_key_local: String) -> Result<S
     if api_key_local.trim().is_empty() {
         return Err("No fleet provisioning key is available for this site".into());
     }
-    parsed.set_path("/api.php");
+    let api_path = site_api_path(&parsed);
+    parsed.set_path(&api_path);
     parsed.set_query(Some("route=multisite/provision-key"));
     parsed.set_fragment(None);
 
@@ -845,4 +861,36 @@ fn migrate_legacy(app: &tauri::AppHandle) {
     let cfg = root.join("config_files").join("gyss");
     adopt_tree(&old_base.join("profiles"), &cfg.join("profiles"));
     adopt_tree(&old_base.join("sessions"), &cfg.join("sessions"));
+}
+
+#[cfg(test)]
+mod site_folder_tests {
+    use super::{is_site_api, site_api_path};
+
+    fn url(address: &str) -> reqwest::Url { reqwest::Url::parse(address).unwrap() }
+
+    #[test]
+    fn a_site_in_a_folder_keeps_its_folder() {
+        for (site, path) in [
+            ("https://shared.example", "/api.php"),
+            ("https://shared.example/", "/api.php"),
+            ("https://shared.example/alice", "/alice/api.php"),
+            ("https://shared.example/alice/", "/alice/api.php"),
+            ("https://shared.example/Alice/blog/index.php", "/Alice/blog/api.php"),
+            ("https://shared.example/index.php", "/api.php"),
+        ] {
+            assert_eq!(site_api_path(&url(site)), path, "{site}");
+        }
+    }
+
+    #[test]
+    fn only_a_sites_api_is_reached() {
+        for good in ["https://a.example/api.php?route=gyss/ping", "https://a.example/alice/api.php?route=gyss/ping"] {
+            assert!(is_site_api(&url(good)), "{good}");
+        }
+        for bad in ["https://a.example/", "https://a.example/other.php", "https://a.example/alice/xapi.php",
+                    "https://a.example/api.php/more", "https://a.example/api.php/../other.php", "https://a.example/x?y=/api.php"] {
+            assert!(!is_site_api(&url(bad)), "{bad}");
+        }
+    }
 }

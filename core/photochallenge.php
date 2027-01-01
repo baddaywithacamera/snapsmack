@@ -574,7 +574,7 @@ function pc_block(PDO $pdo, array $settings, string $kind, string $value, string
     if ($value === '') return '';
     $pdo->prepare("INSERT INTO pc_blocklist(kind,value,reason) VALUES(?,?,?)
         ON DUPLICATE KEY UPDATE reason=VALUES(reason),blocked_at=NOW()")
-        ->execute([$kind,$value,substr($reason,0,255)]);
+        ->execute([$kind,$kind === 'domain' ? snap_site_list_stored($value) : $value,substr($reason,0,255)]);
     if ($kind === 'actor') pc_set_participant_state($pdo,$settings,$value,'blocked');
     else {
         foreach ($pdo->query('SELECT actor_url FROM pc_participants')->fetchAll(PDO::FETCH_COLUMN) as $actor) {

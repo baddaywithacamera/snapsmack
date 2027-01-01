@@ -731,7 +731,7 @@ if ($resource === 'fediverse' && $sub_action === 'relay-admit' && $method === 'P
         if ($fa_entry === '' || (string)parse_url('https://' . $fa_entry, PHP_URL_HOST) !== $fa_domain) {
             ms_err('site must be the address of one site on that domain.');
         }
-        $fa_domain = $fa_entry;
+        $fa_domain = snap_site_list_stored($fa_entry);
     }
     try {
         $fa_ins = $pdo->prepare("INSERT IGNORE INTO snap_relay_allowlist (domain, note) VALUES (?, 'fleet join')");

@@ -103,6 +103,23 @@ function snap_site_list_typed(string $typed): string {
     [$at, $path] = explode('/', $entry, 2) + ['', ''];
     // Read as an actor's address is, or the entry would quietly never match.
     $entry = $at === '' ? '' : (isset($m[2]) ? $at . '/' . implode('/', snap_site_list_folders($path)) : $at);   // no slash: everybody on the domain
-    return strlen($entry) > 255 ? '' : $entry;
+    return snap_site_list_stored($entry) === '' ? '' : $entry;
+}
+/**
+ * An entry as the database keeps it. Its columns ignore capitals, but /Alice and /alice
+ * can be two owners, so a folder's capitals are kept as %41 to %5A, which every reader
+ * here already takes as the letter. '' when it is too long to keep whole.
+ */
+function snap_site_list_stored(string $entry): string {
+    [$at, $path] = explode('/', $entry, 2) + ['', null];
+    if ($path !== null) {
+        $at .= '/' . preg_replace_callback('/%[0-9A-F]{2}|[A-Z]/', static fn(array $m): string => $m[0][0] === '%' ? $m[0] : sprintf('%%%02X', ord($m[0])), $path);
+    }
+    return strlen($at) > 255 ? '' : $at;
+}
+
+/** A stored entry as an owner reads it. */
+function snap_site_list_shown(string $stored): string {
+    return snap_site_list_typed($stored) ?: $stored;
 }
 // ===== SNAPSMACK EOF =====
