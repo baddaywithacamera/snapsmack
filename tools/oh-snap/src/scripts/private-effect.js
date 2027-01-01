@@ -127,7 +127,7 @@
             status.textContent = 'Your effect is ready to preview.';
         } catch (error) {
             const settings = OhSnapAI.describe();
-            if (error?.name === 'PrivateEffectReplyError') {
+            if (error?.name === 'PrivateEffectReplyError' || error?.name === 'AiProviderRejectionError') {
                 status.textContent = error.message;
             } else if (error?.name === 'AiRequestTimeoutError') {
                 status.textContent = 'The AI took too long to answer. Try again when the provider is ready.';
