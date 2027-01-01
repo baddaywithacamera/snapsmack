@@ -150,6 +150,8 @@ function sc_skin_signed_check(array $in, array $env): array {
     }
     $series = snap_version_series_problem((string)$entry['version']);
     if ($series !== '') return $no('Refused: ' . $series);
+    $track_problem = snap_skin_track_publish_problem($manifest, (string)($env['feed'] ?? 'stable'));
+    if ($track_problem !== '') return $no('Refused: ' . $track_problem);
     $published = is_array($env['published_entry'] ?? null) ? $env['published_entry'] : null;
     $candidate_cmp = snap_release_version_with_epoch(['version' => $entry['version'], 'version_epoch' => (int)($entry['version_epoch'] ?? 0)]);
     if ($published !== null) {
@@ -258,7 +260,8 @@ function sc_skin_signed_publish(array $fragment, array $uploads, array $env): ar
         $check = sc_skin_signed_check(
             ['slug' => $slug, 'entry' => $entry, 'zip' => $upload, 'source_commit' => $commit,
              'reviewed_dir' => $reviewed['dir'], 'reviewed_baseline' => $reviewed['baseline'] ?? null],
-            ['pubkey' => $env['pubkey'], 'authority_root' => $env['authority_root'], 'published_entry' => $published, 'zip_dest' => $zip_dest]
+            ['pubkey' => $env['pubkey'], 'authority_root' => $env['authority_root'], 'published_entry' => $published,
+             'zip_dest' => $zip_dest, 'feed' => $env['feed'] ?? 'stable']
         );
         if (!$check['ok']) {
             $results[] = ['slug' => $slug, 'ok' => false, 'msg' => $check['msg']];
@@ -289,12 +292,13 @@ function sc_skin_signed_publish(array $fragment, array $uploads, array $env): ar
             if ($screenshot === '') $screenshot = $ss_url . '/' . $shot['publish'][0];
         }
         if ($screenshot === '') $screenshot = (string)($published['screenshot'] ?? '');
-        $meta = is_array($reviewed['meta'] ?? null) ? $reviewed['meta'] : [];
+        $meta = $check['meta'];
         $sig = sc_skin_signed_signature_for($entry, (string)$env['pubkey']);
         $registry['skins'][$slug] = [
             'name'               => $meta['name'] ?? ucfirst($slug),
             'version'            => $version,
             'source_commit'      => $commit,
+            'package_sha256'     => hash_file('sha256', $zip_dest),
             'status'             => $meta['status'] ?? 'stable',
             'modes'              => $meta['modes'] ?? [],
             'author'             => $meta['author'] ?? 'Unknown',

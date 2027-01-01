@@ -36,7 +36,7 @@ function st_copy_tree(string $from, string $to): void {
 
 try {
     mkdir($scratch . '/smack-central/sessions', 0700, true);
-    mkdir($scratch . '/releases/skins', 0755, true);
+    mkdir($scratch . '/releases/skins/tracks/dev', 0755, true);
     st_copy_tree($root . '/core', $scratch . '/core');
     foreach (['sc-skins.php', 'sc-skins-signed.php'] as $file) {
         copy($root . '/smack-central/' . $file, $scratch . '/smack-central/' . $file);
@@ -53,16 +53,32 @@ PHP);
         file_put_contents($scratch . '/smack-central/' . $file, '<?php');
     }
 
-    $skins = $scratch . '/releases/skins/';
+    $legacy = $scratch . '/releases/skins/';
+    $skins = $legacy . 'tracks/';
     $registry = $skins . 'registry.json';
     file_put_contents($registry, json_encode(['registry_version' => 1, 'generated' => '2026-12-01T00:00:00Z', 'skins' => [
-        'fixture-skin' => ['name' => 'Fixture Skin', 'version' => '1.1', 'download_url' => 'http://127.0.0.1/releases/skins/fixture-skin-1.1.zip'],
+        'fixture-skin' => ['name' => 'Fixture Skin', 'version' => '1.1', 'download_url' => 'http://127.0.0.1/releases/skins/tracks/fixture-skin-1.1.zip'],
     ]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     $current = $skins . 'fixture-skin-1.1.zip';
     $older = $skins . 'fixture-skin-1.0.zip';
     file_put_contents($current, 'current');
     file_put_contents($older, 'older');
     $listed = static fn (): bool => isset(json_decode((string)file_get_contents($registry), true)['skins']['fixture-skin']);
+    $legacyFiles = [
+        $legacy . 'registry.json' => (string)file_get_contents($registry),
+        $legacy . 'fixture-skin-1.1.zip' => 'legacy current',
+        $legacy . 'fixture-skin-1.0.zip' => 'legacy older',
+    ];
+    foreach ($legacyFiles as $file => $bytes) {
+        file_put_contents($file, $bytes);
+    }
+    $devZip = $skins . 'dev/fixture-skin-1.1D.zip';
+    $devRegistry = $skins . 'registry-dev.json';
+    file_put_contents($devZip, 'dev current');
+    $devJson = json_encode(['registry_version' => 1, 'generated' => '2026-12-01T00:00:00Z', 'skins' => [
+        'fixture-skin' => ['version' => '1.1D', 'download_url' => 'http://127.0.0.1/releases/skins/tracks/dev/fixture-skin-1.1D.zip'],
+    ]], JSON_THROW_ON_ERROR);
+    file_put_contents($devRegistry, $devJson);
 
     $port = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
     if ($port === false) throw new RuntimeException($error, $errno);
@@ -156,6 +172,17 @@ PHP);
     st_check(!st_file($older) && st_file($current), 'prune with the page token removes only the older zip');
     $res = $request(['delete_skin' => '1', 'slug' => 'fixture-skin', 'csrf' => $token], $cookie);
     st_check($res['status'] === 302 && !$listed() && !st_file($current), 'registry delete with the page token removes the entry and its zip');
+    st_check(st_file($devZip) && file_get_contents($devRegistry) === $devJson,
+        'stable housekeeping preserves the dev package and registry');
+    $devPage = $request(['feed' => 'development'], $cookie);
+    st_check(str_contains($devPage['body'], '/skins/tracks/registry-dev.json')
+        && str_contains($devPage['body'], '/skins/tracks/dev/fixture-skin-1.1D.zip'),
+        'dev packager links to the new dev registry and package directory');
+    $res = $request(['delete_skin' => '1', 'slug' => 'fixture-skin', 'feed' => 'development', 'csrf' => $token], $cookie);
+    st_check($res['status'] === 302 && !st_file($devZip), 'dev delete removes the package from the new dev directory');
+    foreach ($legacyFiles as $file => $bytes) {
+        st_check(file_get_contents($file) === $bytes, 'all writer actions preserve legacy ' . basename($file));
+    }
 
     echo "Skin Packager request tokens: {$checks} checks passed.\n";
     $exit = 0;

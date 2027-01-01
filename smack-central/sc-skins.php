@@ -5,8 +5,8 @@
  *
  * Downloads the SnapSmack repo zip from GitHub for a reviewed commit,
  * extracts the skins/ directory, lets you pick which skins to package,
- * zips each one, signs with Ed25519, saves to RELEASES_DIR/skins/, and
- * updates the skin registry JSON at RELEASES_DIR/skins/registry.json.
+ * zips each one, signs with Ed25519 and publishes under RELEASES_DIR/skins/tracks/.
+ * Older sites continue to read the separate legacy registry and packages.
  *
  * No local repo clone required — pulls directly from GitHub.
  */
@@ -448,27 +448,23 @@ function sc_read_manifests(string $skins_dir): array {
 
 // ── Which feed: stable or dev ─────────────────────────────────────────────────
 //
-// STABLE (the default) is releases/skins/registry.json with its zips in
-// releases/skins/, exactly as before. DEV is releases/skins/registry-dev.json
-// with its zips and screenshots under releases/skins/dev/. A dev publish never
-// opens registry.json or anything directly in releases/skins/, so it cannot
-// change what a stable (BORING) site sees, and the stable prune below, which
-// keeps only the highest zip per slug in releases/skins/, never sees a dev zip.
-// Dev-track (BITCHIN') sites read both feeds (core/skin-registry.php). There is
-// no dev prune: dev zips accumulate until removed by hand (PM 20473).
+// Stable and dev feeds share a new root. The legacy registry and packages
+// outside that root stay available for CMS builds that still read them.
+// The stable prune only scans the new stable ZIP directory.
 // The form and link value is the word "development", never "dev": tests guard
 // that nothing on this page offers the dev BRANCH as a fetch ref.
 $feed = (($_POST['feed'] ?? $_GET['feed'] ?? 'stable') === 'development') ? 'dev' : 'stable';
 $feed_param = $feed === 'dev' ? 'development' : 'stable';
 $feed_label = $feed === 'dev' ? 'DEV' : 'STABLE';
-$feed_rel  = $feed === 'dev' ? 'skins/dev' : 'skins';
-$feed_dir  = rtrim(RELEASES_DIR, '/') . '/' . $feed_rel;
-$feed_url  = rtrim(defined('RELEASES_URL') ? RELEASES_URL : '', '/') . '/' . $feed_rel;
+$tracks_dir = rtrim(RELEASES_DIR, '/') . '/skins/tracks';
+$tracks_url = rtrim(defined('RELEASES_URL') ? RELEASES_URL : '', '/') . '/skins/tracks';
+$feed_dir   = $tracks_dir . ($feed === 'dev' ? '/dev' : '');
+$feed_url   = $tracks_url . ($feed === 'dev' ? '/dev' : '');
 $feed_json = $feed === 'dev' ? 'registry-dev.json' : 'registry.json';
 
 // ── Load existing registry ────────────────────────────────────────────────────
 
-$registry_path    = rtrim(RELEASES_DIR, '/') . '/skins/' . $feed_json;
+$registry_path    = $tracks_dir . '/' . $feed_json;
 $existing_registry = ['registry_version' => 1, 'generated' => '', 'skins' => []];
 if (file_exists($registry_path)) {
     $j = @file_get_contents($registry_path);
@@ -527,7 +523,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_skin'])) {
 
 // ── Prune old versioned zips — keep only the highest version per slug ──────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['prune_old_packages'])) {
-    $skins_dir  = rtrim(RELEASES_DIR, '/') . '/skins/';
+    $skins_dir  = $tracks_dir . '/';
     $prune_log  = [];
     $prune_kept = [];
 
@@ -681,6 +677,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
             $existing_registry = $latest;
         }
 
+        $promotion = null;
+        if (isset($_POST['promote_version'])) {
+            $slug = is_string($_POST['fetch_slug'] ?? null) ? $_POST['fetch_slug'] : '';
+            $requested = is_string($_POST['promote_version']) ? $_POST['promote_version'] : '';
+            $dev_root = $tracks_dir . '/';
+            $dev_registry = json_decode((string)@file_get_contents($dev_root . 'registry-dev.json'), true);
+            $published_dev = $dev_registry['skins'][$slug] ?? [];
+            $hash = (string)($published_dev['package_sha256'] ?? '');
+            if ($feed !== 'stable' || !preg_match('/^[a-z0-9][a-z0-9-]*$/D', $slug)
+                || !preg_match('/^\d+\.\d+\.\d+D$/D', $requested)
+                || ($published_dev['version'] ?? null) !== $requested
+                || ($published_dev['status'] ?? null) !== 'stable'
+                || ($published_dev['source_commit'] ?? null) !== $ref
+                || !preg_match('/^[0-9a-f]{64}$/D', $hash)
+                || @hash_file('sha256', $dev_root . 'dev/' . $slug . '-' . $requested . '.zip') !== $hash) {
+                $build_errors[] = 'The selected dev release could not be verified for promotion. Reload the Dev registry.';
+                goto render;
+            }
+            $promotion = ['slug' => $slug, 'version' => $requested, 'package_sha256' => $hash];
+        }
+
         // Use cached temp dir if it still exists; re-download if not
         if (!$tmp_key || !is_dir($tmp_dir)) {
             $fetch_slug = preg_replace('/[^a-z0-9-]/', '', strtolower((string)($_POST['fetch_slug'] ?? '')));
@@ -705,7 +722,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
         }
         $repo_skins = sc_read_manifests($tmp_dir . 'skins/');
         $source_release = (string)($source['release'] ?? '');
-        $selected   = (array)($_POST['skins'] ?? []);
+        $selected   = $promotion === null ? (array)($_POST['skins'] ?? []) : [$promotion['slug']];
 
         if (empty($selected)) {
             $build_errors[] = 'No skins selected.';
@@ -761,6 +778,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                                 . count($blockers) . '): ' . implode('; ', $detail)
                                 . '. Move behaviour into CMS-owned code.',
                     ];
+                    continue;
+                }
+
+                $package_manifest = null;
+                if ($promotion !== null) {
+                    $prior = $existing_registry['skins'][$slug] ?? null;
+                    if (($prior['promoted_from']['package_sha256'] ?? null) === $promotion['package_sha256']) {
+                        $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'This dev package is already the stable release.'];
+                        continue;
+                    }
+                    $manifest = json_decode((string)file_get_contents($skin_dir . '/manifest.json'), true);
+                    if (!is_array($manifest) || ($manifest['status'] ?? 'stable') !== 'stable'
+                        || ($manifest['version'] ?? null) !== $promotion['version']) {
+                        $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'The reviewed source does not match the dev release.'];
+                        continue;
+                    }
+                    $source_parts = snap_version_parts($promotion['version']);
+                    $prior_parts = snap_version_parts((string)($prior['version'] ?? ''));
+                    $same_series = $prior_parts !== null
+                        && array_slice($source_parts, 0, 2) === array_slice($prior_parts, 0, 2)
+                        && (int)($manifest['version_epoch'] ?? 0) === (int)($prior['version_epoch'] ?? 0);
+                    $meta['version'] = $same_series
+                        ? snap_skin_next_track_version((string)$prior['version'], 'stable')
+                        : substr($promotion['version'], 0, -1);
+                    $manifest['version'] = $meta['version'];
+                    $package_manifest = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+                }
+
+                $track_problem = snap_skin_track_publish_problem($meta, $feed);
+                if ($track_problem !== '') {
+                    $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'Refused: ' . $track_problem];
                     continue;
                 }
 
@@ -871,8 +919,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                         $real_path = $file->getRealPath();
                         $relative  = str_replace('\\', '/', substr($real_path, strlen($skin_dir) + 1));
                         $zip_path_in_zip = $slug . '/' . $relative;
-                        $zip->addFile($real_path, $zip_path_in_zip);
-                        $content = file_get_contents($real_path);
+                        if ($relative === 'manifest.json' && $package_manifest !== null) {
+                            $zip->addFromString($zip_path_in_zip, $package_manifest);
+                            $content = $package_manifest;
+                        } else {
+                            $zip->addFile($real_path, $zip_path_in_zip);
+                            $content = file_get_contents($real_path);
+                        }
                         if ($content !== false) {
                             $smackback_files[$zip_path_in_zip] = [
                                 'hash' => hash('sha256', $content),
@@ -905,6 +958,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     }
                 }
 
+                $promotion_receipt = $promotion === null ? [] : ['promoted_from' => [
+                    'version' => $promotion['version'],
+                    'source_commit' => $ref,
+                    'package_sha256' => $promotion['package_sha256'],
+                ]];
                 $zip->addFromString('smackback-manifest.json', json_encode([
                     'smackback_version' => 1,
                     'package_version' => $version,
@@ -912,7 +970,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     'skin_id' => $slug,
                     'generated_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
                     'files' => $smackback_files,
-                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                ] + $promotion_receipt, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
                 $zip_closed = $zip->close();
                 $zip_data = $zip_closed ? @file_get_contents($zip_path) : false;
@@ -923,6 +981,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                 }
 
                 $zip_size = strlen($zip_data);
+                $zip_hash = hash('sha256', $zip_data);
                 $sig_hex  = sodium_bin2hex(sodium_crypto_sign_detached($zip_data, $privkey));
                 unset($zip_data);
                 $published_zips[] = $zip_path;
@@ -937,6 +996,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     'name'               => $meta['name'],
                     'version'            => $version,
                     'source_commit'      => $ref,
+                    'package_sha256'     => $zip_hash,
                     'status'             => $meta['status'],
                     'modes'              => $meta['modes'],
                     'author'             => $meta['author'],
@@ -954,7 +1014,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     // reads this entry, so an epoch absent here is an epoch the
                     // fleet never sees, and the next comparison is raw again.
                     'version_epoch'      => (int)($meta['version_epoch'] ?? 0),
-                ];
+                ] + $promotion_receipt;
 
                 $build_results[] = [
                     'slug'      => $slug,
@@ -1066,7 +1126,7 @@ include __DIR__ . '/sc-layout-top.php';
     <div class="sc-card scq-skins-n06">
         <h2 class="sc-card-title">Housekeeping</h2>
         <p class="sc-dim scq-skins-n07">
-            Scans <code><?php echo htmlspecialchars(rtrim(RELEASES_DIR, '/') . '/skins/'); ?></code>
+            Scans <code><?php echo htmlspecialchars($tracks_dir . '/'); ?></code>
             and deletes old versioned zips, keeping only the highest version of each skin slug.
             The registry is not modified — only orphaned files are removed.
         </p>
@@ -1285,7 +1345,7 @@ include __DIR__ . '/sc-layout-top.php';
                         <td>
                             <input type="text" name="screenshot[<?php echo htmlspecialchars($slug); ?>]"
                                    value="<?php echo htmlspecialchars($reg_screenshot); ?>"
-                                   placeholder="https://snapsmack.ca/releases/skins/screenshots/<?php echo htmlspecialchars($slug); ?>.png"
+                                   placeholder="<?php echo htmlspecialchars($feed_url . '/screenshots/' . $slug . '.png', ENT_QUOTES); ?>"
                                    class="scq-skins-n25">
                         </td>
                     </tr>
@@ -1343,8 +1403,8 @@ include __DIR__ . '/sc-layout-top.php';
                 ✓ Registry updated: <code><?php echo htmlspecialchars($registry_path); ?></code>
             </p>
             <p class="sc-dim scq-skins-n31">
-                <?php echo $feed_label; ?> registry URL: <a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?>"
-                    target="_blank"><?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?></a>
+                <?php echo $feed_label; ?> registry URL: <a href="<?php echo htmlspecialchars($tracks_url . '/' . $feed_json); ?>"
+                    target="_blank"><?php echo htmlspecialchars($tracks_url . '/' . $feed_json); ?></a>
             </p>
         <?php endif; ?>
 
@@ -1395,6 +1455,19 @@ include __DIR__ . '/sc-layout-top.php';
                         <?php endif; ?>
                     </td>
                     <td class="scq-skins-n48">
+                        <?php if ($feed === 'dev' && ($entry['status'] ?? '') === 'stable'
+                            && isset($entry['source_commit'], $entry['package_sha256'])): ?>
+                            <form method="POST" action="sc-skins.php" class="scq-skins-n49"
+                                  onsubmit="return confirm('Publish this dev release as the next stable version?');">
+                                <input type="hidden" name="package" value="1">
+                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
+                                <input type="hidden" name="feed" value="stable">
+                                <input type="hidden" name="ref" value="<?php echo htmlspecialchars($entry['source_commit'], ENT_QUOTES); ?>">
+                                <input type="hidden" name="fetch_slug" value="<?php echo htmlspecialchars($slug, ENT_QUOTES); ?>">
+                                <input type="hidden" name="promote_version" value="<?php echo htmlspecialchars($entry['version'], ENT_QUOTES); ?>">
+                                <button type="submit" class="sc-btn">Promote to stable</button>
+                            </form>
+                        <?php endif; ?>
                         <form method="POST" action="sc-skins.php" class="scq-skins-n49"
                               onsubmit="return confirm('Remove \'<?php echo addslashes(htmlspecialchars($entry['name'] ?? $slug)); ?>\' from registry and delete its zip?');">
                             <input type="hidden" name="delete_skin" value="1">
@@ -1408,7 +1481,7 @@ include __DIR__ . '/sc-layout-top.php';
             <?php endforeach; ?>
             </tbody>
         </table>
-        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?>" target="_blank" class="sc-dim scq-skins-n52">View <?php echo htmlspecialchars($feed_json); ?> ↗</a></p>
+        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars($tracks_url . '/' . $feed_json); ?>" target="_blank" class="sc-dim scq-skins-n52">View <?php echo htmlspecialchars($feed_json); ?> ↗</a></p>
     </div>
 <?php endif; ?>
 

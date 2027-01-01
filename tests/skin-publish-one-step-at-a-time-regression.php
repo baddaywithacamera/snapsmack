@@ -53,6 +53,23 @@ $check($step('0.3.1', '0.2.9') === '', 'a change of series in the same epoch is 
 $check($step('0.1.0', null) === '' && $step('0.1.0', '') === '', 'nothing published yet: any version is a valid first');
 $check($step('beta', '0.3.3') === '', 'an unreadable version is left to the other checks, not refused here');
 
+$check(snap_skin_next_track_version('0.9.2', 'dev') === '0.9.3D', 'first dev number follows the stable baseline');
+$check(snap_skin_next_track_version('0.9.3D', 'dev') === '0.9.4D', 'dev advances by one');
+$check(snap_skin_next_track_version('0.9.2', 'stable') === '0.9.3', 'stable advances by one after multiple dev builds');
+$check(snap_skin_next_track_version('0.1.25', 'dev') === '0.1.26D', 'first dev-only build advances its manifest number');
+$check(snap_skin_track_publish_problem(['version' => '0.9.3', 'status' => 'stable'], 'stable') === '',
+    'a plain stable version can publish to the stable feed');
+$check(snap_skin_track_publish_problem(['version' => '0.9.3D', 'status' => 'stable'], 'stable') !== '',
+    'a D version cannot publish to the stable feed');
+$check(snap_skin_track_publish_problem(['version' => '0.9.3', 'status' => 'beta'], 'stable') !== '',
+    'a beta skin cannot publish to the stable feed');
+$check(snap_skin_track_publish_problem(['version' => '0.1.26D', 'status' => 'development'], 'dev') === '',
+    'a development skin can publish a D version to the dev feed');
+$check(snap_skin_track_publish_problem(['version' => '0.9.3', 'status' => 'stable'], 'dev') !== '',
+    'a plain version cannot publish to the dev feed');
+$check(snap_skin_track_publish_problem(['version' => '0.9.3d', 'status' => 'stable'], 'dev') !== '',
+    'the published D suffix is uppercase');
+
 // The packager applies the refusals in the order that keeps each message true.
 $page = (string)file_get_contents($root . '/smack-central/sc-skins.php');
 $notNewer = strpos($page, 'if ($not_newer) {');

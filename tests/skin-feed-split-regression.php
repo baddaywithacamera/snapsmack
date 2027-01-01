@@ -291,7 +291,7 @@ $zipLines  = $cut('$zip_path     = $feed_dir', '$published_entry');
 $delBlock  = $cut("if (\$_SERVER['REQUEST_METHOD'] === 'POST' && isset(\$_POST['delete_skin']))", "    header('Location:");
 
 $rel = sys_get_temp_dir() . '/skin-feeds-' . bin2hex(random_bytes(4));
-@mkdir($rel . '/skins/dev', 0777, true);
+@mkdir($rel . '/skins/tracks/dev', 0777, true);
 if (!defined('RELEASES_DIR')) define('RELEASES_DIR', $rel);
 if (!defined('RELEASES_URL')) define('RELEASES_URL', 'https://snapsmack.ca/releases');
 
@@ -301,11 +301,11 @@ $runFeed = static function (array $post, array $get = []) use ($feedBlock): arra
     return compact('feed', 'feed_dir', 'feed_url', 'registry_path');
 };
 $sf = $runFeed([]);
-$expect($sf['feed'] === 'stable' && $sf['registry_path'] === $rel . '/skins/registry.json' && $sf['feed_dir'] === $rel . '/skins',
-    'the packager defaults to the stable feed, exactly where it was');
+$expect($sf['feed'] === 'stable' && $sf['registry_path'] === $rel . '/skins/tracks/registry.json' && $sf['feed_dir'] === $rel . '/skins/tracks',
+    'the packager defaults to the new stable feed');
 $df = $runFeed(['feed' => 'development']);
-$expect($df['feed'] === 'dev' && $df['registry_path'] === $rel . '/skins/registry-dev.json' && $df['feed_dir'] === $rel . '/skins/dev',
-    'the dev feed writes registry-dev.json and keeps its packages in skins/dev/');
+$expect($df['feed'] === 'dev' && $df['registry_path'] === $rel . '/skins/tracks/registry-dev.json' && $df['feed_dir'] === $rel . '/skins/tracks/dev',
+    'the dev feed writes registry-dev.json and keeps its packages in skins/tracks/dev/');
 $expect($runFeed(['feed' => '../x'])['feed'] === 'stable' && $runFeed(['feed' => 'dev'])['feed'] === 'stable'
     && $runFeed([], ['feed' => 'development'])['feed'] === 'dev',
     'only the word development selects the dev feed; the page link (?feed=development) works too');
@@ -315,47 +315,47 @@ $z = (static function (string $feed_dir, string $feed_url, string $zip_name) use
     eval($zipLines);
     return [$zip_path, $download_url];
 })($df['feed_dir'], $df['feed_url'], $zipName);
-$expect($z[0] === $rel . '/skins/dev/' . $zipName, 'a dev package is written into skins/dev/');
+$expect($z[0] === $rel . '/skins/tracks/dev/' . $zipName, 'a dev package is written into skins/tracks/dev/');
 $expect(str_contains($page, "Output: <code><?php echo htmlspecialchars(\$feed_dir . '/'); ?></code>"),
     'the packager\'s Output line names the folder of the feed being published (Muse 20498 #3)');
-$expect(str_starts_with($z[1], 'https://snapsmack.ca/releases/skins/dev/'), 'a dev entry\'s download_url points into releases/skins/dev/: ' . $z[1]);
-$expect(str_starts_with($z[1], dirname(SKIN_REGISTRY_DEV_URL) . '/dev/'), '...the folder beside the feed sites read');
+$expect(str_starts_with($z[1], 'https://snapsmack.ca/releases/skins/tracks/dev/'), 'a dev entry\'s download_url points into releases/skins/tracks/dev/: ' . $z[1]);
+$expect(str_starts_with($z[1], dirname($df['feed_url']) . '/dev/'), 'the dev asset URL is beside the new stable asset directory');
 
 // Delete from the DEV feed when both feeds hold a same-named zip.
-file_put_contents($rel . '/skins/beatbox-0.1.27.zip', 'STABLE ZIP');
-file_put_contents($rel . '/skins/dev/beatbox-0.1.27.zip', 'DEV ZIP');
+file_put_contents($rel . '/skins/tracks/beatbox-0.1.27.zip', 'STABLE ZIP');
+file_put_contents($rel . '/skins/tracks/dev/beatbox-0.1.27.zip', 'DEV ZIP');
 $stableJson = json_encode(['registry_version' => 1, 'skins' => ['beatbox' => ['version' => '0.1.27',
-    'download_url' => 'https://snapsmack.ca/releases/skins/beatbox-0.1.27.zip']]]);
-file_put_contents($rel . '/skins/registry.json', $stableJson);
+    'download_url' => 'https://snapsmack.ca/releases/skins/tracks/beatbox-0.1.27.zip']]]);
+file_put_contents($rel . '/skins/tracks/registry.json', $stableJson);
 $devReg = ['registry_version' => 1, 'generated' => '', 'skins' => ['beatbox' => ['version' => '0.1.27',
-    'download_url' => 'https://snapsmack.ca/releases/skins/dev/beatbox-0.1.27.zip']]];
-file_put_contents($rel . '/skins/registry-dev.json', json_encode($devReg));
+    'download_url' => 'https://snapsmack.ca/releases/skins/tracks/dev/beatbox-0.1.27.zip']]];
+file_put_contents($rel . '/skins/tracks/registry-dev.json', json_encode($devReg));
 (static function () use ($delBlock, $df, $devReg): void {
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_POST = ['delete_skin' => '1', 'slug' => 'beatbox', 'feed' => 'development'];
     $feed_dir = $df['feed_dir']; $registry_path = $df['registry_path']; $existing_registry = $devReg;
     eval($delBlock . ' }');
 })();
-$expect(!is_file($rel . '/skins/dev/beatbox-0.1.27.zip'), 'a dev delete removes the dev zip');
-$expect(is_file($rel . '/skins/beatbox-0.1.27.zip') && file_get_contents($rel . '/skins/beatbox-0.1.27.zip') === 'STABLE ZIP',
+$expect(!is_file($rel . '/skins/tracks/dev/beatbox-0.1.27.zip'), 'a dev delete removes the dev zip');
+$expect(is_file($rel . '/skins/tracks/beatbox-0.1.27.zip') && file_get_contents($rel . '/skins/tracks/beatbox-0.1.27.zip') === 'STABLE ZIP',
     'a dev delete leaves the same-named STABLE zip untouched');
-$expect(file_get_contents($rel . '/skins/registry.json') === $stableJson, 'a dev delete leaves registry.json byte-identical');
-$after = json_decode((string)file_get_contents($rel . '/skins/registry-dev.json'), true);
+$expect(file_get_contents($rel . '/skins/tracks/registry.json') === $stableJson, 'a dev delete leaves registry.json byte-identical');
+$after = json_decode((string)file_get_contents($rel . '/skins/tracks/registry-dev.json'), true);
 $expect(is_array($after) && !isset($after['skins']['beatbox']), 'the dev delete removes the entry from registry-dev.json');
 
 // A dev publish removes no previous package; a stable publish removes the one it replaces.
 $prevBlock = $cut('// Only the STABLE feed removes', "\$existing_registry['skins'][\$slug] = [");
 $prev = static function (string $feed) use ($prevBlock, $rel): array {
     $slug = 'beatbox'; $published_version = '0.1.27'; $previous_zips = [];
-    $zip_path = $rel . ($feed === 'dev' ? '/skins/dev/' : '/skins/') . 'beatbox-0.1.28.zip';
+    $zip_path = $rel . ($feed === 'dev' ? '/skins/tracks/dev/' : '/skins/tracks/') . 'beatbox-0.1.28.zip';
     eval($prevBlock);
     return $previous_zips;
 };
 $expect($prev('dev') === [], 'a dev publish deletes nothing: no previous dev zip is queued for removal (PM 20488)');
-$expect($prev('stable') === [$rel . '/skins/beatbox-0.1.27.zip'], 'a stable publish still removes the stable package it replaces, and only that');
+$expect($prev('stable') === [$rel . '/skins/tracks/beatbox-0.1.27.zip'], 'a stable publish still removes the stable package it replaces, and only that');
 
 $prune = $cut("if (\$_SERVER['REQUEST_METHOD'] === 'POST' && isset(\$_POST['prune_old_packages']))", 'foreach (glob(');
-$expect(str_contains($prune, "rtrim(RELEASES_DIR, '/') . '/skins/'") && !str_contains($prune, 'feed_dir'),
+$expect(str_contains($prune, "\$tracks_dir . '/'") && !str_contains($prune, 'feed_dir'),
     'the prune still works on the stable folder only, so it never sees a dev zip (no dev prune: PM 20473)');
 
 $rm = static function (string $d) use (&$rm): void {
