@@ -9,10 +9,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('@playwright/test');
 
-const fixtureDir = path.resolve(process.argv[2] || '.geometry-fixtures');
-const evidenceDir = path.resolve(process.argv[3] || '.geometry-evidence');
-const label = process.argv[4] || 'measurement';
 const repoRoot = path.resolve(__dirname, '../..');
+const fixtureDir = path.resolve(process.argv[2] || require('../_build/scratch-dir.cjs')('geometry-fixtures'));
+const evidenceDir = path.resolve(process.argv[3] || require('../_build/scratch-dir.cjs')('geometry-evidence'));
+const label = process.argv[4] || 'measurement';
 const skins = ['new-horizon', 'impact-printer'];
 const widths = [880, 1024, 1440, 1920];
 
