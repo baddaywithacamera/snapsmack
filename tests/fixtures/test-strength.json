@@ -1201,11 +1201,10 @@
         "thresholds": []
     },
     "document-head-asset-regression.php": {
-        "assertions": 30,
-        "predicates": 16,
+        "assertions": 32,
+        "predicates": 19,
         "thresholds": [
-            19,
-            27
+            19
         ]
     },
     "documented-api-paths-reach-the-dispatcher-regression.php": {
@@ -1261,10 +1260,11 @@
         ]
     },
     "edit-user-password-confirm-regression.php": {
-        "assertions": 47,
-        "predicates": 12,
+        "assertions": 49,
+        "predicates": 15,
         "thresholds": [
-            2
+            2,
+            7
         ]
     },
     "engine-config-csp-browser.cjs": {
@@ -2469,6 +2469,11 @@
             100
         ]
     },
+    "kit-import-uses-its-own-temp-folder-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": []
+    },
     "kit-manifest-cannot-escape-the-site-regression.php": {
         "assertions": 21,
         "predicates": 11,
@@ -2569,8 +2574,8 @@
         "thresholds": []
     },
     "login-2fa-step-at-login-address-http-regression.php": {
-        "assertions": 24,
-        "predicates": 17,
+        "assertions": 27,
+        "predicates": 21,
         "thresholds": [
             5,
             80,

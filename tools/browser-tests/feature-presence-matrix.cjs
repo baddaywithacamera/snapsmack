@@ -29,10 +29,15 @@ const features = [
 
 function generateFixtures() {
     const skins = fs.readdirSync(path.join(root, 'skins'), { withFileTypes: true })
-        .filter(entry => entry.isDirectory()
-            && fs.existsSync(path.join(root, 'skins', entry.name, 'layout.php'))
-            && fs.existsSync(path.join(root, 'skins', entry.name, 'manifest.json')))
+        .filter(entry => entry.isDirectory())
         .map(entry => entry.name).sort();
+    assert.ok(skins.length, 'No skin directories found');
+    for (const skin of skins) {
+        for (const requiredFile of ['layout.php', 'manifest.json']) {
+            const file = path.join(root, 'skins', skin, requiredFile);
+            assert.ok(fs.statSync(file, { throwIfNoEntry: false })?.isFile(), `${skin}: missing ${requiredFile}`);
+        }
+    }
     const pages = [];
     for (const skin of skins) {
         const result = spawnSync('php', ['tools/browser-tests/feature-presence-fixtures.php', out, skin], {
@@ -45,6 +50,7 @@ function generateFixtures() {
     }
     fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ pages }, null, 2));
     console.log(`${pages.length} isolated solo pages written to ${out}`);
+    return skins;
 }
 
 function declared(page, feature) {
@@ -168,6 +174,11 @@ function startFixtureServer(fixtureIndex) {
     const contentTypes = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
     const server = http.createServer((request, response) => {
         const requestUrl = new URL(request.url, 'http://127.0.0.1');
+        if (requestUrl.pathname === '/previous' || requestUrl.pathname === '/next') {
+            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            response.end('<!doctype html><title>Fixture navigation destination</title>');
+            return;
+        }
         const modalMatch = requestUrl.pathname.match(/^\/modal\/([^/]+)\/[^/]+$/);
         let relative = requestUrl.pathname.replace(/^\/+/, '');
         if (modalMatch && requestUrl.searchParams.get('modal') === '1') {
@@ -218,6 +229,16 @@ async function ensureCarouselModal(page) {
         return false;
     }
     return true;
+}
+
+async function followKeyboardDestination(page, key, expected) {
+    const destination = page.waitForURL(url => url.href === expected, { waitUntil: 'commit', timeout: 1500 })
+        .then(() => true, error => {
+            if (error.name !== 'TimeoutError') throw error;
+            return false;
+        });
+    await page.keyboard.press(key);
+    return destination;
 }
 
 async function measure(page, feature, fixture = null) {
@@ -273,23 +294,31 @@ async function measure(page, feature, fixture = null) {
     }
     if (feature === 'keyboard') {
         if (carousel) {
-            const slider = page.locator('.ss-slider').first();
-            if (!await slider.count() || !await slider.isVisible()) return false;
-            const activeDot = page.locator('.ss-slider-dot.is-active').first();
-            if (!await activeDot.count()) return false;
-            const before = await activeDot.getAttribute('data-slide-index');
-            await page.keyboard.press('ArrowRight');
-            await page.waitForTimeout(500);
-            const afterDot = page.locator('.ss-slider-dot.is-active').first();
-            if (!await afterDot.count()) return false;
-            const after = await afterDot.getAttribute('data-slide-index');
-            return before !== null && after !== null && before !== after;
+            const tiles = await page.locator('#browse-grid article a, .public-grid article a')
+                .evaluateAll(links => links.map(link => link.href));
+            const current = tiles.indexOf(page.url());
+            const next = current >= 0 ? tiles[current + 1] : undefined;
+            if (!next || next === page.url()) return false;
+            if (!await followKeyboardDestination(page, 'ArrowRight', next)) return false;
+            return page.locator('[data-grid-url][id$="-modal-overlay"]').isVisible();
         }
-        if (!(await page.locator('a[rel="prev"], a[rel="next"]').count())) return false;
         const before = page.url();
-        await page.keyboard.press('ArrowLeft');
-        await page.waitForTimeout(100);
-        return page.url() !== before;
+        const arrows = [
+            ['ArrowRight', 'prev'],
+            ['ArrowLeft', 'next'],
+        ];
+        for (const [key, relation] of arrows) {
+            const link = page.locator(`a[rel="${relation}"][href]`).first();
+            if (!await link.count()) return false;
+            const href = await link.getAttribute('href');
+            if (!href) return false;
+            const expected = new URL(href, before).href;
+            if (expected === before) return false;
+
+            if (!await followKeyboardDestination(page, key, expected)) return false;
+            await page.goto(before, { waitUntil: 'load' });
+        }
+        return true;
     }
     if (feature === 'help') {
         await page.keyboard.press('F1');
@@ -342,9 +371,9 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
 }
 
 (async () => {
-    generateFixtures();
+    const skins = generateFixtures();
     const fixtureIndex = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).pages;
-    assert.equal(fixtureIndex.length, 30, 'the matrix must cover all 30 skins');
+    assert.deepEqual(fixtureIndex.map(fixture => fixture.skin), skins, 'the matrix must cover every discovered skin');
     const { server, baseUrl } = await startFixtureServer(fixtureIndex);
     const browser = await chromium.launch({ channel: 'chrome' });
     const matrix = [];
@@ -365,7 +394,10 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
                     if (cell.requirement !== 'REQUIRED') continue;
                     if (feature === 'archive-controls' || feature === 'archive-continuation'
                         || feature === 'telemetry-eligibility') continue;
-                    if (fixture.site_mode === 'carousel' && ['likes', 'comments', 'lightbox', 'keyboard', 'prev-next'].includes(feature)) {
+                    // Help and lightbox probes can leave focus or an overlay
+                    // that legitimately intercepts the solo navigation keys.
+                    if (feature === 'keyboard'
+                        || (fixture.site_mode === 'carousel' && ['likes', 'comments', 'lightbox', 'prev-next'].includes(feature))) {
                         await page.goto(fixtureUrl(baseUrl, primaryFile), { waitUntil: 'load' });
                     }
                     const value = await measure(page, feature, fixture);
@@ -469,18 +501,22 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
             }
         };
         for (const [feature, control] of Object.entries(controlSpecs)) {
-            const passing = matrix.find(row => row.features[feature].status === 'PASS');
-            assert.ok(passing, `no passing ${feature} fixture available for negative control`);
-            const fixture = fixtureIndex.find(candidate => candidate.skin === passing.skin);
-            let controlFixture = fixture;
-            if (feature === 'archive-controls' || feature === 'archive-continuation') {
-                controlFixture = { ...fixture, file: fixture.archive_file };
-            } else if (feature === 'telemetry-eligibility') {
-                controlFixture = { ...fixture, file: telemetryFixtureFile(fixture) };
-            } else if (fixture.site_mode === 'carousel') {
-                controlFixture = { ...fixture, file: fixture.landing_file };
+            const passing = fixtureIndex.filter((fixture, index) => matrix[index].features[feature].status === 'PASS');
+            const samples = feature === 'keyboard'
+                ? [passing.find(fixture => fixture.site_mode !== 'carousel'), passing.find(fixture => fixture.site_mode === 'carousel')]
+                : [passing[0]];
+            for (const fixture of samples) {
+                assert.ok(fixture, `no passing ${feature} fixture available for negative control`);
+                let controlFixture = fixture;
+                if (feature === 'archive-controls' || feature === 'archive-continuation') {
+                    controlFixture = { ...fixture, file: fixture.archive_file };
+                } else if (feature === 'telemetry-eligibility') {
+                    controlFixture = { ...fixture, file: telemetryFixtureFile(fixture) };
+                } else if (fixture.site_mode === 'carousel') {
+                    controlFixture = { ...fixture, file: fixture.landing_file };
+                }
+                controls.push(await negativeControl(browser, controlFixture, feature, control, baseUrl));
             }
-            controls.push(await negativeControl(browser, controlFixture, feature, control, baseUrl));
         }
 
         const summary = {};
@@ -495,7 +531,7 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
         };
         fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
         console.log(JSON.stringify(summary, null, 2));
-        console.log(`PASS: 30 skins classified; negative controls proved ${controls.map(item => item.feature).join(', ')}`);
+        console.log(`PASS: ${matrix.length} skins classified; negative controls proved ${controls.map(item => item.feature).join(', ')}`);
         console.log(`Report: ${reportPath}`);
     } finally {
         await browser.close();

@@ -173,8 +173,7 @@ Available CSS variables for this skin:
             }),
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `Claude error ${res.status}`);
+        const data = await _readProviderReply(res, 'Claude', parse);
 
         return parse((data.content || []).map(part => part.text || '').join(''));
     }
@@ -194,8 +193,7 @@ Available CSS variables for this skin:
             }),
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `Gemini error ${res.status}`);
+        const data = await _readProviderReply(res, 'Gemini', parse);
 
         return parse((data.candidates?.[0]?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join(''));
     }
@@ -220,8 +218,7 @@ Available CSS variables for this skin:
             }),
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `OpenAI error ${res.status}`);
+        const data = await _readProviderReply(res, 'OpenAI', parse);
 
         const text = data.choices?.[0]?.message?.content || '{}';
         return parse(text);
@@ -246,8 +243,7 @@ Available CSS variables for this skin:
             }),
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `DeepSeek error ${res.status}`);
+        const data = await _readProviderReply(res, 'DeepSeek', parse);
 
         const text = data.choices?.[0]?.message?.content || '{}';
         return parse(text);
@@ -272,8 +268,7 @@ Available CSS variables for this skin:
             }),
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `Kimi error ${res.status}`);
+        const data = await _readProviderReply(res, 'Kimi', parse);
 
         const text = data.choices?.[0]?.message?.content || '{}';
         return parse(text);
@@ -300,14 +295,49 @@ Available CSS variables for this skin:
             }),
         });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `Ollama error ${res.status}`);
+        const data = await _readProviderReply(res, 'Ollama', parse);
 
         const text = data.response || '{}';
         return parse(text);
     }
 
     // --- UTILS ---
+    async function _readProviderReply(response, provider, parse) {
+        if (response.ok) return response.json();
+        if (parse !== _parseEffect) {
+            const data = await response.json();
+            const message = provider === 'Ollama' ? data.error : data.error?.message;
+            throw new Error(message || `${provider} error ${response.status}`);
+        }
+
+        // Only use provider text to choose a reason. Some providers echo their
+        // API key, a token or request details here, including inside messages.
+        const data = await response.json().catch(() => null);
+        const detail = data?.error;
+        const reason = (typeof detail === 'string' ? detail : [detail?.code, detail?.type, detail?.status, detail?.message]
+            .filter(value => typeof value === 'string').join(' ')).toLowerCase().replace(/_/g, ' ');
+        const status = response.status;
+        const kimiBilling = provider === 'Kimi' && detail?.type === 'exceeded_current_quota_error';
+        let message;
+        if (status >= 500) {
+            message = `${provider} could not process the request (HTTP ${status}). Try again when the service is responding.`;
+        } else if (status === 402 || kimiBilling || /insufficient (quota|balance|credits?)|credit balance|out of credits?|no credits?|billing (not active|required|hard limit)/.test(reason)) {
+            message = `${provider} reported a billing or credit problem. Check your account balance and billing settings.`;
+        } else if (status === 401 || /invalid (api )?key|api key (invalid|not valid|was rejected)|incorrect api key|invalid authentication/.test(reason)) {
+            message = `${provider} rejected the credentials. Check the API key in Settings.`;
+        } else if (status === 429 || /rate limit|too many requests/.test(reason)) {
+            message = `${provider} is limiting requests. Try again after its rate limit resets.`;
+        } else if (status === 403) {
+            message = `${provider} refused access. Check that your account can use the selected model.`;
+        } else if (status === 404 || /model.{0,80}(not found|does not exist|not available)/.test(reason)) {
+            message = `${provider} could not find the requested model or endpoint. Check the model in Settings.`;
+        } else {
+            message = `${provider} rejected the request (HTTP ${status}). Check your provider settings or account.`;
+        }
+        const error = new Error(message);
+        error.name = 'AiProviderRejectionError';
+        throw error;
+    }
     async function _fetch(url, options) {
         try { return await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(120000)}); }
         catch (error) {

@@ -319,9 +319,11 @@ if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
                 $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
             } else {
-                // Burn the used recovery code.
+                // Burn the used recovery code, and record that a new password is
+                // owed. core/auth-smack.php reads the column on every request,
+                // so the session flag below is not enough on its own (SS-2225).
                 array_splice($hashed, $matched_index, 1);
-                $pdo->prepare("UPDATE snap_users SET totp_recovery_json = ? WHERE id = ?")
+                $pdo->prepare("UPDATE snap_users SET totp_recovery_json = ?, force_password_change = 1 WHERE id = ?")
                     ->execute([json_encode(array_values($hashed)), $user['id']]);
 
                 // Regenerate session ID before granting access.

@@ -43,6 +43,7 @@ test('a row click inserts that mosaic, with no inline handlers in the markup', (
         XMLHttpRequest: function () { xhr = this; this.open = () => {}; this.send = () => {}; },
         __ssPostLongBase: '/', __ssPostLongPostId: 0,
     };
+    sandbox.window = sandbox;
     vm.runInNewContext(mosaicSection, sandbox);
 
     sandbox.openMosaicModal();

@@ -5,7 +5,6 @@
         "50-shades-of-noah-grey::blogroll_columns",
         "50-shades-of-noah-grey::blogroll_show_desc",
         "50-shades-of-noah-grey::blogroll_show_url",
-        "50-shades-of-noah-grey::footer_font_size",
         "52-card-pickup::htbs_nav_color",
         "52-card-pickup::htbs_nav_hover_color",
         "galleria::htbs_footer_link_color",
@@ -16,8 +15,6 @@
         "galleria::htbs_slider_auto",
         "galleria::htbs_slider_loop",
         "galleria::htbs_slider_speed",
-        "galleria::masonry_border_color",
-        "galleria::masonry_border_width",
         "hip-to-be-square::htbs_footer_link_color",
         "hip-to-be-square::htbs_footer_link_hover",
         "hip-to-be-square::htbs_nav_color",
@@ -30,12 +27,10 @@
         "impact-printer::blogroll_columns",
         "impact-printer::blogroll_show_desc",
         "impact-printer::blogroll_show_url",
-        "impact-printer::footer_font_size",
         "impact-printer::inline_frame_padding",
         "impact-printer::inline_frame_style",
         "impact-printer::inline_frame_weight",
         "new-horizon::blogroll_show_desc",
-        "new-horizon::footer_font_size",
         "onyx::pfd_logo_height",
         "rational-geo::masonry_border_color",
         "rational-geo::masonry_border_width",
@@ -63,12 +58,8 @@
         "true-grit::blogroll_columns",
         "true-grit::blogroll_show_desc",
         "true-grit::blogroll_show_url",
-        "true-grit::footer_font_size",
         "true-grit::footer_link_hover_color",
         "true-grit::masonry_border_color",
-        "true-grit::masonry_border_width",
-        "writing-with-impact::image_frame_padding",
-        "writing-with-impact::image_frame_style",
-        "writing-with-impact::image_frame_weight"
+        "true-grit::masonry_border_width"
     ]
 }

@@ -70,6 +70,14 @@ $runSave = static function (string $block, array $post): array {
     return [$pdo->writes, $err, $msg];
 };
 
+// The value bound to one column, found from the SQL, so a new column in the
+// statement does not move the one being checked.
+$bound = static function (array $write, string $column): mixed {
+    [$sql, $params] = $write;
+    $at = strpos($sql, $column . ' = ');
+    return $at === false ? null : ($params[substr_count(substr($sql, 0, $at), '?')] ?? null);
+};
+
 if ($start !== false && $end !== false) {
     $block = substr($page, $start, $end - $start);
     $base = ['update_user' => '1', 'display_name' => 'C', 'email' => 'c@example.test', 'user_role' => 'editor'];
@@ -80,8 +88,10 @@ if ($start !== false && $end !== false) {
 
     [$writes, $err, $msg] = $runSave($block, $base + ['password' => 'correct horse', 'password_confirm' => 'correct horse']);
     $check(count($writes) === 1 && str_contains($writes[0][0], 'password_hash = ?'), 'a matching reset did not save the new password hash');
-    $check(count($writes) === 1 && password_verify('correct horse', (string)($writes[0][1][3] ?? '')), 'the saved hash is not of the typed password');
+    $check(count($writes) === 1 && password_verify('correct horse', (string)$bound($writes[0], 'password_hash')), 'the saved hash is not of the typed password');
     $check($err === null && $msg !== null, 'a matching reset reported an error');
+    $check(count($writes) === 1 && preg_match('/ WHERE id = \?$/', $writes[0][0]) === 1
+        && end($writes[0][1]) === 7, 'the save is not limited to the edited user');
 
     [$writes, $err] = $runSave($block, $base + ['password' => '', 'password_confirm' => '']);
     $check(count($writes) === 1 && !str_contains($writes[0][0], 'password_hash'), 'a blank reset did not save the other fields, or touched the password');
