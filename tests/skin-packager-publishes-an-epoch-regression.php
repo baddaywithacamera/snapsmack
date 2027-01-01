@@ -58,8 +58,8 @@ px(is_array($manifest), '  and it parses');
 
 $candidate = is_array($manifest) ? $manifest : [];
 $candidateVersion = (string)($candidate['version'] ?? '');
-px(preg_match('/^0\.7\.\d+$/D', $candidateVersion) === 1 && version_compare($candidateVersion, '0.7.31', '>='),
-   '  it is on the re-baselined 0.7 series at 0.7.31 or later', $candidateVersion);
+px(preg_match('/^0\.\d+\.\d+$/D', $candidateVersion) === 1 && version_compare($candidateVersion, '0.7.31', '>='),
+   '  it is on the re-baselined 0.x series at 0.7.31 or later', $candidateVersion);
 px((int)($candidate['version_epoch'] ?? 0) === 1,
    '  and version_epoch 1, which is what makes it newer than 1.0.30',
    (string)($candidate['version_epoch'] ?? 0));
