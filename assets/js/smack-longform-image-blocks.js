@@ -1,3 +1,5 @@
+// SNAPSMACK_EOF_HEADER
+// Last non-empty line must be the JavaScript SNAPSMACK EOF marker.
 /**
  * Visual controls for inline image shortcodes in the longform editor.
  * Prose remains plain text. Only [img:gID|size|align|width] entries become
@@ -33,6 +35,11 @@
     // the cards are rebuilt 120ms after every edit.
     var captionDrafts = {};
     var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right|none))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/gi;
+    var imageAlias = globalThis.SnapShortcodeVocabulary?.names.img;
+    if (imageAlias && /^[a-z][a-z0-9_-]*$/.test(imageAlias)) {
+        var imageArgs = rx.source.slice('\\[img:'.length, -'\\]'.length);
+        rx = new RegExp('(?:\\[img:|\\{\\{' + imageAlias + ':)' + imageArgs + '(?:\\]|\\}\\})', 'gi');
+    }
 
     function clampWidth(value) {
         return Math.max(20, Math.min(100, Math.round(value)));
@@ -80,6 +87,8 @@
         var match;
         rx.lastIndex = 0;
         while ((match = rx.exec(ta.value)) !== null) {
+            var grey = match[0].startsWith('{{');
+            if (grey !== match[0].endsWith('}}')) continue;
             var wrap = figureWrapperAt(ta.value, match.index, rx.lastIndex);
             blocks.push({
                 ordinal: blocks.length,   // SS-1626: survives a rewrite; offsets do not
@@ -89,6 +98,7 @@
                 figEnd: wrap.figEnd,
                 wrapped: wrap.wrapped,
                 caption: wrap.caption,
+                grey: grey,
                 gallery: !!match[1],
                 id: parseInt(match[2], 10),
                 size: match[3] || 'full',
@@ -103,7 +113,8 @@
     }
 
     function shortcode(block) {
-        return '[img:' + (block.gallery ? 'g' : '') + block.id + '|' + block.size + '|' + block.align + '|' + block.width + (block.decorative ? '|decorative' : '') + (block.rotation ? '|r' + block.rotation : '') + ']';
+        var tag = '[img:' + (block.gallery ? 'g' : '') + block.id + '|' + block.size + '|' + block.align + '|' + block.width + (block.decorative ? '|decorative' : '') + (block.rotation ? '|r' + block.rotation : '') + ']';
+        return globalThis.SnapShortcodeVocabulary?.format(tag, block.grey) ?? tag;
     }
 
     function renderedBlock(block) {

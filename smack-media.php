@@ -152,11 +152,15 @@ if (isset($_POST['caption_id'])) {
         echo json_encode(['status' => $ok ? 'success' : 'error']);
         exit;
     }
-    $caption_val = trim(strip_tags((string)($_POST['asset_caption'] ?? '')));
+    header('Content-Type: application/json');
+    if (!array_key_exists('asset_caption', $_POST)) {
+        echo json_encode(['status' => 'success']);
+        exit;
+    }
+    $caption_val = trim(strip_tags((string)$_POST['asset_caption']));
     $caption_val = function_exists('mb_substr') ? mb_substr($caption_val, 0, 500) : substr($caption_val, 0, 500);
     $ok = $pdo->prepare("UPDATE snap_assets SET asset_caption = ? WHERE id = ?")
               ->execute([$caption_val, $caption_id]);
-    header('Content-Type: application/json');
     echo json_encode(['status' => $ok ? 'success' : 'error']);
     exit;
 }
@@ -328,7 +332,8 @@ include 'core/sidebar.php';
                         <div class="asset-filename dim"><?php echo htmlspecialchars($a['asset_name']); ?></div>
 
                         <div class="asset-shortcode-row">
-                            <div class="shortcode-display" onclick="copyToClipboard(this)">[img:<?php echo $a['id']; ?>|full|center]</div>
+                            <?php $embed_code = '[img:' . (int)$a['id'] . '|full|center]'; ?>
+                            <div class="shortcode-display" onclick="copyToClipboard(this)"><?php echo htmlspecialchars($greycodes_enabled ? snap_greycode_example($embed_code) : $embed_code); ?></div>
                         </div>
 
                         <div class="asset-controls">

@@ -1,34 +1,19 @@
-"""Keep pytest's scratch inside the tool's own build area, and remove it after.
+"""Keep each Hub pytest run's scratch in a separate build directory.
 
-pytest's default temp root under %LOCALAPPDATA%\\Temp is refused in the
-sandboxed environment the agents run in, which makes every tmp_path test error
-out with PermissionError. forum-cli, log-flogger and ticket-wicket already had
-this file; tools/hub never did, so 112 of its tests errored at setup with
-"[WinError 5] Access is denied: ...\\Temp\\pytest-of-neutr" the moment that
-directory was not already lying around.
-
-This lives in conftest.py rather than pytest.ini because tools/*/*.ini is
-gitignored, so an ini would work on one machine and silently fail for
-everybody else — including Codex.
-
-Cleaning up is the other half. pytest keeps its last three basetemp
-directories on purpose so you can open what a test wrote, but with a basetemp
-of our own choosing that rotation never runs, and the scratch grows with every
-session. A full hub run leaves 112 directories behind. So a clean session
-deletes its own scratch on the way out, and a session with failures keeps it,
-because that is exactly when somebody wants to look inside.
+Some test environments cannot use the system temporary directory. Pytest
+teardown removes its own directory even when a test or collection fails.
+Callers that supply --basetemp remain responsible for that directory.
 
 # SNAPSMACK_EOF_HEADER
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
 
+import logging
 import os
-import shutil
+from pathlib import Path
+import tempfile
 
 import pytest
-
-_OURS = []
-
 
 # The same sandbox smack-up-your-backup's conftest gives its tests. snap_home
 # refuses the real C:\snapsmack profile inside a test run, so a hub test that
@@ -43,21 +28,28 @@ def _sandbox_snapsmack_home(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
 
 
+def _clean_scratch(scratch):
+    root = Path(scratch.name).resolve()
+    # Windows keeps a log file locked until its handler closes. Leave unrelated
+    # pytest and application handlers alone, including caller-owned logs.
+    for logger in [logging.root, *logging.root.manager.loggerDict.values()]:
+        if not isinstance(logger, logging.Logger):
+            continue
+        for handler in logger.handlers[:]:
+            if isinstance(handler, logging.FileHandler) and Path(handler.baseFilename).resolve().is_relative_to(root):
+                logger.removeHandler(handler)
+                handler.close()
+    scratch.cleanup()
+
+
 def pytest_configure(config):
     if not config.option.basetemp:
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        scratch = os.path.join(here, "build", "_pytest_tmp")
-        os.makedirs(scratch, exist_ok=True)
+        build = os.path.join(here, "build", "_pytest_tmp")
+        os.makedirs(build, exist_ok=True)
+        run_dir = tempfile.TemporaryDirectory(prefix="pytest-", dir=build)
+        config.add_cleanup(lambda: _clean_scratch(run_dir))
+        scratch = os.path.join(run_dir.name, "session")
         config.option.basetemp = scratch
-        # Only a path we chose is ours to delete. A --basetemp the caller
-        # passed is theirs, and they may be pointing it somewhere they keep.
-        _OURS.append(scratch)
-
-
-def pytest_sessionfinish(session, exitstatus):
-    if int(exitstatus) != 0:
-        return
-    for scratch in _OURS:
-        shutil.rmtree(scratch, ignore_errors=True)
 
 # ===== SNAPSMACK EOF =====

@@ -51,6 +51,26 @@ FAIL: a page loads the engines its content needs (SS-1315)
 
 $need = static fn(array $r): array => snapsmack_assets_required_by_content($r);
 
+// SS-2217: the strict controller must expand the stored body before looking
+// at its rendered markup. Carousel post bodies use their existing path.
+$pdo = new class extends PDO {
+    public function __construct() {}
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false {
+        return new class extends PDOStatement {
+            public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return []; }
+        };
+    }
+};
+$story = ['kind' => 'post', 'item' => ['post_type' => 'longform', 'content' => '[lede]Opening[/lede]']];
+$prepared = snapsmack_public_parse_page_content($pdo, $story);
+$check('a strict long-form post expands CMS shortcodes before rendering',
+    str_contains($prepared['item']['content'], 'snap-lede')
+    && !str_contains($prepared['item']['content'], '[lede]')
+    && in_array('asset:public:shortcodes', $prepared['required_assets']['styles'], true));
+$story['item']['post_type'] = 'carousel';
+$check('carousel post bodies keep their existing rendering path',
+    snapsmack_public_parse_page_content($pdo, $story) === $story);
+
 // --- THE REPORTED FAULT: a longform POST, not a static page ----------------
 $got = $need(['kind' => 'post', 'item' => ['content' => $MOSAIC]]);
 $check('A LONGFORM POST WITH A MOSAIC LOADS THE MOSAIC ENGINE',

@@ -15,8 +15,9 @@ import requests
 from PySide6.QtCore import QObject, QSettings, QThread, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog,
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QMessageBox, QProgressBar, QPushButton, QScrollArea, QTextEdit, QVBoxLayout, QWidget)
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
+    QMessageBox, QProgressBar, QPushButton, QScrollArea, QSystemTrayIcon, QTextEdit,
+    QVBoxLayout, QWidget)
 
 import main as core
 import snap_creds
@@ -138,6 +139,13 @@ class CredentialTestWorker(QObject):
             self.finished.emit(False, str(exc)[:160])
 
 
+def _format_auth_expiry(value):
+    try:
+        return datetime.fromtimestamp(int(value)).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
 def device_auth_text(result):
     """The words and level SNAP HQ shows for this computer's authorization.
 
@@ -150,11 +158,13 @@ def device_auth_text(result):
     status = result.get("status", "restricted")
     payload = result.get("payload") or {}
     if status == "full":
-        expiry = datetime.fromtimestamp(int(payload.get("expires_at", 0))).strftime("%Y-%m-%d")
-        return f"\u2713 AUTHORIZED \u00b7 renew by {expiry}", "full"
+        expiry = _format_auth_expiry(payload.get("expires_at"))
+        if expiry:
+            return f"\u2713 AUTHORIZED \u00b7 renew by {expiry}", "full"
     if status == "grace":
-        expiry = datetime.fromtimestamp(int(payload.get("grace_ends_at", 0))).strftime("%Y-%m-%d")
-        return f"! GRACE PERIOD \u00b7 connect by {expiry}", "grace"
+        expiry = _format_auth_expiry(payload.get("grace_ends_at"))
+        if expiry:
+            return f"! GRACE PERIOD \u00b7 connect by {expiry}", "grace"
     return "RESTRICTED \u00b7 SNAP SLAPPER opens and exports only", "restricted"
 
 
@@ -669,13 +679,35 @@ class Window(QMainWindow):
             self.launch_sections.append(section)
             self.body.addWidget(section)
         self.body.setAlignment(Qt.AlignTop); scroll.setWidget(content); shell.addWidget(scroll, 1); self.setCentralWidget(root)
-        self._scale = 1.0; self._apply_settings(); self._fit_to_screen()
+        self._scale = 1.0; self._apply_settings()
+        self._design_height = self._full_size_height(); self._fit_to_screen()
         self._device_check = None; self._show_device_status()
         QTimer.singleShot(0, self._check_in_device)
         self._restore_saved_geometry()
         self._restore_maximized = self.settings.value("window/maximized", False, type=bool)
         if self._restore_maximized:
             QTimer.singleShot(0, self.showMaximized)
+        self.tray_icon = self._setup_tray()
+
+    def _setup_tray(self):
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return None
+        menu = QMenu(self)
+        menu.addAction("Show SNAP HQ", self._show_from_tray)
+        menu.addSeparator()
+        menu.addAction("Quit SNAP HQ", self.close)
+        tray = QSystemTrayIcon(self.windowIcon(), self)
+        tray.setToolTip("SNAP HQ")
+        tray.setContextMenu(menu)
+        tray.show()
+        return tray
+
+    def _show_from_tray(self):
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def closeEvent(self, event):
         if not self.isMinimized():
@@ -685,6 +717,8 @@ class Window(QMainWindow):
                 self.settings.setValue("window/normal_geometry", self.saveGeometry())
             self.settings.sync()
         super().closeEvent(event)
+        if event.isAccepted() and self.tray_icon is not None:
+            self.tray_icon.hide()
 
     def _restore_saved_geometry(self):
         geometry = self.settings.value("window/normal_geometry")
@@ -699,6 +733,12 @@ class Window(QMainWindow):
         if not restored or not _frame_intersects_any_screen(
                 self.frameGeometry(), QGuiApplication.screens()):
             self._fit_to_screen()
+
+    def _full_size_height(self):
+        """Height of the whole three-column launcher at 1:1, measured not assumed."""
+        self._reflow(1280)
+        self.body.activate()
+        return self.header.sizeHint().height() + self.content.sizeHint().height()
 
     def _fit_to_screen(self):
         available = QGuiApplication.primaryScreen().availableGeometry()
@@ -781,11 +821,14 @@ class Window(QMainWindow):
     def _apply_scale(self):
         width = max(680, self.centralWidget().width())
         height = max(460, self.centralWidget().height())
-        # The normal 1320×704 window is 1:1. Maximising to a larger display grows
+        # The normal 1320-wide window is 1:1. Maximising to a larger display grows
         # the complete composition by the smaller axis, preserving its proportions
-        # instead of merely creating wider empty panels.
-        scale = max(1.0, min(1.5, min(width / 1320.0, height / 704.0)))
-        if abs(scale - self._scale) < .025: return
+        # instead of merely creating wider empty panels. The height is what the tiles
+        # really need: a fixed 704 outlived the layout it was measured from, so a
+        # maximised window grew too far and scrolled. The 12 absorbs each tile
+        # rounding up on its own.
+        scale = max(1.0, min(1.5, min(width / 1320.0, height / (self._design_height + 12.0))))
+        if 0 <= scale - self._scale < .025: return  # shrinking always applies, or it scrolls
         self._scale = scale; px = lambda value: max(1, round(value * scale))
         app = QApplication.instance()
         if app:

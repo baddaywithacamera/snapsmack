@@ -201,6 +201,30 @@ function sc_signed_fed_check(array $fed, array $blog, array $env): array {
 }
 
 /**
+ * Publish the standalone FEDISTRUCTURE bootstrap as a download.
+ *
+ * The releases folder holds files people fetch, so the bootstrap goes out as
+ * fedup.zip with the one file inside, and never as a .php file there. A
+ * fedup.php already in the folder is removed; if it cannot be, this fails.
+ */
+function sc_publish_bootstrap_download(string $dir, string $fedup): bool {
+    $dir = rtrim($dir, '/');
+    if ($fedup === '' || !is_dir($dir)) return false;
+    $tmp = $dir . '/fedup.zip.tmp-' . bin2hex(random_bytes(8));
+    $zip = new ZipArchive();
+    if ($zip->open($tmp, ZipArchive::CREATE | ZipArchive::EXCL) !== true) return false;
+    $ok = $zip->addFromString('fedup.php', $fedup);
+    $ok = $zip->close() && $ok;
+    if ($ok && is_file($dir . '/fedup.php')) $ok = @unlink($dir . '/fedup.php');
+    if (!$ok || !@rename($tmp, $dir . '/fedup.zip')) {
+        @unlink($tmp);
+        return false;
+    }
+    @chmod($dir . '/fedup.zip', 0644);
+    return true;
+}
+
+/**
  * Check, then publish. Writes the ZIP, the schema and its signature, the
  * ledger entry and latest-dev.json, in that order, only after the check.
  *
@@ -256,11 +280,10 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
     $log[] = '→ snapsmack_canonical.sql published with its offline signature';
     if ($fed !== null) {
         // As sc_build_fedistructure_release() publishes it: the package, the
-        // standalone fedup.php bootstrap, then latest-fedistructure-dev.json.
+        // standalone fedup.zip bootstrap download, then latest-fedistructure-dev.json.
         $fm = $fed['manifest'];
         $fed_name = 'snapsmack-fedistructure-' . preg_replace('/[^a-zA-Z0-9._\-]/', '', $version) . '.zip';
         $fed_dest = $dir . '/' . $fed_name;
-        $fedup_tmp = $dir . '/fedup.php.tmp-' . bin2hex(random_bytes(8));
         $fed_manifest = ['distribution' => 'fedistructure', 'version' => $version, 'version_full' => $fm['version_full'],
             'codename' => (string)($fm['codename'] ?? ''), 'released' => (string)$form['released'],
             'download_url' => $url . '/' . $fed_name, 'checksum_sha256' => strtolower($fm['checksum_sha256']),
@@ -271,12 +294,11 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
         $fed_json = json_encode($fed_manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         if (file_exists($fed_dest) || !@copy((string)$in['fed']['zip'], $fed_dest)
             || hash_file('sha256', $fed_dest) !== strtolower($fm['checksum_sha256'])
-            || file_put_contents($fedup_tmp, (string)$in['fed']['fedup'], LOCK_EX) === false || !@rename($fedup_tmp, $dir . '/fedup.php')
+            || !sc_publish_bootstrap_download($dir, (string)$in['fed']['fedup'])
             || !is_string($fed_json) || !sc_write_dev_manifest_atomically($dir . '/latest-fedistructure-dev.json', $fed_json)) {
-            @unlink($fedup_tmp);
             return ['ok' => false, 'msg' => "The blog package is placed and {$version} is recorded as used, but the FEDISTRUCTURE package could not be published, so latest-dev.json was NOT changed. Recorded versions are permanent: build the next version to publish.", 'log' => $log];
         }
-        $log[] = "→ FEDISTRUCTURE published: {$fed_name}, fedup.php, latest-fedistructure-dev.json";
+        $log[] = "→ FEDISTRUCTURE published: {$fed_name}, fedup.zip, latest-fedistructure-dev.json";
     }
     $manifest = [
         'version'              => $version,

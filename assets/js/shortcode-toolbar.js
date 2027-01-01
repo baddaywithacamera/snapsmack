@@ -20,9 +20,12 @@
 (function () {
     'use strict';
 
+    const insertionSyntax = window.SnapShortcodeVocabulary?.format ?? (template => template);
+
     // --- Utility: insert text at cursor position in a textarea ---
     function insertAtCursor(textarea, before, after) {
-        after = after || '';
+        before = insertionSyntax(before);
+        after = insertionSyntax(after || '');
         var start = textarea.selectionStart;
         var end   = textarea.selectionEnd;
         var text  = textarea.value;
@@ -149,7 +152,8 @@
             // opened. Do NOT call insertAtCursor() here — it reads selectionStart/End
             // from the textarea again and appends the selection text after `before`,
             // which would duplicate the link text since linkText is already baked in.
-            var replacement = tag + linkText + closing;
+            var replacement = window.SnapShortcodeVocabulary?.formatLink(url, linkText, newTab, nofollow)
+                ?? (tag + linkText + closing);
             var val = textarea.value;
             textarea.value = val.substring(0, selStart) + replacement + val.substring(selEnd);
             textarea.focus();
@@ -371,6 +375,11 @@
 
             // --- Shortcode select: insert on change, reset to placeholder ---
             toolbar.querySelectorAll('.sc-shortcode-select').forEach(function (sel) {
+                if (window.SnapShortcodeVocabulary?.enabled) {
+                    sel.title = 'Insert Greycode';
+                    const placeholder = sel.querySelector('option[value=""]');
+                    if (placeholder) placeholder.textContent = '— INSERT GREYCODE —';
+                }
                 sel.addEventListener('change', function () {
                     var sc = this.value;
                     if (sc) {

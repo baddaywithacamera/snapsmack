@@ -202,23 +202,31 @@ if (!isset($_SESSION['user_login'])) {
 }
 
 // --- FORCED PASSWORD CHANGE INTERCEPT ---
-// Belt-and-suspenders: if the session flag was set (e.g. after a recovery code
-// login) redirect to the change-password screen on every authenticated page load
-// until the user completes the reset. Critical system pages are exempt so an
-// in-progress update or other system operation is never interrupted mid-flight.
-if (isset($_SESSION['force_password_change'])) {
-    $current_script = basename($_SERVER['SCRIPT_FILENAME'] ?? '');
-    $exempt = [
-        'smack-change-password.php', // destination page — must not loop
-        'smack-update.php',           // never interrupt a live update mid-extraction
-    ];
-    if (!empty($_SESSION['break_glass_recovery'])) {
-        // A Break-Glass session is not a normal authenticated session. Until
-        // the burned password is replaced, it may reach this page and nothing
-        // else — not even the usual updater exception.
-        $exempt = ['smack-change-password.php'];
+// Belt-and-suspenders: sync the DB flag both ways on every authenticated
+// request (unless break-glass recovery owns the session flag) and redirect to
+// the change-password screen until the user completes the reset. Fail closed on
+// DB error so a failure never disables the gate.
+$current_script = basename($_SERVER['SCRIPT_FILENAME'] ?? '');
+if (isset($_SESSION['user_login'])) {
+    try {
+        $_fpc_stmt = $pdo->prepare("SELECT force_password_change FROM snap_users WHERE username = ? LIMIT 1");
+        $_fpc_stmt->execute([$_SESSION['user_login']]);
+        $_fpc_val = $_fpc_stmt->fetchColumn();
+        unset($_fpc_stmt);
+        if ($_fpc_val === false || (int)$_fpc_val === 1) {
+            $_SESSION['force_password_change'] = true;
+        } elseif (empty($_SESSION['break_glass_recovery'])) {
+            unset($_SESSION['force_password_change']);
+        }
+        unset($_fpc_val);
+    } catch (PDOException $e) {
+        error_log('force_password_change sync failed: ' . $e->getMessage());
+        http_response_code(503);
+        exit('Service temporarily unavailable.');
     }
-    if (!in_array($current_script, $exempt, true)) {
+}
+if (isset($_SESSION['force_password_change'])) {
+    if ($current_script !== 'smack-change-password.php') {
         header("Location: " . BASE_URL . "smack-change-password.php");
         exit;
     }

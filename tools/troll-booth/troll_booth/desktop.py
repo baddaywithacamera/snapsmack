@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import __version__
 from .history import open_conversation_store
 from .secret_config import public_mariadb_settings, save_mariadb_settings
 
@@ -97,7 +98,7 @@ class BoothWindow(QMainWindow):
         self.current_room = ""
         self.seen_message_ids: set[str] = set()
         self.unread_by_room: dict[str, int] = {}
-        self.setWindowTitle("TROLL BOOTH")
+        self.setWindowTitle(f"TROLL BOOTH - {__version__}")
         self.setWindowIcon(_icon())
         self.resize(1320, 820)
         self.setMinimumSize(960, 620)

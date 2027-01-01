@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import tempfile
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
@@ -543,14 +544,37 @@ class SnapSmackClient:
             if album_id is not None:
                 form_data['album_ids[]'] = str(album_id)
 
-            with open(web_path, 'rb') as img_f:
+            with ExitStack() as stack:
+                img_f = stack.enter_context(open(web_path, 'rb'))
                 files = {'img_file': (new_filename, img_f, _mime(new_filename))}
-                resp  = self.session.post(
-                    f"{self.base_url}/smack-post-solo.php",
-                    data=form_data,
-                    files=files,
-                    timeout=120,
+                try:
+                    import snap_thumbs
+
+                    directory = stack.enter_context(tempfile.TemporaryDirectory(prefix='sybu-solo-thumbs-'))
+                    thumbs = snap_thumbs.generate_thumbs(
+                        web_path, thumb_dir=directory, include_medium=True, preserve_format=True,
+                    ) or {}
+                    for key, field in (('sq_path', 'solo_thumb_square'),
+                                       ('asp_path', 'solo_thumb_aspect'),
+                                       ('med_path', 'solo_thumb_medium')):
+                        path = thumbs.get(key)
+                        if path:
+                            handle = stack.enter_context(open(path, 'rb'))
+                            files[field] = (os.path.basename(path), handle, _mime(path))
+                except Exception:
+                    log.warning('Could not prepare all Solo thumbnails. The site fills missing sizes.',
+                                exc_info=True)
+                url = f"{self.base_url}/smack-post-solo.php"
+                resp = self.session.post(url, data=form_data, files=files, timeout=120)
+                too_large = resp.status_code == 413 or (
+                    resp.status_code == 422 and resp.text.startswith('No photograph arrived. This server accepts files up to ')
                 )
+                # These responses mean the request never reached image storage.
+                if len(files) > 1 and too_large:
+                    img_f.seek(0)
+                    resp = self.session.post(
+                        url, data=form_data, files={'img_file': files['img_file']}, timeout=120,
+                    )
             if resp.status_code == 422:
                 # SS-1977: the site says why it refused the photograph. Show that, not
                 # "422 Client Error".
@@ -735,9 +759,21 @@ def _resp_msg(r, default: str) -> str:
 
 def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dict:
     """Upload one image to threeacross/gram/upload. Returns the server dict
-    (path, thumb_square, thumb_aspect, width, height). Raises on failure."""
-    with open(local_path, 'rb') as fh:
+    (path, thumbnail paths, width, height). Raises on upload failure."""
+    with ExitStack() as stack:
+        fh = stack.enter_context(open(local_path, 'rb'))
         files = {'image': (name or os.path.basename(local_path), fh, _mime(local_path))}
+        try:
+            import snap_thumbs
+            directory = stack.enter_context(tempfile.TemporaryDirectory(prefix='sybu-gram-thumbs-'))
+            thumbnails = snap_thumbs.generate_thumbs(local_path, thumb_dir=directory, include_medium=True)
+            if thumbnails:
+                for key, field in (('sq_path', 'thumb_square'), ('asp_path', 'thumb_aspect'), ('med_path', 'thumb_medium')):
+                    path = thumbnails[key]
+                    handle = stack.enter_context(open(path, 'rb'))
+                    files[field] = (os.path.basename(path), handle, 'image/jpeg')
+        except Exception:
+            log.warning('Could not prepare all gram thumbnails on the desktop. The site fills any missing sizes.', exc_info=True)
         r = conn.session.post(conn._api('threeacross/gram/upload'), files=files, timeout=120)
     if r.status_code in (401, 403, 429):
         raise RuntimeError(_resp_msg(r, 'Image upload rejected (key scope / consent / rate limit).'))

@@ -2284,4 +2284,13 @@ input[type="reset"]:active {
   }
 }
 
+/* SS-2151: visible album card name matching .rg-archive-title */
+.ss-masonry-item.ss-album-card { position: relative; display: block; }
+.ss-masonry-item.ss-album-card .ss-album-card-title {
+  position: absolute; bottom: 0; left: 0; right: 0; padding: 10px 8px;
+  background: rgba(0, 0, 0, 0.6); color: #ffffff; font-family: 'Marcellus', serif;
+  font-size: 12px; text-align: center; opacity: 1; backdrop-filter: blur(2px);
+  pointer-events: none; z-index: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
 /* ===== SNAPSMACK EOF ===== */

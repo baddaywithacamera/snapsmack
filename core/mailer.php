@@ -50,7 +50,8 @@ function snapsmack_send_mail(string $to, string $subject, string $body, array $o
 
     $is_html    = !empty($opts['html']);
     $host       = parse_url($settings['site_url'] ?? '', PHP_URL_HOST) ?: 'localhost';
-    $from_email = $opts['from_email'] ?? ($settings['email_from'] ?? ('noreply@' . $host));
+    $stored_from_email = $settings['email_from'] ?? '';
+    $from_email = $opts['from_email'] ?? (trim($stored_from_email) === '' ? 'noreply@' . $host : $stored_from_email);
     $from_name  = $opts['from_name']  ?? ($settings['email_from_name'] ?? ($settings['site_name'] ?? 'SNAPSMACK'));
     $reply_to   = trim($opts['reply_to'] ?? '');
     $brevo_key  = secret_decrypt(trim($settings['brevo_api_key'] ?? ''));

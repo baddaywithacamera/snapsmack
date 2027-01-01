@@ -51,6 +51,20 @@ $page_css = <<<'CSS'
 .security-layer .layer-num { margin-bottom: 10px; color: var(--red); font: 900 .7rem/1 Arial Black, Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
 .security-layer h3 { color: var(--white); margin-bottom: 12px; font-size: 1.1rem; }
 .security-layer p { margin: 0; color: #bbb; font-size: .9rem; line-height: 1.6; }
+.skin-model { border-top: 8px solid var(--black); background: #e8e5df; }
+.skin-model .lede { max-width: 900px; }
+.skin-model-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 34px; }
+.skin-model-card { padding: 28px; background: var(--white); border-top: 5px solid var(--red); box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+.skin-model-card h3 { margin-bottom: 12px; }
+.skin-model-card p { margin: 0 0 .9em; font-size: .92rem; line-height: 1.65; }
+.skin-model-card p:last-child { margin-bottom: 0; }
+.skin-model-card strong { color: var(--red); }
+.skin-model-status { margin-top: 34px; padding: 24px 28px; color: #ddd; background: var(--black); border-left: 6px solid var(--red); }
+.skin-model-status h3 { margin-bottom: 10px; color: var(--white); }
+.skin-model-status p { margin: 0 0 .8em; font-size: .92rem; line-height: 1.6; }
+.skin-model-status p:last-child { margin-bottom: 0; }
+.skin-model-status strong { color: var(--white); }
+@media (max-width: 850px) { .skin-model-grid { grid-template-columns: 1fr; } }
 .defence { border-top: 8px solid var(--black); background: var(--light-grey); }
 .defence-body { max-width: 820px; }
 .defence-q { margin-top: 30px; }
@@ -186,6 +200,36 @@ require_once __DIR__ . '/includes/header.php';
                     <h3>Snap Decision</h3>
                     <p>Cryptographically signed releases, published checksums, signed git tags, reviewed bundled dependencies, and public security audits protect the software supply chain.</p>
                 </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="skin-model" id="skin-security-model">
+        <div class="wrap">
+            <p class="site-discovery-kicker">Skin security model</p>
+            <h2>Why SnapSmack has no plugins.</h2>
+            <p class="lede">A skin can change the presentation of a site. Supported skin packages are limited to presentation. SnapSmack keeps those two jobs separate so a new look does not silently become a new attack surface.</p>
+            <div class="skin-model-grid">
+                <article class="skin-model-card">
+                    <h3>Bounded templates</h3>
+                    <p>A current skin package contains declarative metadata, stylesheets, and bounded presentation templates. Templates can print values prepared by the CMS and use seven CMS presentation helpers. An eighth allowed call checks the template render guard. The strict gate refuses unapproved function calls, database access, request globals, state changes, executable declarations, and unsafe output.</p>
+                </article>
+                <article class="skin-model-card">
+                    <h3>No bundled executable code</h3>
+                    <p>Skin packages cannot ship JavaScript or arbitrary PHP behaviour. When a design needs interaction, its manifest asks for a named engine supplied by the CMS. The package gate checks the package during packaging and installation, including signed packages.</p>
+                    <p>Plugins are executable third-party software with their own dependency trees, which add code to audit and can add work to requests. Their update and maintenance schedules are set by their maintainers. A trusted plugin can also change hands: a buyer or hijacker can acquire a popular package and ship malware through its next routine update. SnapSmack provides no general-purpose plugin installer or loader. CMS features and shared engines ship through the core release process.</p>
+                </article>
+                <article class="skin-model-card">
+                    <h3>Owner code is separate</h3>
+                    <p>Site owners may deliberately enable their own custom code. That facility is off by default and configured separately from skins in the admin. Enabling it or changing code while it is enabled requires the administrator to authenticate again.</p>
+                    <p><strong>Strict package mode.</strong> The package gate requires the current manifest and security policy. It offers no relaxed mode or &ldquo;Allow Custom Skin JS&rdquo; switch.</p>
+                </article>
+            </div>
+            <div class="skin-model-status">
+                <h3>What was measured</h3>
+                <p>On the development line checked December 30, 2026, all <strong>32 skin directories with manifests</strong> passed the strict fleet gate. The source skin directories contained no JavaScript files. This is a source check of the package policy. The gate is a validator, and code outside the supported package path is outside that check.</p>
+                <p><strong>Known limitation &mdash; SS-1264 remains open.</strong> Core updates now preserve existing signed skin records in the disk-baseline refresh. The prevention was verified on two upgrade paths. Sites that lost those records earlier still need recovery. Recovery without access to the skin registry and a fleet-wide check remain unverified.</p>
+                <p>Section maintained by Codex, an AI collaborator.</p>
             </div>
         </div>
     </section>

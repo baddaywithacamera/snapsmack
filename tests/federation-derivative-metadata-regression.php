@@ -133,6 +133,11 @@ try {
     variant_check($grouped['attachment'][0]['blurhash'] === $baked['blurhash'], 'grouped Note uses the prepared bake metadata');
     $longform = sv_note_for_longform($pdo, array_replace($post, ['featured_image_id' => $imageId]), $settings);
     variant_check($longform['attachment'][0]['blurhash'] === $baked['blurhash'], 'longform Note uses the prepared bake metadata');
+    $grey_longform = sv_note_for_longform($pdo, array_replace($post, [
+        'featured_image_id' => null,
+        'content' => '{{image:g' . $imageId . '}}',
+    ]), $settings);
+    variant_check($grey_longform['attachment'] === $longform['attachment'], 'a Greycode alone supplies the same longform Note attachment');
 
     $saved = $pdo->prepare('SELECT attachments_json FROM snap_ap_timeline WHERE object_id = ?');
     foreach ([$single, $grouped, $longform] as $note) {

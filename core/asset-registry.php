@@ -46,9 +46,14 @@ function snapsmack_skin_declared_assets(array $manifest, array $settings = []): 
         $tileLikeDefault = (string)($tileLikeOpts['default'] ?? '0');
         $tileLikeAllowed = (string)($settings['show_tile_likes'] ?? $tileLikeDefault) === '1';
     }
+    $calendarAllowed = true;
+    if ($settings !== []) {
+        $calendarSupported = ($manifest['features']['archive_calendar_supported'] ?? true) !== false;
+        $calendarAllowed = $calendarSupported && !empty($settings['archive_calendar_enabled']);
+    }
     // The reviewed template hook opts in by declaring the crossover capability.
     if (($manifest['crossover'] ?? false) === true) $requiredScripts[] = 'smack-crossover';
-    foreach($requiredScripts as $handle){if($handle==='smack-tile-like'&&!$tileLikeAllowed){continue;}$entry=$inventory['scripts'][$handle]??null;if(!is_array($entry)&&is_string($handle)&&str_starts_with($handle,'asset:public:')){$a=snapsmack_asset_by_handle($handle);if(($a['type']??'')==='script'&&($a['scope']??'')==='public')$entry=['path'=>$a['path']];}if(!is_array($entry))continue;if(is_string($entry['path']??null)&&(($byPath[$entry['path']]['scope']??'')==='public')&&(($byPath[$entry['path']]['type']??'')==='script'))$scripts[]=$versioned($entry['path']);if(is_string($entry['css']??null)&&(($byPath[$entry['css']]['scope']??'')==='public')&&(($byPath[$entry['css']]['type']??'')==='style'))$styles[]=$versioned($entry['css']);foreach(($entry['companions']??[]) as $companion){if(!is_string($companion))continue;$scope=$byPath[$companion]['scope']??'';$type=$byPath[$companion]['type']??'';if($scope!=='public')continue;if($type==='script')$scripts[]=$versioned($companion);elseif($type==='style')$styles[]=$versioned($companion);}}
+    foreach($requiredScripts as $handle){if($handle==='smack-tile-like'&&!$tileLikeAllowed){continue;}if($handle==='smack-calendar'&&!$calendarAllowed){continue;}$entry=$inventory['scripts'][$handle]??null;if(!is_array($entry)&&is_string($handle)&&str_starts_with($handle,'asset:public:')){$a=snapsmack_asset_by_handle($handle);if(($a['type']??'')==='script'&&($a['scope']??'')==='public')$entry=['path'=>$a['path']];}if(!is_array($entry))continue;if(is_string($entry['path']??null)&&(($byPath[$entry['path']]['scope']??'')==='public')&&(($byPath[$entry['path']]['type']??'')==='script'))$scripts[]=$versioned($entry['path']);if(is_string($entry['css']??null)&&(($byPath[$entry['css']]['scope']??'')==='public')&&(($byPath[$entry['css']]['type']??'')==='style'))$styles[]=$versioned($entry['css']);foreach(($entry['companions']??[]) as $companion){if(!is_string($companion))continue;$scope=$byPath[$companion]['scope']??'';$type=$byPath[$companion]['type']??'';if($scope!=='public')continue;if($type==='script')$scripts[]=$versioned($companion);elseif($type==='style')$styles[]=$versioned($companion);}}
     foreach(($manifest['require_styles']??[]) as $handle){$entry=snapsmack_asset_by_handle((string)$handle);if(($entry['type']??'')!=='style')$entry=snapsmack_asset_by_handle((string)$handle.':css');if(($entry['scope']??'')==='public'&&($entry['type']??'')==='style')$styles[]=$versioned($entry['path']);}
     // Social Dock is a reusable CMS presentation component. A skin may choose
     // its declarative placement and appearance, but it must not be responsible
@@ -72,7 +77,7 @@ function snapsmack_merge_registered_assets(array $assets, array $required): arra
         'scripts'=>snapsmack_lightbox_after_tile_builders(
             array_values(array_unique(array_merge((array)($assets['scripts']??[]),$component['scripts'])))),
         'styles'=>array_values(array_unique(array_merge((array)($assets['styles']??[]),$component['styles']))),
-    ];
+    ] + array_intersect_key($assets, ['sticky_header' => true]);
 }
 
 /**

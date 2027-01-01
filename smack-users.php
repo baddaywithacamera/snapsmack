@@ -33,13 +33,14 @@ if (isset($_POST['add_user'])) {
     $new_email = trim($_POST['email']);
     $new_role  = $_POST['user_role'] ?? 'editor';
     $raw_pass  = $_POST['password'];
+    $force_pw  = !empty($_POST['force_password_change']) ? 1 : 0;
 
     if (!empty($new_user) && !empty($raw_pass)) {
         $hashed_pass = password_hash($raw_pass, PASSWORD_BCRYPT, ['cost' => 12]);
 
-        $stmt = $pdo->prepare("INSERT INTO snap_users (username, display_name, email, password_hash, user_role) VALUES (?, NULLIF(?, ''), ?, ?, ?)");
+        $stmt = $pdo->prepare("INSERT INTO snap_users (username, display_name, email, password_hash, user_role, force_password_change) VALUES (?, NULLIF(?, ''), ?, ?, ?, ?)");
         try {
-            $stmt->execute([$new_user, $new_display_name, $new_email, $hashed_pass, $new_role]);
+            $stmt->execute([$new_user, $new_display_name, $new_email, $hashed_pass, $new_role, $force_pw]);
             $new_uid = (int)$pdo->lastInsertId();
             $msg = "Access granted for user: {$new_user}";
 
@@ -110,7 +111,7 @@ if (isset($_GET['delete'])) {
 
 // --- DATA RETRIEVAL ---
 // Load all user accounts for display and management.
-$users = $pdo->query("SELECT id, username, display_name, email, user_role, (recovery_code_hash IS NOT NULL) AS has_recovery_code FROM snap_users ORDER BY username ASC")->fetchAll();
+$users = $pdo->query("SELECT id, username, display_name, email, user_role, force_password_change, (recovery_code_hash IS NOT NULL) AS has_recovery_code FROM snap_users ORDER BY username ASC")->fetchAll();
 
 $page_title = "User Manager";
 include 'core/admin-header.php';
@@ -176,6 +177,13 @@ include 'core/sidebar.php';
 
             <div class="lens-input-wrapper mt-10">
                 <label class="quota-users-s04">
+                    <input type="checkbox" name="force_password_change" value="1">
+                    Must choose a new password at next sign-in
+                </label>
+            </div>
+
+            <div class="lens-input-wrapper mt-10">
+                <label class="quota-users-s04">
                     <input type="checkbox" name="gen_recovery_code" id="gen_rc_new" value="1">
                     Generate a one-time recovery code for this user
                 </label>
@@ -200,6 +208,9 @@ include 'core/sidebar.php';
                             <?php echo htmlspecialchars($u['email']); ?> | Role: <?php echo ucfirst($u['user_role']); ?>
                             <?php if ($u['has_recovery_code']): ?>
                                 <span class="text-accent">&nbsp;· recovery code set</span>
+                            <?php endif; ?>
+                            <?php if (!empty($u['force_password_change'])): ?>
+                                <span class="text-accent">&nbsp;· must change password</span>
                             <?php endif; ?>
                         </span>
                     </div>

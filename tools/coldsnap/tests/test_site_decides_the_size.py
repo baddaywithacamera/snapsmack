@@ -110,6 +110,108 @@ def test_a_site_that_stores_it_smaller_is_named(photos, kind):
     assert "could not be checked" in poster.sizes.notes[-1] and poster.sizes.checked == 0
 
 
+@pytest.mark.parametrize("scenario", ["native", "fallback", "body limit"])
+def test_solo_upload_uses_native_thumbnails_from_the_sent_image(photos, monkeypatch, scenario):
+    import snap_thumbs
+
+    image = photos["land.png"]
+    with Image.new("RGBA", (1200, 800), (64, 64, 64, 71)) as original:
+        original.save(image.local_path)
+    with open(image.local_path, "rb") as stream:
+        source = stream.read()
+    if scenario == "fallback":
+        def unavailable(*_args, **_kwargs):
+            raise OSError("fixture scratch unavailable")
+        monkeypatch.setattr(snap_thumbs, "generate_thumbs", unavailable)
+
+    seen = []
+
+    class SoloSite(Site):
+        def post(self, _url, files=None, **_options):
+            posted = {}
+            for field, (_, stream, mime) in files.items():
+                with Image.open(io.BytesIO(stream.read())) as photo:
+                    posted[field] = (photo.size, photo.getpixel((0, 0))[3], mime, stream.name)
+            seen.append(posted)
+            if scenario == "body limit" and len(seen) == 1:
+                return SimpleNamespace(status_code=413, text="")
+            return self._reply("success")
+
+    site = SoloSite(report(750, 750))
+    conn = P.SumnaConnection("https://fixture.test", "k")
+    conn.session = site
+    monkeypatch.setattr(conn, "gallery_file", lambda _id: "")
+    poster = P.SoloPoster(conn)
+    poster.publishing_policy()
+    draft = P.Draft(draft_id="fixture", kind="solo", mode="solo", title="Photo", images=[image])
+    assert poster.sync_solo(draft).ok
+    with open(image.local_path, "rb") as stream:
+        assert stream.read() == source
+    assert seen[-1]["img_file"][:3] == ((750, 500), 71, "image/png")
+    if scenario != "fallback":
+        expected = {"square": (400, 400), "aspect": (750, 500), "medium": (600, 400)}
+        for kind, size in expected.items():
+            thumb = seen[0]["solo_thumb_" + kind]
+            assert thumb[:3] == (size, 71, "image/png")
+            assert not os.path.exists(thumb[3])
+    if scenario != "native":
+        assert set(seen[-1]) == {"img_file"}
+    assert len(seen) == (2 if scenario == "body limit" else 1)
+
+
+@pytest.mark.parametrize("desktop_can_prepare", [True, False])
+def test_gram_upload_builds_thumbnails_from_sent_image(photos, tmp_path, monkeypatch, desktop_can_prepare):
+    import snap_thumbs
+
+    image = photos["small.jpg"]
+    # Put the chosen focal point entirely inside the red half of the photo.
+    with Image.new("RGB", (1200, 800), "blue") as original:
+        original.paste("red", (600, 0, 1200, 800))
+        original.save(image.local_path, "JPEG")
+    image.focus_x = 100
+    image.zoom = 200
+    existing = tmp_path / "preview.jpg"
+    with Image.new("RGB", (400, 400), "green") as preview:
+        preview.save(existing)
+    image.thumb_square = str(existing)
+    before = existing.read_bytes()
+    if not desktop_can_prepare:
+        def fail(*_args, **_kwargs):
+            raise OSError("fixture scratch unavailable")
+        monkeypatch.setattr(snap_thumbs, "generate_thumbs", fail)
+
+    seen = {}
+    class UploadSite(Site):
+        def post(self, url, files=None, **options):
+            for field, (_, stream, mime) in files.items():
+                if field == "image":
+                    continue
+                payload = stream.read()
+                with Image.open(io.BytesIO(payload)) as thumb:
+                    seen[field] = (thumb.size, thumb.getpixel((0, 0)), stream.name, payload)
+                assert mime == "image/jpeg"
+            return super().post(url, files=files, **options)
+
+    site = UploadSite(report(750, 750))
+    poster = P.GramPoster(P.SumnaConnection("https://fixture.test", "k"))
+    poster.conn.session = site
+    poster.publishing_policy()
+    poster._upload_image(image)
+    assert site.kept == [(750, 500)]
+    assert existing.read_bytes() == before
+    assert image.thumb_square == str(existing)
+    if desktop_can_prepare:
+        assert {field: value[0] for field, value in seen.items()} == {
+            "thumb_square": (400, 400), "thumb_aspect": (750, 500), "thumb_medium": (600, 400),
+        }
+        red, green, blue = seen["thumb_square"][1]
+        assert red > 230 and green < 30 and blue < 30
+        assert all(not os.path.exists(value[2]) for value in seen.values())
+    else:
+        assert set(seen) == {"thumb_square"}
+        assert seen["thumb_square"][3] == before
+
+
 def test_the_list_before_sending_says_what_is_sent(photos):
     site = Site(report(3840, 3840))
     poster = P.SmacktalkPoster("https://fixture.test", "k", session=site)

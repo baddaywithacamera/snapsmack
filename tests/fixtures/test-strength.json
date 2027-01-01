@@ -13,9 +13,11 @@
         ]
     },
     "added-inline-style-gate-regression.php": {
-        "assertions": 66,
-        "predicates": 3,
+        "assertions": 78,
+        "predicates": 4,
         "thresholds": [
+            2,
+            20,
             20
         ]
     },
@@ -371,7 +373,7 @@
         ]
     },
     "archive-view-switches-regression.php": {
-        "assertions": 12,
+        "assertions": 19,
         "predicates": 3,
         "thresholds": [
             2,
@@ -593,9 +595,10 @@
         ]
     },
     "blog-route-reaches-the-feed-regression.php": {
-        "assertions": 37,
-        "predicates": 18,
+        "assertions": 43,
+        "predicates": 19,
         "thresholds": [
+            2,
             2
         ]
     },
@@ -660,7 +663,7 @@
         "thresholds": []
     },
     "brevo-test-send-regression.php": {
-        "assertions": 11,
+        "assertions": 13,
         "predicates": 0,
         "thresholds": []
     },
@@ -831,15 +834,14 @@
         ]
     },
     "chaplin-archive-geometry-browser.cjs": {
-        "assertions": 9,
-        "predicates": 5,
+        "assertions": 10,
+        "predicates": 6,
         "thresholds": []
     },
     "chaplin-archive-is-the-188d-code-regression.php": {
-        "assertions": 38,
-        "predicates": 40,
+        "assertions": 37,
+        "predicates": 39,
         "thresholds": [
-            2,
             2,
             2,
             6,
@@ -1112,9 +1114,13 @@
         ]
     },
     "decorative-image-is-not-a-photograph.php": {
-        "assertions": 25,
-        "predicates": 26,
-        "thresholds": []
+        "assertions": 32,
+        "predicates": 29,
+        "thresholds": [
+            2,
+            2,
+            3
+        ]
     },
     "default-navigation-regression.php": {
         "assertions": 12,
@@ -1301,8 +1307,8 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 23,
-        "predicates": 5,
+        "assertions": 29,
+        "predicates": 6,
         "thresholds": [
             24,
             80,
@@ -1356,7 +1362,7 @@
         ]
     },
     "federation-derivative-metadata-regression.php": {
-        "assertions": 40,
+        "assertions": 42,
         "predicates": 6,
         "thresholds": [
             100,
@@ -1748,6 +1754,13 @@
         "predicates": 15,
         "thresholds": []
     },
+    "flkrfckr-capture-date-handoff-regression.php": {
+        "assertions": 32,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
+    },
     "followers-only-posts-stay-out-of-the-reader-regression.php": {
         "assertions": 14,
         "predicates": 4,
@@ -1778,6 +1791,33 @@
         "assertions": 19,
         "predicates": 19,
         "thresholds": []
+    },
+    "force-password-change-first-signin-regression.php": {
+        "assertions": 27,
+        "predicates": 15,
+        "thresholds": [
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            302,
+            302,
+            302,
+            302,
+            302,
+            302,
+            302,
+            302,
+            302,
+            403,
+            403
+        ]
     },
     "forum-board-counter-regression.php": {
         "assertions": 23,
@@ -2235,8 +2275,8 @@
         "thresholds": []
     },
     "import-date-regression.php": {
-        "assertions": 9,
-        "predicates": 12,
+        "assertions": 12,
+        "predicates": 13,
         "thresholds": [
             1900
         ]
@@ -2331,6 +2371,13 @@
         "assertions": 4,
         "predicates": 3,
         "thresholds": []
+    },
+    "job1-smack-tools-hq-regression.php": {
+        "assertions": 23,
+        "predicates": 10,
+        "thresholds": [
+            2.3
+        ]
     },
     "justified-feed-contract-regression.php": {
         "assertions": 9,
@@ -2436,7 +2483,7 @@
         "thresholds": []
     },
     "legacy-archive-thumb-path-regression.php": {
-        "assertions": 16,
+        "assertions": 20,
         "predicates": 2,
         "thresholds": [
             2
@@ -2534,7 +2581,7 @@
         ]
     },
     "login-address-regression.php": {
-        "assertions": 51,
+        "assertions": 61,
         "predicates": 35,
         "thresholds": [
             30
@@ -2633,8 +2680,8 @@
         "thresholds": []
     },
     "longform-page-loads-the-engines-its-content-needs.php": {
-        "assertions": 13,
-        "predicates": 9,
+        "assertions": 15,
+        "predicates": 12,
         "thresholds": []
     },
     "longform-preview-sends-cover-state.test.js": {
@@ -2784,8 +2831,8 @@
         ]
     },
     "medium-thumb-generated-on-web-upload-regression.php": {
-        "assertions": 27,
-        "predicates": 21,
+        "assertions": 29,
+        "predicates": 28,
         "thresholds": [
             3,
             400,
@@ -2986,7 +3033,7 @@
         ]
     },
     "mosaic-read-and-update-contract-regression.php": {
-        "assertions": 67,
+        "assertions": 68,
         "predicates": 19,
         "thresholds": [
             2,
@@ -3260,7 +3307,7 @@
         ]
     },
     "other-side-alternates-regression.php": {
-        "assertions": 42,
+        "assertions": 43,
         "predicates": 33,
         "thresholds": []
     },
@@ -3288,9 +3335,12 @@
         ]
     },
     "overlay-contract-regression.php": {
-        "assertions": 27,
-        "predicates": 14,
-        "thresholds": []
+        "assertions": 31,
+        "predicates": 16,
+        "thresholds": [
+            2,
+            2
+        ]
     },
     "owner-gutter-reaches-the-grid-regression.php": {
         "assertions": 36,
@@ -3311,8 +3361,8 @@
         "thresholds": []
     },
     "owner-sees-smackcodes-not-shortcodes-regression.php": {
-        "assertions": 8,
-        "predicates": 13,
+        "assertions": 10,
+        "predicates": 14,
         "thresholds": []
     },
     "page-cache-federation-bypass-regression.php": {
@@ -3443,8 +3493,8 @@
         ]
     },
     "photochallenge-regression.php": {
-        "assertions": 205,
-        "predicates": 181,
+        "assertions": 209,
+        "predicates": 188,
         "thresholds": [
             3
         ]
@@ -3737,7 +3787,7 @@
         "thresholds": []
     },
     "public-repository-boundary-regression.php": {
-        "assertions": 8,
+        "assertions": 13,
         "predicates": 17,
         "thresholds": []
     },
@@ -3967,8 +4017,8 @@
         "thresholds": []
     },
     "release-demo-parity-gate-regression.php": {
-        "assertions": 40,
-        "predicates": 2,
+        "assertions": 48,
+        "predicates": 3,
         "thresholds": [
             2
         ]
@@ -4054,7 +4104,7 @@
     },
     "remaining-public-control-authority-regression.php": {
         "assertions": 16,
-        "predicates": 10,
+        "predicates": 11,
         "thresholds": [
             30,
             30,
@@ -4261,6 +4311,11 @@
         "predicates": 1,
         "thresholds": []
     },
+    "shortcode-vocabulary-regression.php": {
+        "assertions": 8,
+        "predicates": 5,
+        "thresholds": []
+    },
     "shots-fired-schedule-endpoint-regression.php": {
         "assertions": 38,
         "predicates": 1,
@@ -4432,6 +4487,13 @@
         "assertions": 5,
         "predicates": 2,
         "thresholds": []
+    },
+    "skin-package-svg-json-content-regression.php": {
+        "assertions": 11,
+        "predicates": 6,
+        "thresholds": [
+            30
+        ]
     },
     "skin-package-upload-regression.php": {
         "assertions": 30,
@@ -4728,6 +4790,14 @@
             403
         ]
     },
+    "smack-central-release-packager-request-token-regression.php": {
+        "assertions": 31,
+        "predicates": 11,
+        "thresholds": [
+            50,
+            200
+        ]
+    },
     "smack-central-resolve-cluster-recomputes-scores-real-install-regression.php": {
         "assertions": 16,
         "predicates": 9,
@@ -4753,9 +4823,18 @@
             302
         ]
     },
+    "smack-central-skin-packager-request-token-regression.php": {
+        "assertions": 41,
+        "predicates": 19,
+        "thresholds": [
+            50,
+            200,
+            302
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
-        "assertions": 34,
-        "predicates": 22,
+        "assertions": 36,
+        "predicates": 23,
         "thresholds": [
             5,
             1000
@@ -4775,6 +4854,15 @@
         "assertions": 28,
         "predicates": 13,
         "thresholds": []
+    },
+    "smack-central-vax-generator-request-token-regression.php": {
+        "assertions": 28,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            50,
+            200
+        ]
     },
     "smackback-alert-all-admins-regression.php": {
         "assertions": 49,
@@ -4867,6 +4955,23 @@
             3
         ]
     },
+    "smackpress-reimport-reuses-images-mariadb-regression.php": {
+        "assertions": 23,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            3,
+            5,
+            24,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            404
+        ]
+    },
     "smacktalk-archive-search-regression.php": {
         "assertions": 40,
         "predicates": 17,
@@ -4883,8 +4988,8 @@
         ]
     },
     "smacktalk-family-v2-regression.php": {
-        "assertions": 17,
-        "predicates": 25,
+        "assertions": 18,
+        "predicates": 26,
         "thresholds": [
             2,
             2
@@ -4925,7 +5030,7 @@
         ]
     },
     "smacktalk-show-featured-image-reaches-the-view-regression.php": {
-        "assertions": 67,
+        "assertions": 73,
         "predicates": 14,
         "thresholds": [
             30,
@@ -4960,6 +5065,13 @@
         "assertions": 4,
         "predicates": 4,
         "thresholds": []
+    },
+    "snapsmack-ca-pages-build-groups-every-page-regression.php": {
+        "assertions": 34,
+        "predicates": 45,
+        "thresholds": [
+            50
+        ]
     },
     "snapsmack-ca-tools-spacing-regression.php": {
         "assertions": 1,
@@ -5078,8 +5190,13 @@
         ]
     },
     "ss-1880-cover-rotation-square-regression.php": {
-        "assertions": 21,
+        "assertions": 27,
         "predicates": 5,
+        "thresholds": []
+    },
+    "ss1012-font-leak-confirmed-choice-regression.php": {
+        "assertions": 7,
+        "predicates": 1,
         "thresholds": []
     },
     "ss1054-disconnect-needs-acknowledgement-regression.php": {
@@ -5097,6 +5214,16 @@
             200,
             401,
             401
+        ]
+    },
+    "ss1055-run-crons-needs-the-hub-key-http-regression.php": {
+        "assertions": 6,
+        "predicates": 4,
+        "thresholds": [
+            60,
+            200,
+            200,
+            200
         ]
     },
     "ss1069-share-cards-on-strict-pages-regression.php": {
@@ -5160,7 +5287,7 @@
         ]
     },
     "ss1242-carousel-sweep-regression.php": {
-        "assertions": 3,
+        "assertions": 4,
         "predicates": 2,
         "thresholds": []
     },
@@ -5177,6 +5304,15 @@
             38,
             40,
             100
+        ]
+    },
+    "ss1487-forum-search-regression.php": {
+        "assertions": 29,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            42,
+            77
         ]
     },
     "ss1524-central-self-update-needs-no-signing-key-regression.php": {
@@ -5347,6 +5483,33 @@
             195
         ]
     },
+    "ss2151-albums-browser-regression.php": {
+        "assertions": 3,
+        "predicates": 6,
+        "thresholds": [
+            2,
+            30,
+            200
+        ]
+    },
+    "ss2154-slickr-calendar-toggle-real-install-regression.php": {
+        "assertions": 15,
+        "predicates": 0,
+        "thresholds": [
+            80,
+            100
+        ]
+    },
+    "ss2161-alert-error-success-real-install-regression.php": {
+        "assertions": 14,
+        "predicates": 2,
+        "thresholds": [
+            4.5,
+            4.5,
+            80,
+            100
+        ]
+    },
     "ss2164-dynamic-sql-regression.php": {
         "assertions": 15,
         "predicates": 4,
@@ -5369,20 +5532,28 @@
         ]
     },
     "ss2166-central-asset-delete-single-lookup-mariadb-regression.php": {
-        "assertions": 21,
-        "predicates": 11,
+        "assertions": 25,
+        "predicates": 20,
         "thresholds": [
+            2,
+            4,
             20,
             80,
             100,
             200,
             200,
+            200,
             200
         ]
     },
+    "ss2179-maintenance-name-regression.php": {
+        "assertions": 23,
+        "predicates": 11,
+        "thresholds": []
+    },
     "ss2186-updater-reports-failed-public-copies-regression.php": {
-        "assertions": 28,
-        "predicates": 8,
+        "assertions": 36,
+        "predicates": 11,
         "thresholds": []
     },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
@@ -5522,8 +5693,8 @@
         "thresholds": []
     },
     "stats-photo-links-open-a-page-regression.php": {
-        "assertions": 18,
-        "predicates": 2,
+        "assertions": 21,
+        "predicates": 4,
         "thresholds": []
     },
     "stats-single-direct-bot-rule-regression.php": {
@@ -5546,8 +5717,8 @@
         ]
     },
     "strict-pages-get-owner-settings-regression.php": {
-        "assertions": 18,
-        "predicates": 24,
+        "assertions": 23,
+        "predicates": 32,
         "thresholds": [
             2,
             3
@@ -5624,7 +5795,7 @@
         "thresholds": []
     },
     "tag-infinite-next-url-regression.cjs": {
-        "assertions": 16,
+        "assertions": 19,
         "predicates": 0,
         "thresholds": []
     },

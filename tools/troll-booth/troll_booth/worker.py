@@ -205,7 +205,17 @@ def run(base: str, token: str, config: Path, history: Path, worker_id: str, once
     while True:
         try:
             if once or time.monotonic() - last_heartbeat >= HEARTBEAT_EVERY_SECONDS:
-                _request(base, token, "/worker/heartbeat", {"worker_id": worker_id, "version": __version__, "apps": registry.summary()})
+                _request(
+                base,
+                token,
+                "/worker/heartbeat",
+                {
+                    "worker_id": worker_id,
+                    "version": __version__,
+                    "apps": registry.summary(),
+                    "worker_time": int(time.time()),
+                },
+            )
                 last_heartbeat = time.monotonic()
             response = _request(base, token, "/worker/claim", {"worker_id": worker_id})
             job = response.get("job")

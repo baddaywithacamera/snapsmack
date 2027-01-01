@@ -280,7 +280,7 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
 $mosaic_search = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 200) : '';
 if ($mosaic_search === '') {
     $mosaics = $pdo->query("SELECT * FROM snap_mosaics ORDER BY updated_at DESC, id DESC")->fetchAll(PDO::FETCH_ASSOC);
-} elseif (preg_match('/^(?:#?(\d+)|\[mosaic:(\d+)\])$/i', $mosaic_search, $mosaic_match)) {
+} elseif (preg_match('/^(?:#?(\d+)|\[mosaic:(\d+)\])$/i', snap_normalize_greycodes($mosaic_search), $mosaic_match)) {
     $mosaic_search_id = (int)($mosaic_match[1] !== '' ? $mosaic_match[1] : $mosaic_match[2]);
     $stmt = $pdo->prepare("SELECT * FROM snap_mosaics WHERE id = ? ORDER BY updated_at DESC, id DESC");
     $stmt->execute([$mosaic_search_id]);

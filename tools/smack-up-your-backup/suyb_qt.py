@@ -112,6 +112,7 @@ class SuybWindow(QMainWindow):
         self.current_profile = None
         self.selected_profile_names = []
         self._cloud_file_id = ""
+        self._cloud_restore_provider = ""
         self._cloud_check_request = 0
         self._cloud_preflight_active = False
         self._quitting = False
@@ -581,7 +582,9 @@ class SuybWindow(QMainWindow):
         self.connection.setText("● Ready to verify" if p else "Choose a site")
         self.connection.setObjectName("StatusGood" if p else "StatusWarn"); self.connection.style().unpolish(self.connection); self.connection.style().polish(self.connection)
         self.run_btn.setEnabled(bool(p) and not self.engine); self._update_backup_selection(); self._refresh_backups()
-        self._cloud_file_id = ""; self.cloud_choice.setText("No package selected")
+        self._cloud_file_id = ""
+        self._cloud_restore_provider = ""
+        self.cloud_choice.setText("No package selected")
         if name:
             self._remember_last_profile(name)
         self.profileChanged.emit(self.current_profile)
@@ -796,7 +799,10 @@ class SuybWindow(QMainWindow):
         self.settings_page.focus_cloud_credentials(self.current_profile or {})
 
     def refresh_cloud_status(self):
-        destination = cloud_client.backup_destination(self.current_profile or {}, self._global_cloud())
+        profile = self.current_profile or {}
+        defaults = self._global_cloud()
+        destinations = (cloud_client.backup_destinations(profile, defaults)
+                        or [cloud_client.backup_destination(profile, defaults)])
         self._cloud_check_request += 1
         request = self._cloud_check_request
         set_status(self.cloud_connection, "Cloud · Checking…", "warn")
@@ -806,9 +812,14 @@ class SuybWindow(QMainWindow):
                 self._render_cloud_status(*status)
 
         run_in_thread(
-            self.relay, lambda: cloud_client.check_backup_destination(destination), finish,
+            self.relay, lambda: self._combined_cloud_status(
+                [cloud_client.check_backup_destination(destination) for destination in destinations]), finish,
             lambda _error: finish(("Cloud · Check failed", True)),
         )
+
+    @staticmethod
+    def _combined_cloud_status(statuses):
+        return " / ".join(message for message, _ in statuses), any(warn for _, warn in statuses)
 
     def _render_cloud_status(self, message, warning):
         text = escape(message)
@@ -820,10 +831,11 @@ class SuybWindow(QMainWindow):
     def _confirm_cloud_preflight(self, names):
         defaults = self._global_cloud()
         profiles = {name: profile_manager.load_profile(name) or {} for name in names}
-        destinations = {name: cloud_client.backup_destination(profile, defaults)
+        destinations = {name: cloud_client.backup_destinations(profile, defaults)
                         for name, profile in profiles.items()}
-        unique = dict.fromkeys(destinations.values())
-        if all(provider in ("", "none", "local", "disabled") for provider, _, _ in unique):
+        unique = dict.fromkeys(destination for targets in destinations.values()
+                               for destination in targets)
+        if not unique:
             self._cloud_check_request += 1
             self._render_cloud_status("Cloud · None configured", False)
             return True
@@ -862,11 +874,12 @@ class SuybWindow(QMainWindow):
             return False
 
         selected = (self.current_profile or {}).get("name")
-        if selected in destinations:
+        if destinations.get(selected):
             self._cloud_check_request += 1
-            self._render_cloud_status(*results[destinations[selected]])
-        failures = [(name, results[destination][0]) for name, destination in destinations.items()
-                    if results[destination][1]]
+            self._render_cloud_status(*self._combined_cloud_status(
+                [results[destination] for destination in destinations[selected]]))
+        failures = [(name, results[destination][0]) for name, targets in destinations.items()
+                    for destination in targets if results[destination][1]]
         if not failures:
             return True
 
@@ -1378,9 +1391,11 @@ class SuybWindow(QMainWindow):
         if dialog.exec() == QDialog.Accepted and dialog.result:
             self._cloud_selected(*dialog.result)
 
-    def _cloud_selected(self, file_id, name):
+    def _cloud_selected(self, file_id, name, provider=""):
         self._cloud_file_id = file_id
-        self.cloud_choice.setText(name)
+        self._cloud_restore_provider = provider
+        label = cloud_client.backup_provider_label(provider) if provider else ""
+        self.cloud_choice.setText(f"{name} · {label}" if label else name)
 
     def _restore_requested(self, *args):
         """Manage page handed over a backup: switch Restore to it, the user confirms there."""
@@ -1406,9 +1421,10 @@ class SuybWindow(QMainWindow):
             if not self._cloud_file_id:
                 QMessageBox.warning(self, "No package", "Use Browse cloud… and select a backup package first."); return
             file_id = self._cloud_file_id
+            provider = self._cloud_restore_provider
             download_dir = self.current_profile.get("backup_dir", "") or os.path.expanduser("~")
             source = self.cloud_choice.text()
-            work = lambda engine: engine.restore_from_cloud(file_id, download_dir)
+            work = lambda engine: engine.restore_from_cloud(file_id, download_dir, provider=provider)
         else:
             kit = self.kit_path.text().strip(); media = self.media_path.text().strip()
             if not os.path.isfile(kit):

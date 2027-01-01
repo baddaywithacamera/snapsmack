@@ -30,6 +30,7 @@ import sybu_core   # noqa: E402
 
 
 SHRINKS = [None]
+SOLO_THUMBS = {}
 
 
 @pytest.fixture
@@ -38,6 +39,7 @@ def site():
     sizes = []
     kept = []          # the files the site holds, in order
     sizes_kept = {}    # 'shrink_to': a site that stores smaller than it was sent
+    SOLO_THUMBS.clear()
 
     class Receiver(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -52,8 +54,17 @@ def site():
 
         def do_POST(self):
             body = self.rfile.read(int(self.headers['Content-Length']))
+            if sizes_kept.get('limit_response') and b'name="solo_thumb_square"' in body:
+                self.send_response(sizes_kept['limit_response'])
+                self.end_headers()
+                self.wfile.write(b'No photograph arrived. This server accepts files up to 4M and whole uploads up to 4M.')
+                return
             mark = re.search(rb'boundary=([^;\r\n]+)', self.headers['Content-Type'].encode())[1]
             for part in body.split(b'--' + mark):
+                thumb = re.search(rb'name="solo_thumb_(square|aspect|medium)"', part)
+                if thumb:
+                    image_bytes = part.split(b'\r\n\r\n', 1)[1].rsplit(b'\r\n', 1)[0]
+                    SOLO_THUMBS.setdefault(thumb[1].decode(), []).append(image_bytes)
                 if b'name="img_file"' in part:
                     picture = part.split(b'\r\n\r\n', 1)[1].rsplit(b'\r\n', 1)[0]
                     image = Image.open(io.BytesIO(picture))
@@ -78,12 +89,14 @@ def site():
     server.shutdown()
 
 
-def post_batch(monkeypatch, tmp_path, url, photos, profiles, reports=None, expect='ok', icc_profile=None):
+def post_batch(monkeypatch, tmp_path, url, photos, profiles, reports=None, expect='ok',
+               icc_profile=None, alpha=False):
     """Press Post: the engine's own call, with only its saved profiles supplied."""
     monkeypatch.setattr(sybu_core.profile_manager, 'list_profiles', lambda: list(profiles))
     monkeypatch.setattr(sybu_core.profile_manager, 'load_profile', lambda name: profiles.get(name))
     for name, size in photos.items():
-        Image.new('RGB', size, 'grey').save(tmp_path / name, icc_profile=icc_profile)
+        mode, colour = ('RGBA', (64, 64, 64, 71)) if alpha else ('RGB', 'grey')
+        Image.new(mode, size, colour).save(tmp_path / name, icc_profile=icc_profile)
     engine = sybu_core.Engine()
     engine.client = poster.SnapSmackClient(url, 'test-key')
     engine.site_data = poster.SiteData(image=reports or {})
@@ -121,6 +134,43 @@ def test_a_larger_photograph_comes_down_to_the_site_size_and_no_further(monkeypa
     url, sizes = site
     post_batch(monkeypatch, tmp_path, url, {'big.jpg': (5184, 3456)}, {'mine': profile(url, 3840)})
     assert sizes == [(3840, 2560)]
+
+
+@pytest.mark.parametrize('extension, image_format, prepare', [
+    ('png', 'PNG', True), ('webp', 'WEBP', True), ('png', 'PNG', False),
+])
+def test_solo_posts_native_thumbnails_from_the_sent_photo(
+        monkeypatch, tmp_path, site, extension, image_format, prepare):
+    import snap_thumbs
+
+    if not prepare:
+        def unavailable(*args, **kwargs):
+            raise OSError('fixture cannot create thumbnails')
+        monkeypatch.setattr(snap_thumbs, 'generate_thumbs', unavailable)
+
+    url, sizes = site
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
+    post_batch(monkeypatch, tmp_path, url, {f'wide.{extension}': (1800, 1200)},
+               {'mine': profile(url, 750)}, icc_profile=icc, alpha=True)
+    assert sizes == [(750, 500)]
+    if not prepare:
+        assert not SOLO_THUMBS
+        return
+    assert set(SOLO_THUMBS) == {'square', 'aspect', 'medium'}
+    for field, size in {'square': (400, 400), 'aspect': (750, 500), 'medium': (600, 400)}.items():
+        [payload] = SOLO_THUMBS[field]
+        with Image.open(io.BytesIO(payload)) as thumb:
+            assert (thumb.format, thumb.size, thumb.info.get('icc_profile')) == (image_format, size, icc)
+            assert thumb.mode == 'RGBA' and thumb.getpixel((0, 0))[3] == 71
+
+
+@pytest.mark.parametrize('status', [413, 422])
+def test_solo_retries_body_limit_with_only_the_original(monkeypatch, tmp_path, site, status):
+    url, sizes = site
+    SHRINKS[0]['limit_response'] = status
+    post_batch(monkeypatch, tmp_path, url, {'wide.jpg': (1800, 1200)}, {'mine': profile(url, 750)})
+    assert sizes == [(750, 500)]
+    assert not SOLO_THUMBS
 
 
 @pytest.mark.parametrize('exif_fails', [False, True])

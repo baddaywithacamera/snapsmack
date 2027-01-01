@@ -441,6 +441,64 @@ final class SnapPublicRepository
         );
     }
 
+    /** Read the assigned writer's display name for a published entry. */
+    public function postAuthorDisplayName(int $postId): string {
+        if ($postId <= 0) return '';
+        try {
+            $row = $this->one(
+                "SELECT u.display_name FROM snap_posts p
+                 JOIN snap_users u ON u.id=p.user_id
+                 WHERE p.id=? AND p.status='published' AND p.created_at <= NOW() LIMIT 1",
+                [$postId]
+            );
+            return trim((string)($row['display_name'] ?? ''));
+        } catch (PDOException $e) {
+            // Older schemas may not have a public display name yet.
+            return '';
+        }
+    }
+
+    /** Read the assigned photographer's display name for a published image. */
+    public function photographAuthorDisplayName(int $imageId): string {
+        if ($imageId <= 0) return '';
+        try {
+            $row = $this->one(
+                "SELECT u.display_name FROM snap_images i
+                 JOIN snap_users u ON u.id=i.user_id
+                 WHERE i.id=? AND i.img_status='published' AND i.img_date <= NOW() LIMIT 1",
+                [$imageId]
+            );
+            return trim((string)($row['display_name'] ?? ''));
+        } catch (PDOException $e) {
+            // Older installs can lack the photographer or display-name column.
+            return '';
+        }
+    }
+
+    /** Display-ready names for the public Photographer filter. */
+    public function publicPhotographers(): array {
+        try {
+            $rows = $this->all(
+                "SELECT u.id, TRIM(u.display_name) AS label FROM snap_users u
+                 WHERE u.display_name IS NOT NULL AND EXISTS (
+                     SELECT 1 FROM snap_images i WHERE i.user_id=u.id
+                     AND i.img_status='published' AND i.img_date <= NOW()
+                 )
+                 ORDER BY label, u.id"
+            );
+        } catch (PDOException $e) {
+            // An older schema may not yet store the public name or photographer.
+            return [];
+        }
+
+        $photographers = [];
+        foreach ($rows as $row) {
+            $label = trim((string)$row['label']);
+            if ($label !== '') $photographers[] = ['id' => (int)$row['id'], 'label' => $label];
+        }
+        return $photographers;
+    }
+
     public function photographsForPost(int $postId): array {
         return $this->all(
             "SELECT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,i.img_file,

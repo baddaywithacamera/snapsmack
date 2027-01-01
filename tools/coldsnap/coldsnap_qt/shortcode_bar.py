@@ -31,6 +31,21 @@ AUTHORING_LINK_RE = re.compile(
     r'(?: rel="((?:noopener|noreferrer|nofollow)(?: (?:noopener|noreferrer|nofollow))*)")?>([^<]*)</a>'
 )
 
+SHORTCODE_TOKEN = re.compile(r"\[(/?)([a-z][a-z0-9_-]*)([^\[\]\r\n]*)\]", re.I)
+
+
+def format_shortcode_template(template: str, names: dict) -> str:
+    """Use the selected site's names for newly generated syntax."""
+    if not names:
+        return template
+
+    def replace(match):
+        slash, canonical, arguments = match.groups()
+        name = names.get(canonical.lower())
+        return "{{" + slash + name + arguments + "}}" if name is not None else match.group()
+
+    return SHORTCODE_TOKEN.sub(replace, template)
+
 
 def link_values(parent, selected):
     """Run the CMS link dialog for either editor."""
@@ -75,7 +90,14 @@ def link_values(parent, selected):
     return url, label, newtab.isChecked(), nofollow.isChecked()
 
 
-def link_markup(url, label, new_tab=False, nofollow=False, *, noreferrer=False):
+def link_markup(url, label, new_tab=False, nofollow=False, *, noreferrer=False, grey_names=None):
+    if grey_names and not nofollow and not noreferrer and not re.search(r"[{}<>\r\n]", label):
+        email = url.lower().startswith("mailto:")
+        if not re.search(r"[{}<>\s]", url) and (re.match(r"https?://", url, re.I) or (email and not new_tab)):
+            name = grey_names.get("email" if email else ("new_window" if new_tab else "same_window"))
+            if name:
+                address = url[7:] if email else url
+                return "{{" + name + " " + address + " " + label + "}}"
     tag = f'<a href="{escape(url, quote=True)}"'
     rels = []
     if new_tab:
@@ -96,6 +118,7 @@ class ShortcodeBar(QWidget):
     def __init__(self, editor: QPlainTextEdit, parent=None):
         super().__init__(parent)
         self.editor = editor
+        self.shortcode_names = {}
 
         col = QVBoxLayout(self)
         col.setContentsMargins(0, 0, 0, 0)
@@ -161,7 +184,12 @@ class ShortcodeBar(QWidget):
         return b
 
     # -- insert primitives (port of insertAtCursor) ---------------------------
+    def insertion_syntax(self, template: str) -> str:
+        return format_shortcode_template(template, self.shortcode_names)
+
     def _wrap(self, before: str, after: str = ""):
+        before = self.insertion_syntax(before)
+        after = self.insertion_syntax(after)
         c = self.editor.textCursor()
         sel = c.selectedText().replace(" ", "\n")
         start = c.selectionStart()
@@ -218,7 +246,7 @@ class ShortcodeBar(QWidget):
         values = link_values(self, sel)
         if values is None:
             return
-        replacement = link_markup(*values)
+        replacement = link_markup(*values, grey_names=self.shortcode_names)
         c.setPosition(start)
         c.setPosition(end, c.MoveMode.KeepAnchor)
         c.insertText(replacement)

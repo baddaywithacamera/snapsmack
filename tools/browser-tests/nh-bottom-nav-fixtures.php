@@ -28,11 +28,13 @@ declare(strict_types=1);
  * the same generator produces both sides of the comparison. Keep it free of
  * anything added after that commit.
  *
- *   php tools/_build/render-geometry-fixtures.php <out-dir>
+ *   php tools/browser-tests/nh-bottom-nav-fixtures.php [out-dir]
  */
 
 $root = dirname(__DIR__, 2);
-$out  = $argv[1] ?? ($root . '/.geometry-fixtures');
+// Outside the repository, so nobody's project folder fills up with test pages.
+$out  = $argv[1] ?? ((require __DIR__ . '/../_build/scratch-dir.php')('nh-bottom-nav/after'));
+if (str_starts_with($out, '-')) { fwrite(STDERR, "usage: php " . basename(__FILE__) . " [out-dir]\n"); exit(1); }
 
 if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
 require_once $root . '/core/trusted-html.php';

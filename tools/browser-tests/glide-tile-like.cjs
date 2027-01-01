@@ -9,7 +9,7 @@ const seam = process.env.SNAP_BROWSER_SEAM_ROOT || __dirname;
 const { chromium } = require(path.join(seam, 'runtime.cjs'));
 
 const root = path.resolve(__dirname, '..', '..');
-const output = process.env.SNAPSMACK_BROWSER_OUTPUT || path.join(root, 'tmp', 'glide-tile-like');
+const output = process.env.SNAPSMACK_BROWSER_OUTPUT || require('../_build/scratch-dir.cjs')('glide-tile-like');
 const glideCss = fs.readFileSync(path.join(root, 'skins', 'glide', 'style.css'), 'utf8');
 const likeCss = fs.readFileSync(path.join(root, 'assets', 'css', 'ss-tile-like.css'), 'utf8');
 const likeJs = fs.readFileSync(path.join(root, 'assets', 'js', 'ss-engine-tile-like.js'), 'utf8');
@@ -21,8 +21,8 @@ const photo = 'data:image/svg+xml,' + encodeURIComponent(
 
 assert.equal((layout.match(/class="glide-tile-frame ss-tile-like-host"/g) || []).length, 2,
     'both GLIDE conveyor data paths wrap the photo link and like control in one positioned host');
-assert.equal((layout.match(/snap_render_component\('tile-like', \['item' => \$item\]\)/g) || []).length, 2,
-    'both GLIDE conveyor data paths print the prepared tile-like component');
+assert.equal((layout.match(/snap_render_component\('tile-like', \['item' => \$item\]\)/g) || []).length, 3,
+    'both GLIDE conveyor data paths and the non-conveyor listing print the prepared tile-like component');
 assert.equal((layout.match(/<\/a><\?php echo snap_render_html\(snap_render_component\('tile-like', \['item' => \$item\]\)\); \?><\/div>/g) || []).length, 2,
     'both GLIDE hearts are siblings after the photo link, never buttons nested inside links');
 
@@ -50,7 +50,7 @@ $pdo->exec("CREATE TABLE snap_pages (
 $pdo->exec("CREATE TABLE snap_images (
     id INTEGER PRIMARY KEY, img_title TEXT, img_slug TEXT, img_alt TEXT, img_file TEXT,
     img_width INTEGER, img_height INTEGER, img_thumb_square TEXT, img_thumb_aspect TEXT,
-    allow_comments INTEGER DEFAULT 1, img_status TEXT, img_date TEXT)");
+    allow_comments INTEGER DEFAULT 1, img_status TEXT, img_date TEXT, sort_order INTEGER DEFAULT 0)");
 $pdo->exec("CREATE TABLE snap_comments (
     id INTEGER PRIMARY KEY, img_id INTEGER, post_id INTEGER, comment_author TEXT,
     comment_url TEXT, comment_text TEXT, comment_date TEXT, ap_source TEXT,

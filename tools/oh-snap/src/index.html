@@ -17,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'self' tauri: https:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob: https:;">
-    <title>OH SNAP! 0.3.9</title>
+    <title>OH SNAP! 0.3.11</title>
     <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -41,6 +41,7 @@
 
                 <div class="start-actions">
                     <button type="button" id="btn-new-offline" class="btn btn-primary">New Offline Skin</button>
+                    <button type="button" class="btn" data-open-private-effect>Private Effect</button>
                     <button type="button" id="btn-open-project" class="btn">Open Project</button>
                     <button type="button" id="btn-resume-draft" class="btn">Resume Last Draft</button>
                 </div>
@@ -168,6 +169,11 @@
                     <div class="field"><label for="skin-version">Skin version</label><input id="skin-version" value="0.1.0"></div>
                     <div class="field"><label><input id="skin-crossover" type="checkbox"> Enable Other Side crossover</label></div>
                     <div class="field"><label for="skin-crossover-theme">Other Side theme credit</label><input id="skin-crossover-theme" maxlength="80"></div>
+                    <fieldset id="starter-engine-controls" hidden>
+                        <legend>CMS engines</legend>
+                        <p>These engines run when the skin is active in SnapSmack.</p>
+                        <div id="starter-engine-options"></div>
+                    </fieldset>
                     <div class="field"><label for="fixture-site-name">Site name</label><input id="fixture-site-name" value="My Photo Blog"></div>
                     <div class="field"><label for="fixture-post-title">Lead title</label><input id="fixture-post-title" value="The Long Way Home"></div>
                     <div class="field"><label for="fixture-caption">Lead caption</label><textarea id="fixture-caption">A quiet road, late light, and enough time to notice.</textarea></div>
@@ -217,6 +223,7 @@
                     <button class="preview-view-btn" data-view="page">Page</button>
                 </div>
 
+                <button type="button" class="btn" data-open-private-effect>Private Effect</button>
                 <button type="button" class="toolbar-btn" id="btn-open-browser" title="Open in browser">
                     <svg class="icon" viewBox="0 0 16 16"><path d="M6 3H3a1 1 0 00-1 1v9a1 1 0 001 1h9a1 1 0 001-1v-3M10 1h5v5M9 7l6-6"/></svg>
                 </button>
@@ -261,6 +268,38 @@
 
 </div><!-- /#screen-app -->
 
+<dialog id="private-effect" class="private-effect" aria-labelledby="private-effect-title">
+    <div class="private-effect-heading">
+        <h2 id="private-effect-title">Private Effect</h2>
+        <form method="dialog"><button class="btn">Close</button></form>
+    </div>
+    <p>Saved on this computer, separate from your skin. Your description goes to the AI selected in Settings.</p>
+    <form id="private-effect-form">
+        <label for="private-effect-words">Describe the effect</label>
+        <textarea id="private-effect-words" rows="3" placeholder="Make the photo drift and the border glow blue with the sound."></textarea>
+        <button class="btn btn-primary" id="private-effect-make" type="submit">Make Effect</button>
+    </form>
+    <label for="private-effect-saved">Saved private effects</label>
+    <select id="private-effect-saved"><option value="">Choose an effect</option></select>
+    <div class="private-effect-actions">
+        <button class="btn" type="button" id="private-effect-preview" disabled>Preview</button>
+        <button class="btn" type="button" id="private-effect-stop" disabled>Stop Preview</button>
+        <button class="btn" type="button" id="private-effect-save" disabled>Keep on This Computer</button>
+    </div>
+    <p id="private-effect-status" role="status"></p>
+    <section id="private-effect-stage" class="private-effect-stage" aria-label="Private effect preview">
+        <div id="private-effect-photo" role="img" aria-label="Sample landscape"></div>
+        <canvas id="private-effect-drawing" width="480" height="48" aria-label="Effect drawing"></canvas>
+        <div class="private-effect-actions">
+            <button class="btn" type="button" id="private-effect-move">Move Photo</button>
+            <label>Intensity <input id="private-effect-intensity" type="range" value="75"></label>
+        </div>
+    </section>
+    <label>Optional audio from this computer <input id="private-effect-file" type="file" accept="audio/*"></label>
+    <audio id="private-effect-audio" controls hidden></audio>
+    <p>Install on My Site and Send for Review are unavailable in this build.</p>
+</dialog>
+
 <script src="data/skin-kit-contract.js"></script>
 <script src="scripts/native.js"></script>
 <script src="scripts/design-policy.js"></script>
@@ -270,6 +309,8 @@
 <script src="scripts/controls.js"></script>
 <script src="scripts/preview.js"></script>
 <script src="scripts/ai.js"></script>
+<script src="scripts/private-effect-bridge.js"></script>
+<script src="scripts/private-effect.js"></script>
 <script src="scripts/project.js"></script>
 <script src="scripts/help.js"></script>
 <script src="scripts/main.js"></script>

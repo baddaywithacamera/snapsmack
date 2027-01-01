@@ -20,7 +20,7 @@ PKG = Path(w.__file__).resolve().parent
 
 
 def _offline_after_seconds() -> int:
-    m = re.search(r'worker\["online"\]\s*=\s*now\s*-\s*worker\["last_seen"\]\s*<=\s*(\d+)',
+    m = re.search(r'worker\["online"\]\s*=\s*(?:now\s*-\s*worker\["last_seen"\]|age)\s*<=\s*(\d+)',
                   (PKG / "store.py").read_text(encoding="utf-8"))
     assert m, "store.status() no longer states the worker offline threshold"
     return int(m.group(1))

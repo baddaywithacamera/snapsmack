@@ -732,8 +732,8 @@ if ($sub === 'trigram' && $method === 'POST') {
 // SON OF A BATCH — BATCH, PLEASE authoring routes
 // ===========================================================================
 // Native offline GRAMOFSMACK poster. Mirrors smack-post-gram.php's controls
-// EXACTLY (per-image crop/layout in snap_post_images) and accepts client-side
-// 400² + 400px thumbs so the shared host skips its GD pass. Exempt from the
+// EXACTLY (per-image crop/layout in snap_post_images) and accepts desktop
+// thumbnails so the shared host can skip its GD pass. Exempt from the
 // import bazooka (see $uz_is_authoring) but still carousel-mode locked.
 
 // ---------------------------------------------------------------------------
@@ -808,8 +808,13 @@ if ($sub === 'gram/upload' && $method === 'POST') {
     if (!is_dir($dest_dir))  mkdir($dest_dir, 0755, true);
     if (!is_dir($thumb_dir)) mkdir($thumb_dir, 0755, true);
 
-    if (file_exists($dest_dir . '/' . $filename)) {
+    $rel_image = 'img_uploads/' . $year_month . '/' . $filename;
+    $thumb_paths = snapsmack_import_thumb_paths($rel_image);
+    $existing_thumbs = array_filter($thumb_paths, static fn($path) => file_exists($site_root . '/' . $path));
+    if (file_exists($dest_dir . '/' . $filename) || $existing_thumbs) {
         $filename = date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $orig_ext;
+        $rel_image = 'img_uploads/' . $year_month . '/' . $filename;
+        $thumb_paths = snapsmack_import_thumb_paths($rel_image);
     }
     // SS-1151 (PM 13292): the shared admission check before this page stores
     // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
@@ -822,23 +827,26 @@ if ($sub === 'gram/upload' && $method === 'POST') {
     if (!move_uploaded_file($_FILES['image']['tmp_name'], $dest_dir . '/' . $filename)) {
         uz_error(500, 'Failed to save the image. Check img_uploads/ permissions.');
     }
-    $rel_image  = 'img_uploads/' . $year_month . '/' . $filename;
-    // Thumbs are always t_/a_<stem>.jpg so they match gram/post's $valid_thumb
-    // pattern even when the original is .png/.webp.
-    $thumb_stem = pathinfo($filename, PATHINFO_FILENAME);
-
     $resp = ['status' => 'ok', 'path' => $rel_image,
-             'thumb_square' => '', 'thumb_aspect' => ''];
+             'thumb_square' => '', 'thumb_aspect' => '', 'thumb_medium' => ''];
 
-    // Client thumbs are mandatory in the tool; save them under the t_/a_ naming
-    // the skins expect so the server can skip its own GD pass entirely.
     if (!empty($_FILES['thumb_square'])) {
-        $save_strict_jpeg($_FILES['thumb_square'], $thumb_dir, 't_' . $thumb_stem . '.jpg');
-        $resp['thumb_square'] = 'img_uploads/' . $year_month . '/thumbs/t_' . $thumb_stem . '.jpg';
+        $save_strict_jpeg($_FILES['thumb_square'], $thumb_dir, basename($thumb_paths['sq_path']));
+        $resp['thumb_square'] = $thumb_paths['sq_path'];
     }
     if (!empty($_FILES['thumb_aspect'])) {
-        $save_strict_jpeg($_FILES['thumb_aspect'], $thumb_dir, 'a_' . $thumb_stem . '.jpg');
-        $resp['thumb_aspect'] = 'img_uploads/' . $year_month . '/thumbs/a_' . $thumb_stem . '.jpg';
+        $save_strict_jpeg($_FILES['thumb_aspect'], $thumb_dir, basename($thumb_paths['asp_path']));
+        $resp['thumb_aspect'] = $thumb_paths['asp_path'];
+    }
+    // The new optional slot falls back at post time if it cannot be stored.
+    $medium = $_FILES['thumb_medium'] ?? [];
+    if (($medium['error'] ?? null) === UPLOAD_ERR_OK && is_string($medium['tmp_name'] ?? null)
+        && ($medium['size'] ?? 0) > 0 && $medium['size'] <= 20 * 1024 * 1024) {
+        $admitted = snapsmack_image_admit($medium['tmp_name']);
+        if (!empty($admitted['ok']) && $admitted['mime'] === 'image/jpeg'
+            && move_uploaded_file($medium['tmp_name'], $site_root . '/' . $thumb_paths['med_path'])) {
+            $resp['thumb_medium'] = $thumb_paths['med_path'];
+        }
     }
 
     $dim = @getimagesize($dest_dir . '/' . $filename);
@@ -928,6 +936,11 @@ if ($sub === 'gram/post' && $method === 'POST') {
 
     // Belt-and-suspenders: DDL before beginTransaction() (ALTER implicit-commits).
     $pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_alt VARCHAR(500) NULL");
+    try {
+        $pdo->query("SELECT img_thumb_medium FROM snap_images LIMIT 0");
+    } catch (PDOException $e) {
+        $pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_thumb_medium VARCHAR(255) NULL");
+    }
     // Self-heal a drifted snap_posts (missing fedi_enabled etc.) — the cause of the
     // "Unknown column 'fedi_enabled'" 500s on sites that never ran FEDIVERSE.
     snapsmack_gram_ensure_post_columns($pdo);
@@ -939,10 +952,10 @@ if ($sub === 'gram/post' && $method === 'POST') {
             INSERT INTO snap_images (
                 img_slug, img_file, img_title, img_description, img_alt,
                 img_date, img_width, img_height, img_orientation,
-                img_thumb_square, img_thumb_aspect,
+                img_thumb_square, img_thumb_aspect, img_thumb_medium,
                 img_source_file, img_status, sort_order,
                 allow_comments, allow_download, download_url
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         $built = [];  // each: ['image_id'=>, 'style'=>, 'split'=>bool, 'pos'=>]
@@ -960,7 +973,7 @@ if ($sub === 'gram/post' && $method === 'POST') {
             }
             $real = realpath($site_root . '/' . $path);
             $root = realpath($site_root . '/img_uploads');
-            if ($real === false || $root === false || strncmp($real, $root . '/', strlen($root) + 1) !== 0) {
+            if ($real === false || $root === false || !str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
                 uz_error(400, "images[$seq].path must resolve under img_uploads/.");
             }
             $w = (int)($im['width'] ?? 0);
@@ -974,16 +987,16 @@ if ($sub === 'gram/post' && $method === 'POST') {
 
             $st = $style_of($im);
 
-            // Client thumbs are authoritative when valid (path-checked + on
-            // disk) — skip GD; otherwise generate server-side as a fallback.
-            $t_sq = $valid_thumb($im['thumb_square'] ?? '');
-            $t_as = $valid_thumb($im['thumb_aspect'] ?? '');
-            if ($t_sq === '' || $t_as === '') {
-                $gen = snapsmack_generate_thumbs($path, $site_root, SNAPSMACK_THUMB_SQUARE, SNAPSMACK_THUMB_ASPECT_LONG, $st['fx'], $st['fy'], $st['zoom']);
-                if ($gen !== false) {
-                    $t_sq = $t_sq ?: $gen['sq_path'];
-                    $t_as = $t_as ?: $gen['asp_path'];
-                }
+            $thumbs = array_filter([
+                'sq_path' => $valid_thumb($im['thumb_square'] ?? ''),
+                'asp_path' => $valid_thumb($im['thumb_aspect'] ?? ''),
+            ]);
+            $medium_path = snapsmack_import_thumb_paths($path)['med_path'];
+            if (is_file($site_root . '/' . $medium_path)) $thumbs['med_path'] = $medium_path;
+            if (count($thumbs) < 3) {
+                $generated = snapsmack_generate_thumbs($path, $site_root, SNAPSMACK_THUMB_SQUARE,
+                    SNAPSMACK_THUMB_ASPECT_LONG, $st['fx'], $st['fy'], $st['zoom'], imported_thumbs: $thumbs);
+                if ($generated !== false) $thumbs = $generated;
             }
 
             $im_alt = snap_sanitize_alt($im['alt'] ?? '');  // per-image ALT (accessibility)
@@ -991,7 +1004,7 @@ if ($sub === 'gram/post' && $method === 'POST') {
             $img_ins->execute([
                 $img_slug, $path, '', $desc, $im_alt,
                 $post_date, $w, $h, $orient,
-                $t_sq ?: null, $t_as ?: null,
+                $thumbs['sq_path'] ?? null, $thumbs['asp_path'] ?? null, $thumbs['med_path'] ?? null,
                 'sob:' . $img_slug, $status, (int)$seq,
                 $allow_cmt, $allow_dl, $dl_url,
             ]);

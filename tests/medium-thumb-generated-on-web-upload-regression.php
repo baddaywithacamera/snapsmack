@@ -146,10 +146,9 @@ if ($exec === false || $execEnd === false) {
     }
 }
 
-// --- 6. and the desktop upload paths are NOT changed ---------------------
-// The owner's companion rule: SYBU makes m_ on the desktop under SS-1371. If
-// the shared generator started making it for every caller, the server would be
-// doing desktop work on shared hosting, which is the thing he ruled out.
+// --- 6. Desktop handoffs can request fallback only for missing slots ------
+// Ordinary callers keep the existing square/aspect contract. Desktop uploads
+// can supply an explicit array of already-stored derivatives under SS-1451.
 $gen = (string)@file_get_contents(dirname(__DIR__) . '/core/thumb-generator.php');
 $genStart = strpos($gen, 'function snapsmack_generate_thumbs(');
 $genBody = $genStart === false ? '' : substr($gen, $genStart, 6000);
@@ -159,6 +158,42 @@ if ($genBody === '') {
     $failures[] = 'the shared generator now writes m_ for every caller, which '
         . 'puts desktop-upload work on the server -- the opposite of the '
         . 'companion rule. Step (c) is web uploads only.';
+}
+if (extension_loaded('gd')) {
+    $fixture = sys_get_temp_dir() . '/ss1451-thumbs-' . bin2hex(random_bytes(8));
+    mkdir($fixture);
+    try {
+        $source = imagecreatetruecolor(1200, 800);
+        imagepng($source, $fixture . '/original.png');
+        unset($source);
+        $plain = snapsmack_generate_thumbs('original.png', $fixture);
+        $paths = snapsmack_import_thumb_paths('original.png');
+        if (!is_array($plain) || isset($plain['med_path']) || is_file($fixture . '/' . $paths['med_path'])) {
+            $failures[] = 'ordinary callers must still generate only square and aspect thumbnails';
+        }
+
+        // Deliberately different pixels make an accidental rewrite detectable.
+        $custom = imagecreatetruecolor(400, 400);
+        imagefill($custom, 0, 0, imagecolorallocate($custom, 0, 175, 0));
+        $square = $fixture . '/' . $paths['sq_path'];
+        imagejpeg($custom, $square, 80);
+        unset($custom);
+        $squareBefore = file_get_contents($square);
+        $completed = snapsmack_generate_thumbs('original.png', $fixture, imported_thumbs: ['sq_path' => $paths['sq_path']]);
+        $medium = @getimagesize($fixture . '/' . $paths['med_path']);
+        $aspect = @getimagesize($fixture . '/' . $paths['asp_path']);
+        if (($completed['med_path'] ?? '') !== $paths['med_path']
+            || !$medium || [$medium[0], $medium[1]] !== [600, 400]
+            || !$aspect || [$aspect[0], $aspect[1]] !== [900, 600]
+            || $squareBefore !== file_get_contents($square)) {
+            $failures[] = 'desktop fallback must preserve the supplied square and generate only missing aspect and medium JPEGs';
+        }
+    } finally {
+        foreach (glob($fixture . '/thumbs/*') ?: [] as $file) unlink($file);
+        if (is_dir($fixture . '/thumbs')) rmdir($fixture . '/thumbs');
+        if (is_file($fixture . '/original.png')) unlink($fixture . '/original.png');
+        rmdir($fixture);
+    }
 }
 
 // --- 7. THE PATH SEAN ACTUALLY POSTS THROUGH -----------------------------
@@ -182,20 +217,27 @@ foreach (['core/image-ingest.php', 'smack-post-solo.php'] as $pathFile) {
         $failures[] = "could not read {$pathFile}";
         continue;
     }
-    // THE WRITE, not just the string. Checking that "'m_' . $new_file_name"
-    // appears anywhere passed a mutation that pointed the encoder at 'x_' and
-    // left the is_file guard and the recorded path reading m_: every post
-    // would then store a path to a file that was never written. The production
-    // writer dispatches all three formats from the upload's MIME type.
-    if (!preg_match('/snap_icc_encode\(\$m_thumb,\s*\$thumb_dir \. \x27m_\x27 \. \$new_file_name,\s*\$mime,/',
-                    $src)) {
+    // Check the production destination, not just a mention of the m_ prefix.
+    // The real Solo upload fixture also checks a failed thumbnail write.
+    $isSolo = $pathFile === 'smack-post-solo.php';
+    $writesMedium = $isSolo
+        ? str_contains($src, "'medium' => ['m_', snap_medium_thumb_box(")
+            && str_contains($src, '$thumb_name = $prefix . $new_file_name;')
+            && str_contains($src, '$dest = $thumb_dir . $thumb_name;')
+            && str_contains($src, 'snap_icc_encode($thumb, $dest, $mime,')
+        : preg_match('/snap_icc_encode\(\$m_thumb,\s*\$thumb_dir \. \x27m_\x27 \. \$new_file_name,\s*\$mime,/', $src);
+    if (!$writesMedium) {
         $failures[] = "{$pathFile} does not send the medium thumbnail to the shared encoder at an m_ path";
     }
     if (strpos($src, 'snap_medium_thumb_box(') === false) {
         $failures[] = "{$pathFile} repeats the geometry instead of calling the "
             . 'one function the tests above cover, so the two paths can drift';
     }
-    if (!preg_match('/is_file\(\$thumb_dir \. \x27m_\x27/', $src)) {
+    $checksDestination = $isSolo
+        ? str_contains($src, '$thumb_paths[$kind] = $stored && is_file($dest) ?')
+            && str_contains($src, '$db_thumb_medium = $thumb_paths[\'medium\'];')
+        : preg_match('/is_file\(\$thumb_dir \. \x27m_\x27/', $src);
+    if (!$checksDestination) {
         $failures[] = "{$pathFile} records the m_ path without checking the "
             . 'file exists; a failed write would put a 404 in a srcset';
     }

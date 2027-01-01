@@ -106,12 +106,14 @@ function openMosaicModal() {
             // SS-1757: no inline handlers. The list's one delegated click
             // listener inserts the row's mosaic; the hover is CSS
             // (.mosaic-picker-row:hover in admin-theme-geometry-master.css).
+            var mosaicCode = '[mosaic:' + id + ']';
+            mosaicCode = window.SnapShortcodeVocabulary?.format(mosaicCode) ?? mosaicCode;
             html += '<div class="mosaic-picker-row" data-mosaic-id="' + id + '" style="'
                   + 'cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:3px;'
                   + 'margin-bottom:6px;transition:background .15s;">'
                   + '<div style="display:flex;justify-content:space-between;align-items:center;">'
                   + '<span style="font-size:13px;">' + mosaicEsc(m.title) + '</span>'
-                  + '<code style="font-size:11px;color:var(--dim);">[mosaic:' + id + ']</code>'
+                  + '<code style="font-size:11px;color:var(--dim);">' + mosaicEsc(mosaicCode) + '</code>'
                   + '</div>'
                   + '<div class="mosaic-picker-photos" style="display:flex;gap:4px;margin-top:8px;overflow:hidden;">' + strip + '</div>'
                   + '</div>';
@@ -125,6 +127,7 @@ function closeMosaicModal() {
 }
 function insertMosaic(id) {
     var sc = '[mosaic:' + id + ']';
+    sc = window.SnapShortcodeVocabulary?.format(sc) ?? sc;
     var ta = document.getElementById('long-content');
     var start = ta.selectionStart, end = ta.selectionEnd;
     var before = ta.value.substring(0, start);
@@ -378,7 +381,8 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
         // are already in the bucket.
         pendingDragId = tile.hasAttribute('data-pick') ? id : null;
         e.dataTransfer.clearData();   // drop the browser's own URL and HTML for the <img>
-        e.dataTransfer.setData('text/plain', '\n\n[img:g' + id + '|full|center|100]\n\n');
+        var code = '[img:g' + id + '|full|center|100]';
+        e.dataTransfer.setData('text/plain', '\n\n' + (window.SnapShortcodeVocabulary?.format(code) ?? code) + '\n\n');
         e.dataTransfer.effectAllowed = 'copy';
     });
     // dropEffect on dragend is 'none' when the drag was cancelled or dropped

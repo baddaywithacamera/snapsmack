@@ -18,6 +18,7 @@ require_once __DIR__ . '/skin-manifest.php';
 require_once __DIR__ . '/public-favicon.php';
 require_once __DIR__ . '/public-skin-presentation.php';
 require_once __DIR__ . '/public-route-aliases.php';
+require_once __DIR__ . '/public-repository.php';
 require_once __DIR__ . '/indieweb.php';
 if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
 
@@ -160,15 +161,17 @@ function snapsmack_prepare_crop_circles(PDO $pdo, array $settings, array $manife
         'categories' => ['SELECT id, cat_name AS label FROM snap_categories WHERE show_in_archive = 1 ORDER BY cat_name', 'cat'],
         'albums' => ['SELECT id, album_name AS label FROM snap_albums ORDER BY album_name', 'alb'],
         'collections' => ['SELECT id, title AS label FROM snap_collections ORDER BY title', 'col'],
-        'photographer' => ["SELECT u.id, u.username AS label FROM snap_users u WHERE EXISTS (SELECT 1 FROM snap_images i WHERE i.user_id=u.id AND i.img_status='published') ORDER BY u.username", 'usr'],
     ] as $label => [$sql, $type]) {
         try {
             $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-            if ($label === 'photographer' && count($rows) < 2) continue;
             if ($rows) $model['filters'][] = ['label' => $label, 'type' => $type, 'items' => $rows];
         } catch (Throwable $e) {
             // Optional taxonomy tables differ on old installs; omit unavailable groups.
         }
+    }
+    $photographers = (new SnapPublicRepository($pdo))->publicPhotographers();
+    if (count($photographers) > 1) {
+        $model['filters'][] = ['label' => 'photographer', 'type' => 'usr', 'items' => $photographers];
     }
 
     if (($settings['social_dock_enabled'] ?? '0') === '1') {
@@ -227,6 +230,7 @@ function snapsmack_prepare_slickr_profile(PDO $pdo, array $settings, array $navi
 {
     $profile = [
         'cover_url' => '', 'location' => trim((string)($settings['slickr_location'] ?? '')),
+        'calendar_enabled' => !empty($settings['archive_calendar_enabled']),
         'photo_count' => 0, 'photo_views' => 0, 'photostream_views' => 0,
         'album_views' => 0, 'total_views' => 0, 'launch_year' => 0,
         'cover_pos_x' => max(0, min(100, (int)($settings['slickr_cover_pos_x'] ?? 50))),
@@ -989,6 +993,7 @@ function snapsmack_archive_grid_metrics(array $settings, string $grid_layout): a
         'cols' => $cols,
         'step' => $step,
         'thumb_width' => $map[$grid_layout][$step] ?? $map['square']['m'],
+        'saved_layout' => (string)($settings['_saved_archive_thumb_style'] ?? ''),
         // The complete grid class for the resolved style, so a layout prints
         // one value instead of hardcoding one. TRUE GRIT's layout carries
         // class="square-grid archive-grid h-feed tg-grid" written in by hand,

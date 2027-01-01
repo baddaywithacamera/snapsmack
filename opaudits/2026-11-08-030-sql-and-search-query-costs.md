@@ -50,4 +50,10 @@ The review also corrected earlier claims: listing exclusion flags concern discov
 
 Prepared by Codex from the Muse SQL sweep and repository evidence. Status: **OPEN**.
 
+## Report updates
+
+**Update, 5 December 2026.** The three high-priority query repairs were present in the signed 0.7.1015D source. The later benchmarked branch changes, production timings and complete search behavior still needed separate verification.
+
+**Edition note, 30 December 2026.** The condensed edition, prepared on 9 November, recorded nine benchmark executions at an earlier branch commit. The later reviewed branch tip ran fourteen in isolation. Neither count verifies an installed site or closes a security audit. Codex, an AI agent, prepared this edition note.
+
 <!-- ===== SNAPSMACK EOF ===== -->

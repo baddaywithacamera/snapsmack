@@ -76,6 +76,18 @@ sfi_test(is_array($r) && ($r['post']['show_featured_image'] ?? null) === 1,
 sfi_test(($r['post']['featured_image_path'] ?? '') !== '',
     'and its cover path is still provided');
 
+$pdo->exec("CREATE TABLE snap_users (id INTEGER PRIMARY KEY, username TEXT, display_name TEXT)");
+$pdo->exec("INSERT INTO snap_users VALUES (1,'private-login','Photo Writer'), (2,'another-login','')");
+$pdo->exec("UPDATE snap_posts SET user_id=1 WHERE id=1");
+$pdo->exec("UPDATE snap_posts SET user_id=2 WHERE id=2");
+$siteIdentity = ['site_author' => 'Site Owner'];
+$named = snapsmack_smacktalk_single($pdo, $siteIdentity, '/', 'shown', 0);
+$unnamed = snapsmack_smacktalk_single($pdo, $siteIdentity, '/', 'hidden', 0);
+sfi_test(($named['author'] ?? null) === 'Photo Writer', 'the assigned writer display name reaches the public story');
+sfi_test(($unnamed['author'] ?? null) === 'Site Owner', 'an empty display name falls back to the public site author');
+$anonymous = snapsmack_smacktalk_single($pdo, [], '/', 'hidden', 0);
+sfi_test(($anonymous['author'] ?? null) === '', 'an empty display name without a site author never exposes the login');
+
 $r = snapsmack_smacktalk_single($pdo, [], '/', 'hidden', 0);
 sfi_test(is_array($r) && ($r['post']['show_featured_image'] ?? null) === 0,
     'THE FAULT: a post with the box UNTICKED reaches the view with show_featured_image = 0');

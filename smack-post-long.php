@@ -19,6 +19,7 @@ require_once 'core/auth-smack.php';
 require_once 'core/app-mode.php';
 require_once 'core/snap-tags.php';
 require_once 'core/bucket.php';
+require_once 'core/shortcode-vocabulary.php';
 
 if (!isset($settings)) {
     $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -88,13 +89,14 @@ function smack_autop_long(string $text): string {
     $chunks = preg_split('/\n\n+/', $text, -1, PREG_SPLIT_NO_EMPTY);
     foreach ($chunks as &$chunk) {
         $trimmed = trim($chunk);
+        $code = snap_normalize_greycodes($trimmed);
         if (str_starts_with($trimmed, '<!--BLOCK:')) {
             $chunk = $trimmed;
-        } elseif (preg_match('/^\[img:\s*g?\s*\d+(?:\s*\|[^\]]*)*\]$/', $trimmed)) {
+        } elseif (preg_match('/^\[img:\s*g?\s*\d+(?:\s*\|[^\]]*)*\]$/', $code)) {
             $chunk = $trimmed;
-        } elseif (preg_match('/^\[mosaic:\d+\]$/', $trimmed)) {
+        } elseif (preg_match('/^\[mosaic:\d+\]$/', $code)) {
             $chunk = $trimmed;
-        } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $trimmed)) {
+        } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $code)) {
             $chunk = $trimmed;
         } else {
             $chunk = '<p>' . nl2br($trimmed) . '</p>';

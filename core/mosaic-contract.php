@@ -89,17 +89,21 @@ const SMACKPRESS_MOSAIC_EMPHASIS = ['natural', 'auto', 'balanced', 'portrait', '
  * @return array{posts: int[], pages: int[]}
  */
 function smackpress_mosaic_references(PDO $pdo, int $mosaic_id): array {
+    require_once __DIR__ . '/shortcode-vocabulary.php';
     $pattern = '/\[mosaic:\s*' . $mosaic_id . '\s*(?:\s+width=\d{2,4})?\s*\]/i';
     $found = ['posts' => [], 'pages' => []];
-    foreach ([['posts', 'snap_posts'], ['pages', 'snap_pages']] as [$key, $table]) {
+    $grey = '%{{' . (snap_shortcode_names()['mosaic'] ?? 'mosaic') . ':%';
+    foreach (array_keys($found) as $key) {
         try {
-            $stmt = $pdo->prepare("SELECT id, content FROM {$table} WHERE content LIKE ?");
-            $stmt->execute(['%[mosaic:%']);
+            $stmt = $key === 'posts'
+                ? $pdo->prepare('SELECT id, content FROM snap_posts WHERE content LIKE ? OR content LIKE ?')
+                : $pdo->prepare('SELECT id, content FROM snap_pages WHERE content LIKE ? OR content LIKE ?');
+            $stmt->execute(['%[mosaic:%', $grey]);
         } catch (PDOException $e) {
             continue;   // A table this install does not have cannot hold a reference.
         }
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            if (preg_match($pattern, (string)$row['content'])) {
+            if (preg_match($pattern, snap_normalize_greycodes((string)$row['content']))) {
                 $found[$key][] = (int)$row['id'];
             }
         }

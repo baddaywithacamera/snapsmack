@@ -11,6 +11,7 @@
 // SNAPSMACK_EOF_HEADER: preserve the canonical EOF marker below.
 use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use std::borrow::Cow;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -52,13 +53,20 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
-        .setup(|_app| {
+        .setup(|app| {
+            let config = &app.config().app.windows[0];
+            let _window = tauri::WebviewWindowBuilder::from_config(app, config)?
+                .on_web_resource_request(|request, response| {
+                    // Replace only this built-in sandbox document. Its own policy
+                    // allows the worker but does not inherit the privileged UI policy.
+                    if request.uri().path() == "/private-effect-runner.html" && response.status().is_success() {
+                        *response.body_mut() = Cow::Borrowed(include_bytes!("../../src/private-effect-runner.html"));
+                        response.headers_mut().remove(tauri::http::header::CONTENT_LENGTH);
+                        response.headers_mut().remove(tauri::http::header::CONTENT_SECURITY_POLICY);
+                    }
+                }).build()?;
             #[cfg(debug_assertions)]
-            {
-                // Open DevTools automatically in dev mode.
-                let window = _app.get_webview_window("main").unwrap();
-                window.open_devtools();
-            }
+            _window.open_devtools();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -169,8 +177,23 @@ fn validate_package_files(files: &[PackageFile]) -> Result<(), String> {
     }) {
         return Err("Other Side theme credit requires crossover and a name of at most 80 characters.".into());
     }
-    for field in ["require_scripts", "require_styles"] {
-        if !manifest[field].as_array().is_some_and(|a| a.is_empty()) { return Err("This starter does not support additional engine dependencies.".into()); }
+    let bundled_contract = include_str!("../../src/data/skin-kit-contract.js");
+    let contract_json = bundled_contract.lines()
+        .find_map(|line| line.strip_prefix("window.OH_SNAP_CONTRACT = "))
+        .and_then(|line| line.strip_suffix(';'))
+        .ok_or("Bundled starter contract is unavailable.")?;
+    let contract: serde_json::Value = serde_json::from_str(contract_json).map_err(|e| e.to_string())?;
+    let supported = contract["supported_scripts"].as_object().ok_or("No starter engine catalogue.")?;
+    let scripts = manifest["require_scripts"].as_array().ok_or("Invalid engine dependency list.")?;
+    let mut seen_scripts = std::collections::HashSet::new();
+    for script in scripts {
+        let handle = script.as_str().ok_or("Invalid engine dependency.")?;
+        if !supported.contains_key(handle) || !seen_scripts.insert(handle) {
+            return Err("Unknown or duplicate starter engine dependency.".into());
+        }
+    }
+    if !manifest["require_styles"].as_array().is_some_and(|styles| styles.is_empty()) {
+        return Err("Shared styles are supplied by the selected starter engines.".into());
     }
     for item in files.iter().filter(|f| f.path == "style.css") {
         let clean: String = item.content.to_ascii_lowercase().chars().filter(|c| !c.is_whitespace()).collect();
@@ -249,6 +272,19 @@ mod tests {
         let mut changed=files();changed[0].content="{\"schema_version\":1}".into();assert!(validate_package_files(&changed).is_err());
         let mut changed=files();changed[2].path="helper.php".into();assert!(validate_package_files(&changed).is_err());
         let mut changed=files();changed[2].content="body{background:url (//bad.invalid/x)}".into();assert!(validate_package_files(&changed).is_err());
+    }
+    #[test]
+    fn accepts_only_catalogue_engine_handles() {
+        let mut package = files();
+        let mut manifest: serde_json::Value = serde_json::from_str(&package[0].content).unwrap();
+        manifest["require_scripts"] = serde_json::json!(["smack-mosaic", "smack-lightbox"]);
+        package[0].content = manifest.to_string();
+        assert!(validate_package_files(&package).is_ok());
+        for invalid in [serde_json::json!(["unknown-engine"]), serde_json::json!(["smack-mosaic", "smack-mosaic"])] {
+            manifest["require_scripts"] = invalid;
+            package[0].content = manifest.to_string();
+            assert!(validate_package_files(&package).is_err());
+        }
     }
     #[test]
     fn actual_frontend_packages_export_to_readable_zips() {

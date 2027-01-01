@@ -103,6 +103,7 @@ if (!$smackpress_actor) {
 // shared destination-domain surface, not shared authorization.
 $sub = preg_replace('#^(smackpress|bloggerflogger)/?#', '', $route);
 $method = $_SERVER['REQUEST_METHOD'];
+require_once __DIR__ . '/shortcode-vocabulary.php';
 
 // Require the longform helper functions from smack-post-long.php without
 // rendering its HTML — include only if not already loaded.
@@ -117,7 +118,7 @@ if (!function_exists('smack_autop_long')) {
         if (preg_match(
             '/^\s*(?:\[(?:img|mosaic|spacer):[^\]]+\]\s*)*'
             . '<(?:p|h[1-6]|ul|ol|blockquote|figure|div|section|article|header|main|aside|nav)\b/i',
-            $text
+            snap_normalize_greycodes($text)
         )) return $text;
         $text = preg_replace('/(\[img:[^\]]+\])\s*\n+/', '$1', $text);
         $text = preg_replace('/(\[mosaic:\d+(?:\s+width=\d{2,4})?\])\s*\n+/', '$1', $text);
@@ -125,11 +126,12 @@ if (!function_exists('smack_autop_long')) {
         $chunks = preg_split('/\n\n+/', $text, -1, PREG_SPLIT_NO_EMPTY);
         foreach ($chunks as &$chunk) {
             $trimmed = trim($chunk);
-            if (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $trimmed)) {
+            $code = snap_normalize_greycodes($trimmed);
+            if (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $code)) {
                 $chunk = $trimmed;
-            } elseif (preg_match('/^\[mosaic:\d+(?:\s+width=\d{2,4})?\]$/', $trimmed)) {
+            } elseif (preg_match('/^\[mosaic:\d+(?:\s+width=\d{2,4})?\]$/', $code)) {
                 $chunk = $trimmed;
-            } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $trimmed)) {
+            } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $code)) {
                 $chunk = $trimmed;
             } else {
                 $chunk = '<p>' . nl2br(htmlspecialchars($trimmed, ENT_NOQUOTES)) . '</p>';
@@ -528,7 +530,7 @@ function smackpress_bucket_ids(array $body, string $content_html, ?int $featured
     $ids = [];
     if ($explicit !== null) {
         foreach ($explicit as $id) $ids[] = (int)$id;
-    } elseif (preg_match_all('/\[img:\s*g?\s*(\d+)/i', $content_html, $mm)) {
+    } elseif (preg_match_all('/\[img:\s*g?\s*(\d+)/i', snap_normalize_greycodes($content_html), $mm)) {
         // Matches both [img:gID] (SMACKPRESS's gallery form) and plain [img:ID];
         // the captured digits are the snap_images id in either case (see parser.php).
         foreach ($mm[1] as $id) $ids[] = (int)$id;
@@ -1389,7 +1391,8 @@ if (preg_match('#^pages/(\d+)$#', $sub, $m) && $method === 'GET') {
     if (!$page) smackpress_error(404, 'Page not found.');
 
     $ids = [];
-    if (preg_match_all('/\[img:\s*g?\s*(\d+)(?:\s*\|[^\]]*)?\]/i', (string)$page['content'], $matches)) {
+    $media_body = snap_normalize_greycodes((string)$page['content']);
+    if (preg_match_all('/\[img:\s*g?\s*(\d+)(?:\s*\|[^\]]*)?\]/i', $media_body, $matches)) {
         foreach ($matches[1] as $value) {
             $id = (int)$value;
             if ($id > 0 && !in_array($id, $ids, true)) $ids[] = $id;

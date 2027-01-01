@@ -342,4 +342,53 @@ def test_masking_without_a_layer_offers_to_make_one(tmp_path, monkeypatch):
         window.close()
 
 
+def test_continuous_mask_painting_defers_full_encode_and_matches_red_wash(tmp_path, monkeypatch):
+    window = _opened_window(tmp_path, size=(1200, 900))
+    try:
+        layer = _with_mask_layer(window)
+        window.show_mask_wash.setChecked(True)
+        APP.processEvents()
+
+        encode_calls = 0
+        real_mask_to_text = editor_engine._mask_to_text
+
+        def counted_mask_to_text(mask):
+            nonlocal encode_calls
+            encode_calls += 1
+            return real_mask_to_text(mask)
+
+        monkeypatch.setattr(editor_engine, "_mask_to_text", counted_mask_to_text)
+
+        started = time.perf_counter()
+        moves = 15
+        for step in range(moves):
+            x = 0.2 + 0.04 * step
+            window._paint_canvas_mask(x, 0.5, False)
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+
+        # Pointer moves must not full-PNG-encode the mask on every move.
+        assert encode_calls == 0
+        assert window._canvas_mask_dirty is True
+        assert elapsed_ms < 500.0
+
+        # Incremental red-wash overlay must match full-canvas red_wash pixel-for-pixel.
+        from slapper_qt import mask_brush as mask_brush_module
+        expected_wash = mask_brush_module.red_wash(window._canvas_mask, tint_white=False)
+        assert expected_wash is not None
+        assert window.view._mask_overlay is not None
+        assert window.view._mask_overlay.size() == expected_wash.size()
+        cx = int(0.4 * expected_wash.width())
+        cy = expected_wash.height() // 2
+        assert window.view._mask_overlay.pixel(cx, cy) == expected_wash.pixel(cx, cy)
+
+        # Completing the stroke persists the exact painted mask.
+        window._paint_canvas_mask(0.8, 0.5, True)
+        assert encode_calls == 1
+        assert window._canvas_mask_dirty is False
+        persisted = _stored_mask(layer)
+        assert list(persisted.getdata()) == list(window._canvas_mask.getdata())
+    finally:
+        window.close()
+
+
 # ===== SNAPSMACK EOF =====

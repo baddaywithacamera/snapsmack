@@ -14,36 +14,32 @@ $faq_lede    = 'How techie you need to be, what it needs, what it runs on, and w
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-how-techie">
                 <h3>How techie do I have to be to run this?</h3>
-                <p>Honestly? Not very.</p>
-                <p>If you've ever installed WordPress yourself (not watched someone do it, actually done it), you're overqualified. The installer is browser-based and walks you through everything. If you can fill out a form, you can get SNAPSMACK running.</p>
-                <p>Making it look the way you want doesn't require touching a line of code either. Every skin ships with sliders for spacing, font pickers, and colour pickers. You click until it looks right. That's the whole job.</p>
-                <p>If you want to get your hands dirty with CSS, the door is open. But nobody's going to make you.</p>
-                <p>We're also currently producing video tutorials that walk you through the whole process start to finish, for those who'd rather watch someone do it first.</p>
+                <p>Honestly? Not very. If you've ever installed WordPress yourself — actually done it, not watched someone — you're overqualified. The installer is browser-based and walks you through it; if you can fill out a form, you can get SNAPSMACK running. Making it look your way needs no code: every skin ships sliders, font pickers and colour pickers. Click until it looks right. CSS door is open if you want it; nobody makes you. Video tutorials are coming in 2027.</p>
+            </div>
+
+            <div class="qa" id="q-requirements">
+                <h3>What do I need to run SNAPSMACK?</h3>
+                <p>PHP 8.3 or newer. MySQL 5.7 / MariaDB equivalent or newer. Disk for your image archive; modest RAM; it runs on cheap shared hosting. No Docker, no Node, no build step, no Composer, no CI pipeline: upload, configure, go. Note the PHP floor: a host running an old WordPress on old PHP does not automatically run SNAPSMACK — check the PHP version first. Server platform: LAMP (Linux, Apache, MySQL/MariaDB, PHP 8.3+). Nginx with PHP-FPM is tester-run and provisional, not officially supported yet. WIMP (Windows/IIS) is not supported and not going to be; don't file bug reports. Desktop companion apps: Windows 10+ and native Linux builds for recent distributions, per tool — check the tool, not a blanket promise; SNAP HQ is currently Windows-only. macOS: see below.</p>
             </div>
 
             <div class="qa" id="q-resources">
                 <h3>Resources needed?</h3>
-                <p>PHP 8.3 or newer. MySQL 5.7 or MariaDB equivalent or newer. Enough disk space for your image archive. Modest RAM: SNAPSMACK runs comfortably on the cheapest shared-host plans.</p>
-                <p>A fresh SNAPSMACK install is approximately 6MB. With a full skin library loaded it stays under 10MB. The software footprint is negligible: plan your disk around your image archive, not the CMS. A prolific photographer running a busy site for a year can easily hit 15GB of images. That's on you and your hosting plan, not us.</p>
-                <p>No Docker. No Node. No build step. No Composer. No package manager. No CI pipeline. Upload, configure, go.</p>
-                <p>If your host runs WordPress, it runs SNAPSMACK. If your host runs WordPress badly, odds are it will still run SNAPSMACK well.</p>
+                <p>See <a href="#q-requirements">What do I need to run SNAPSMACK?</a></p>
             </div>
 
             <div class="qa" id="q-platforms">
                 <h3>Platforms supported?</h3>
-                <p><strong>Server.</strong> LAMP. Linux, Apache, MySQL/MariaDB, PHP 8.3 or newer. Nginx with PHP-FPM works in principle and several testers run it. Officially supported once it's been through enough cycles to call it tested. WIMP (Windows, IIS, MySQL, PHP) can go eat a bag of dicks. Not supported. Not going to be. Don't file bug reports. See "Does SNAPSMACK run on macOS?" for the other platform we don't build for, and why.</p>
-                <p><strong>Desktop Companion Apps.</strong> Windows 10 and up, plus native Linux builds for recent distributions. macOS is not supported. See "Does SNAPSMACK run on macOS?" for why we do not build for it.</p>
+                <p>See <a href="#q-requirements">What do I need to run SNAPSMACK?</a></p>
             </div>
 
             <div class="qa" id="q-mobile">
                 <h3>Why such limited mobile support?</h3>
-                <p>SNAPSMACK is circa 2001&ndash;2005 throwback software. There were no smartphones, people looked at images on large, chonky displays, and life was perfect. To those who say it is 2026 now, you're right, so we do offer LIMITED mobile support instead of telling mobile users to FOAD, but there are limits. Also, we've seen the ugly 70s fashions in your closet so you don't get to lecture us about missing an older era.</p>
-                <p>We support tablets with larger screens just fine. For phones you get exactly one mobile skin (PHOTOGRAM) and that's the whole of it; everything else assumes a proper display. SNAPSMACK is built to be <em>seen</em>, on a screen big enough to do the photography justice. It's too big to fit in your girly pocket.</p>
+                <p>SNAPSMACK is circa 2001–2005 throwback software, built to be seen on a screen big enough to do the photography justice. Tablets with larger screens: fine. Phones: reading works, GRAMOFSMACK serves PHOTOGRAM, and posting from your phone is a real thing, not a promise — SMACK THAT APP UP is a Progressive Web App you install from your own site; it opens the posting screen for your install, one photo, a carousel, or a longform post depending on your mode. Honest limits: you need a connection to sign in and publish, there is no offline posting queue, and SMACKTHEMUP publishes from the desktop only. That is the shape of it, not every skin on every phone.</p>
             </div>
 
             <div class="qa" id="q-mobile-app">
                 <h3>Will there be a mobile app for posting?</h3>
-                <p>Eventually, yes. A Progressive Web App (PWA) is in the works for open beta.</p>
+                <p>See <a href="#q-mobile">Why such limited mobile support?</a></p>
             </div>
 
             <div class="qa" id="q-companion-apps">
@@ -55,28 +51,18 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-macos">
                 <h3>Does SNAPSMACK run on macOS?</h3>
-                <p>No. SNAPSMACK's desktop tools are built for Windows and Linux only. Windows and Linux are free to develop for. Apple's platform isn't: it charges developers to build, to renew each year, and to ship each release, for software we give away for free. We can't justify paying rent at every gate to hand you a free tool. And no, we won't take donations to change that. This is free and staying free.</p>
-                <p>The CMS itself runs fine in any browser, so Mac users can absolutely use SNAPSMACK sites. It's only the desktop suite that's Windows/Linux. The main missing feature is backups: those are desktop-only because online backups shred shared hosts. There's just no way around that.</p>
-                <p>If you're an Apple developer and you want the desktop tools on Mac, the repo is <a href="https://github.com/baddaywithacamera/snapsmack">right here</a>. Help yourself. Just remember: if you port them, you own the support for them, not us. We can't test or fix what we can't run.</p>
+                <p>No native desktop suite for macOS. Windows and Linux are free to develop for; Apple charges developers to build, renew yearly and ship each release, for software we give away free. We can't justify paying rent at every gate to hand you a free tool, and we won't take donations to change that. The CMS itself runs in any browser, so Mac users can run and use SNAPSMACK sites. What Mac users don't get is the desktop backup tool — and that is not a dead end: dump the database and copy the files yourself from your host's control panel, on a schedule you keep. Online backups shred shared hosts, which is why backup lives on your computer, not the website. Apple developer who wants the tools on Mac? The repo is right here; port them and you own the support. We can't test or fix what we can't run.</p>
             </div>
 
             <div class="qa" id="q-install-modes">
                 <h3>Why can't I switch install modes?</h3>
-                <p>SNAPSMACK ships in four install personalities: SMACKONEOUT (single-user photoblog), GRAMOFSMACK (a faithful 2016-Instagram-clone with three-across grids and carousel posts up to ten images deep), SMACKTALK (essays and pages alongside the photoblog), and SMACKTHEMUP (Picasa-style public albums for friends and family, managed from SNAP SLAPPER, no fediverse). You pick one when you install. You don't switch later.</p>
-                <p>This is deliberate. Each mode has its own database conventions, its own admin behaviours, its own assumptions about what a post is, its own visible feature set. Letting installs toggle between them would mean every feature has to handle four modes plus every transition state between them. That is the road to bloat and to the kind of bugs that don't get found until somebody loses data.</p>
-                <p>Pick the install mode that fits the site you're building. If the site changes shape later, install fresh in the new mode and move what maps cleanly by hand. There will not be an automatic mode switcher: a ten-image GRAMOFSMACK carousel has no honest translation into a one-image SMACKONEOUT post, and turning it into SMACKTALK would require the software to invent editorial structure or discard your work. We're not going to pretend otherwise.</p>
+                <p>Four install personalities, pick one at install, no switching later: SMACKONEOUT (single photoblog), GRAMOFSMACK (2016-Instagram shape: three-across grids, carousels up to ten), SMACKTALK (essays and pages alongside the photoblog), SMACKTHEMUP (Picasa-style public albums, managed from SNAP SLAPPER, no Fediverse). Those four are the user modes; there is no fifth personality hiding in the installer. Each mode has its own database conventions and assumptions about what a post is; toggling would mean handling four modes plus every transition state — the road to bloat and data-loss bugs. If your site changes shape, install fresh and move what maps cleanly by hand; a ten-image carousel has no honest translation into a one-image post and we won't pretend otherwise.</p>
             </div>
 
             <div class="qa" id="q-skins">
                 <h3>How do skins work?</h3>
-                <p>SNAPSMACK ships with a skin gallery. You pick one, apply it, configure it. There are skins for traditional photoblog layouts, Instagram-style grids, gallery walls, newspaper-style typography, art-deco black-and-white, and several others. New skins are added over time.</p>
-                <p>Architecturally: a skin is a CSS stylesheet, a manifest file, and a layout template. The JavaScript that makes archives, lightboxes, calendars, galleries, sliders, and the rest actually work lives in the CMS itself, not in the skin. Skins declare which engines they want by name. The CMS provides them.</p>
-                <p>Skins cannot ship their own PHP behaviour or JavaScript. There is no local-development bypass and review does not turn skin code into trusted code. The same strict package gate applies to every skin, regardless of author or signature. If a design needs behaviour, it declares a reviewed engine supplied by the CMS.</p>
-                <p>If they're helping in the kitchen, they use our knife.</p>
-                <p>Want to build your own skin? Developers can work from the skin development guide. If you don't have dev skills but want something custom, OH SNAP is a skin design tool that doesn't require you to write a line of code. Both paths lead to the gallery if the work is good.</p>
-                <p>See <a href="buzzers.php">BUZZERS!</a> for why the JS policy matters and what it protects you from.</p>
+                <p>SNAPSMACK ships with a skin gallery: pick one, apply it, configure it — traditional photoblog layouts, Instagram-style grids, gallery walls, newspaper typography, art-deco black-and-white, more added over time. Architecturally a skin is a stylesheet, a manifest and a layout template. The JavaScript lives in the CMS, not the skin; skins declare which reviewed engines they want by name and the CMS provides them. Gallery skins cannot ship their own PHP behaviour or JavaScript. Every Gallery package goes through the same strict gate regardless of author or signature; older legacy installs may not meet today's gate, which is an argument for updating, not a promise about the past. Build your own from the skin development guide, or use OH SNAP, the skin design tool that needs no code from you (its AI assist needs your own provider key; see the AI entry). Good work from either path can reach the gallery.</p>
             </div>
-
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;

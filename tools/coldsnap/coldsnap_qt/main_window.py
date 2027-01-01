@@ -8,8 +8,9 @@
 
 import os
 import sys
+import threading
 
-from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtCore import QSettings, QTimer, Signal
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QTabWidget, QLabel, QHBoxLayout,
@@ -31,6 +32,8 @@ from .widgets import hint
 
 
 class MainWindow(QMainWindow):
+    shortcode_names_ready = Signal(int, object)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"COLD SNAP — build {BUILD_VERSION} · {SHELL_LABEL}")
@@ -54,6 +57,8 @@ class MainWindow(QMainWindow):
         col.setSpacing(0)
 
         self.connect_panel = ConnectPanel()
+        self._shortcode_request = 0
+        self.shortcode_names_ready.connect(self._apply_shortcode_names)
         col.addWidget(self.connect_panel)
 
         self.header_strip = QPushButton("")
@@ -236,6 +241,36 @@ class MainWindow(QMainWindow):
         url = str(self.connect_panel.config.get("url") or "").strip()
         if hasattr(self, "take_mode"):
             self.take_mode.apply_canvas_background(url)
+            self._sync_shortcode_names()
+
+    def _sync_shortcode_names(self):
+        config = self.connect_panel.config
+        url = str(config.get("url") or "").strip()
+        key = str(config.get("api_key") or config.get("smackpress_key") or "").strip()
+        self._shortcode_request += 1
+        generation = self._shortcode_request
+        self.take_mode.set_shortcode_names({})
+        if not url or not key:
+            return
+
+        def refresh():
+            from sumna_post import InsecureTransportError, SumnaConnection
+            import requests
+            try:
+                connection = SumnaConnection(url, key)
+                try:
+                    names = connection.fetch_shortcode_names()
+                finally:
+                    connection.session.close()
+            except (InsecureTransportError, requests.RequestException, ValueError):
+                names = {}
+            self.shortcode_names_ready.emit(generation, names)
+
+        threading.Thread(target=refresh, daemon=True, name="coldsnap-shortcode-vocabulary").start()
+
+    def _apply_shortcode_names(self, generation, names):
+        if generation == self._shortcode_request:
+            self.take_mode.set_shortcode_names(names)
 
     def _on_mode_changed(self, index):
         suite_mode, label = self._tab_modes[index]
@@ -250,6 +285,8 @@ class MainWindow(QMainWindow):
             self.set_focus_mode(False)
         if index == 0:
             QTimer.singleShot(0, self.solo_mode.refresh_taxonomy)
+        if in_take:
+            self._sync_shortcode_names()
         self._sync_header_strip()
 
     def _toggle_blog(self):

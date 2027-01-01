@@ -45,9 +45,12 @@ if errorlevel 1 (
 )
 
 echo.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0close-running-hq.ps1" -Executable "C:\snapsmack\hub\SNAP HQ.exe"
+if errorlevel 1 exit /b 1
 echo Building SNAP HQ...
 if not exist C:\snapsmack\hub mkdir C:\snapsmack\hub
 "%BUILD_PYTHON%" -m PyInstaller --clean hub.spec --distpath "C:\snapsmack\hub"
+if errorlevel 1 exit /b 1
 
 for /f "tokens=2 delims==" %%v in ('findstr /b "BUILD_VERSION" slapper_qt\__init__.py') do set "SNAP_SLAPPER_VERSION=%%~v"
 set "SNAP_SLAPPER_VERSION=%SNAP_SLAPPER_VERSION: =%"

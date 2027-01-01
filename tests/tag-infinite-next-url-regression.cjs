@@ -35,6 +35,8 @@ cx(/'\?tag=' \+ encodeURIComponent\(tag\) \+ '&p=' \+ nextPg/.test(code),
    'the hashtag p=N fallback is intact');
 cx(/querySelector\('#' \+ P \+ '-sentinel'\)/.test(code) && /obs\.disconnect\(\)/.test(code),
    'it still stops when the fetched batch carries no sentinel');
+cx(/sentinel\.dataset\.nextUrl\s*=\s*nextUrl/.test(code) && /fallbackLink\.setAttribute\('href',\s*nextHref\)/.test(code),
+   'it writes the advanced URL back to sentinel data-next-url and fallback link href (SS-1300)');
 
 console.log('\n' + pass + ' checks, ' + fail + ' failed');
 process.exit(fail > 0 ? 1 : 0);

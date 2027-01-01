@@ -74,8 +74,20 @@ foreach (array_keys($labels) as $file) {
 $check('no owner-visible "shortcode" remains in those files' . ($leftover ? ' (' . implode(', ', $leftover) . ')' : ''), $leftover === []);
 
 // Internal names unchanged, so links, selectors and stored content keep working.
-$check('the Smackcodes page keeps its file name and the sidebar still links to it',
-    is_file($root . '/smack-shortcodes.php') && str_contains($read('core/sidebar.php'), 'href="smack-shortcodes.php">Smackcodes</a>'));
+// Supply the signed-in admin state without starting the CMS boot sequence.
+function smack_is_admin(): bool { return true; }
+
+$_SESSION['user_ui_mode'] = 'pimpmobile';
+$renderSidebar = static function (bool $greycodes_enabled) use ($root): string {
+    $settings = [];
+    ob_start();
+    require $root . '/core/sidebar.php';
+    return (string)ob_get_clean();
+};
+$check('both sidebar labels link to the existing Smackcodes page in their respective modes',
+    is_file($root . '/smack-shortcodes.php')
+    && str_contains($renderSidebar(false), 'href="smack-shortcodes.php">Smackcodes</a>')
+    && str_contains($renderSidebar(true), 'href="smack-shortcodes.php">Greycodes</a>'));
 $check('the toolbar script, its select class and the shared stylesheet keep their names',
     str_contains($read('smack-post-long.php'), 'assets/js/shortcode-toolbar.js')
     && str_contains($read('smack-post-long.php'), 'class="sc-shortcode-select"')

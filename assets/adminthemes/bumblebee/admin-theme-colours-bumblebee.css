@@ -458,9 +458,7 @@ input[type="checkbox"]:checked::after {
 }
 
 .alert-error {
-    color: #FFFFFF;
     border-color: #997A00;
-    background-color: #997A00;
 }
 
 /* 16: INPUT RANGE (Webkit) */

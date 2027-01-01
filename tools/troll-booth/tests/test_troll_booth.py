@@ -40,6 +40,54 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.take_job(job_id)["result"], {"apps": []})
         self.assertIsNone(self.store.job(job_id))
 
+    def test_server_time_and_online_follow_worker_clock_despite_booth_drift(self) -> None:
+        from unittest.mock import patch
+
+        booth_wall = [1_800_000_000 - 2880]  # 48 minutes behind worker clock
+        booth_mono = [100.0]
+        with patch("troll_booth.store.time.time", side_effect=lambda: booth_wall[0]), patch(
+            "troll_booth.store.time.monotonic", side_effect=lambda: booth_mono[0]
+        ):
+            self.store.heartbeat("local", "1.0", [], worker_time=1_800_000_000)
+            # Booth wall clock jumps +3.2 hours while only 5 monotonic seconds pass.
+            booth_wall[0] += 11520
+            booth_mono[0] += 5.0
+            status = self.store.status()
+            self.assertEqual(status["clock_source"], "worker")
+            self.assertEqual(status["server_time"], 1_800_000_005)
+            self.assertEqual(status["workers"][0]["last_seen"], 1_800_000_000)
+            self.assertEqual(status["workers"][0]["age_seconds"], 5)
+            self.assertTrue(status["workers"][0]["online"])
+
+            # Exceeding 30 monotonic seconds marks worker offline without wall-clock jumps.
+            booth_mono[0] += 30.0
+            status_stale = self.store.status()
+            self.assertEqual(status_stale["workers"][0]["age_seconds"], 35)
+            self.assertFalse(status_stale["workers"][0]["online"])
+
+    def test_worker_heartbeat_sends_worker_time(self) -> None:
+        from unittest.mock import patch
+        from troll_booth import worker as worker_mod
+
+        sent: list[tuple[str, dict]] = []
+
+        def fake_request(base: str, token: str, path: str, payload: dict) -> dict:
+            sent.append((path, payload))
+            return {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "apps.json"
+            config.write_text('{"apps": []}', encoding="utf-8")
+            history = root / "history.sqlite3"
+            with patch.object(worker_mod, "_request", side_effect=fake_request), patch(
+                "troll_booth.worker.time.time", return_value=1_800_000_123
+            ):
+                worker_mod.run("http://127.0.0.1:8765", "tok", config, history, "w1", once=True)
+        hb = [p for path, p in sent if path == "/worker/heartbeat"]
+        self.assertEqual(len(hb), 1)
+        self.assertEqual(hb[0]["worker_time"], 1_800_000_123)
+
 
 class ConversationTests(unittest.TestCase):
     def test_history_is_searchable_and_hash_chained(self) -> None:
@@ -124,6 +172,34 @@ class OAuthTests(unittest.TestCase):
             redirect = provider.approve(request_id, code)
             self.assertIn("https://claude.ai/api/mcp/auth_callback", redirect)
             self.assertIsNone(provider.approve(request_id, code))
+
+    def test_pairing_can_retry_after_an_incomplete_request(self) -> None:
+        for client_id, scopes in [("", ["booth:read"]), ("retry-client", ["booth:write"])]:
+            with self.subTest(client_id=client_id, scopes=scopes), tempfile.TemporaryDirectory() as directory:
+                store = BoothStore(Path(directory) / "booth.sqlite3")
+                provider = BoothOAuthProvider(store, "https://booth.example")
+                callback = AnyUrl("https://claude.ai/api/mcp/auth_callback")
+                client = OAuthClientInformationFull(client_id="retry-client", redirect_uris=[callback])
+                client.client_id = client_id
+                params = AuthorizationParams(
+                    state="state",
+                    scopes=scopes,
+                    code_challenge="challenge",
+                    redirect_uri=callback,
+                    redirect_uri_provided_explicitly=True,
+                )
+                request_id = asyncio.run(provider.authorize(client, params)).rsplit("=", 1)[1]
+                code = store.issue_pair_code("claude", ["booth:read"], ttl=60)
+
+                self.assertIsNone(provider.approve(request_id, code))
+                self.assertIn(request_id, provider.pending)
+                self.assertFalse(provider.codes)
+
+                client.client_id = "retry-client"
+                params.scopes = ["booth:read"]
+                self.assertIsNotNone(provider.approve(request_id, code))
+                self.assertEqual(next(iter(provider.codes.values())).scopes, ["booth:read"])
+                self.assertIsNone(store.consume_pair_code(code))
 
     def test_write_scope_is_granted_only_when_requested_and_owner_approved(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -13,6 +13,7 @@ require_once __DIR__ . '/parser.php';
 require_once __DIR__ . '/archive-controls.php';
 require_once __DIR__ . '/consent-runtime.php';
 require_once __DIR__ . '/thomas-uid.php';
+require_once __DIR__ . '/trusted-html.php';
 
 /**
  * The handles every archive page loads whatever its skin declares (see the
@@ -27,19 +28,24 @@ function snapsmack_archive_runtime_scripts(): array
     return ['smack-archive-toggle', 'smack-archive-cascade'];
 }
 
-/** Expand CMS-owned static-page shortcodes before the presentation-only skin sees them. */
+/** Expand CMS-owned shortcodes before the presentation-only skin sees them. */
 function snapsmack_public_parse_page_content(PDO $pdo, array $response): array
 {
-    if (($response['kind'] ?? '') !== 'page' || !is_array($response['item'] ?? null)) return $response;
+    $kind = $response['kind'] ?? '';
+    if (!is_array($response['item'] ?? null)) return $response;
+    $isLongform = $kind === 'post' && ($response['item']['post_type'] ?? '') === 'longform';
+    if ($kind !== 'page' && !$isLongform) return $response;
+
     $source = (string)($response['item']['content'] ?? '');
-    // Strict public skins do not include core/meta.php. Static pages still use
+    // Strict public skins do not include core/meta.php. These routes still use
     // the CMS-owned shortcode parser below, so carry the parser's existing
     // presentation assets through the registered-asset path. Without these,
     // [columns] emits the correct grid markup but browsers render it as plain
     // stacked divs (the failure seen on PIXHELLATED's Cameras page).
     $response['required_assets']['styles'] = array_values(array_unique(array_merge(
         (array)($response['required_assets']['styles'] ?? []),
-        ['asset:public:page-static', 'asset:public:shortcodes', 'asset:public:columns']
+        $kind === 'page' ? ['asset:public:page-static'] : [],
+        ['asset:public:shortcodes', 'asset:public:columns']
     )));
     $response['required_assets']['scripts'] = array_values(array_unique(array_merge(
         (array)($response['required_assets']['scripts'] ?? []),
@@ -57,7 +63,8 @@ function snapsmack_public_parse_page_content(PDO $pdo, array $response): array
         )));
     }
     $parser = new SnapSmack($pdo);
-    $response['item']['content'] = $parser->parseContent($source);
+    $rendered = $parser->parseContent($source);
+    $response['item']['content'] = $isLongform ? snap_wrap_bare_paragraphs($rendered) : $rendered;
     return $response;
 }
 
@@ -360,6 +367,14 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     }
     if (isset($response['search_json'])) return $response;
     if (!empty($response['redirect'])) return $response; // e.g. a disabled archive goes home
+    if (($response['kind'] ?? '') === 'post') {
+        $response['author'] = $repository->postAuthorDisplayName((int)($response['item']['id'] ?? 0));
+        if ($response['author'] === '') {
+            $response['author'] = trim((string)($settings['site_author'] ?? ''));
+        }
+    } elseif (($response['kind'] ?? '') === 'photo') {
+        $response['author'] = $repository->photographAuthorDisplayName((int)($response['item']['id'] ?? 0));
+    }
     $response = snapsmack_public_parse_page_content($pdo, $response);
     // Restores the dock include removed by 510b001b. The database stays in
     // core; registered-assets prints the trusted block outside comment panes.

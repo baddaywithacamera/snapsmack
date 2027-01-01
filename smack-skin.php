@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
                 $gallery_msg = 'Checked the remote asset repository fresh: nothing is missing. Every file this skin needs is on the site.';
             } elseif (str_contains($refetch_msg, 'not in remote repo')) {
                 $gallery_err = 'Checked the remote asset repository fresh and it still does not list everything: ' . $refetch_msg
-                             . '. The file has to be registered on Smack Central (Assets, then RESCAN DISK) before this site can fetch it.';
+                             . '. ' . asset_sync_unlisted_advice(asset_sync_check_all());
             } else {
                 $gallery_msg = 'Assets: ' . $refetch_msg;
             }
@@ -585,6 +585,14 @@ if (isset($_POST['save_skin_settings'])) {
             }
             $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?")
                 ->execute([$scoped_key, $s_val, $s_val]);
+            // SS-1012: distinguish an owner's explicit font choice from a historical
+            // leaked row so snapsmack_apply_skin_settings() preserves it.
+            if (($save_skin === 'true-grit' && $s_key === 'header_font_family')
+                || ($save_skin === 'galleria' && $s_key === 'htbs_title_font')) {
+                $confirmed_key = $scoped_key . '__confirmed';
+                $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, '1') ON DUPLICATE KEY UPDATE setting_val = '1'")
+                    ->execute([$confirmed_key]);
+            }
         }
     }
 
@@ -1415,6 +1423,9 @@ if (!empty($google_families)) {
                         $o   = $item['meta'];
                         if ($o['type'] === 'spacer') { echo '<div class="lens-input-wrapper"></div>'; continue; }
                         $val = ($settings[$k] ?? '') !== '' ? $settings[$k] : ($o['default'] ?? '');
+                        if ($k === 'archive_layout') {
+                            $val = $settings[$target_skin . '__archive_layout'] ?? '';
+                        }
                         $inherits_archive_columns = false;
                         if (!empty($o['archive_appearance_fallback'])) {
                             $scoped_key = $target_skin . '__' . $k;
@@ -1524,7 +1535,10 @@ if (!empty($google_families)) {
                                 <?php $is_font = (($o['property'] ?? '') === 'font-family') || !empty($o['is_font']); ?>
                                 <select name="skin_opt[<?php echo $k; ?>]"
                                     <?php if ($is_font): ?>data-font-preview="1"<?php endif; ?>>
-                                    <?php if (!array_key_exists((string)$val, $o['options'])): ?>
+                                    <?php if ($k === 'archive_layout'): ?>
+                                        <option value="" <?php echo $val === '' ? 'selected' : ''; ?>>Use site default</option>
+                                    <?php endif; ?>
+                                    <?php if (($k !== 'archive_layout' || $val !== '') && !array_key_exists((string)$val, $o['options'])): ?>
                                         <option value="<?php echo htmlspecialchars((string)$val); ?>" selected>
                                             <?php echo htmlspecialchars((string)$val); ?> (skin default)
                                         </option>

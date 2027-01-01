@@ -201,7 +201,9 @@ record, so the tag and pre-push checks fail closed if the proof is absent.
 ## Smack Central
 
 - During beta, build only from the BITCHIN' panel and select the `D` tag.
-- For a FEDISTRUCTURE beta installer, use `fedup.php?track=dev`.
+- For a FEDISTRUCTURE beta installer, download `releases/fedup.zip`, upload the
+  `fedup.php` inside it to the new site, and open `fedup.php?track=dev` there.
+  SMACK CENTRAL publishes that ZIP and never a `.php` file in `releases/`.
 - After promotion, build from the BORING panel using the plain tag.
 - Publishing a Git tag does not update sites. Updating a manifest does.
 

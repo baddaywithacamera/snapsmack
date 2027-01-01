@@ -129,4 +129,45 @@ if (!function_exists('snapsmack_forum_trailing_attachments')) {
     }
 }
 
+if (!function_exists('snapsmack_forum_normalize_search_response')) {
+    /**
+     * Normalise the forum-server search payload into unified rows + pagination flag.
+     *
+     * The forum API returns separate `threads` and `replies` arrays plus
+     * `per_page` (default 20) without a `has_more` boolean. Reply rows carry
+     * `title = null` alongside `thread_id` and `thread_title`.
+     *
+     * @return array{results: array<int, array<string, mixed>>, has_more: bool}
+     */
+    function snapsmack_forum_normalize_search_response(array $api_data): array
+    {
+        $threads = is_array($api_data['threads'] ?? null) ? $api_data['threads'] : [];
+        $replies = is_array($api_data['replies'] ?? null) ? $api_data['replies'] : [];
+        $raw     = is_array($api_data['results'] ?? null) ? $api_data['results'] : array_merge($threads, $replies);
+
+        $per_page = max(1, (int)($api_data['per_page'] ?? 20));
+        $has_more = !empty($api_data['has_more'])
+            || count($threads) >= $per_page
+            || count($replies) >= $per_page;
+
+        $results = [];
+        foreach ($raw as $r) {
+            if (!is_array($r)) continue;
+            $is_reply = (($r['result_type'] ?? '') === 'reply')
+                || (!empty($r['thread_id']) && empty($r['title']));
+            $results[] = [
+                'thread_id'    => (int)($r['thread_id'] ?? $r['id'] ?? 0),
+                'title'        => (string)($r['title'] ?? $r['thread_title'] ?? 'Untitled'),
+                'is_reply'     => $is_reply,
+                'board'        => (string)($r['category_name'] ?? $r['board_name'] ?? $r['category'] ?? ''),
+                'date_raw'     => (string)($r['last_reply_at'] ?? $r['updated_at'] ?? $r['created_at'] ?? ''),
+                'display_name' => (string)($r['display_name'] ?? ''),
+                'excerpt'      => (string)($r['excerpt'] ?? ''),
+            ];
+        }
+
+        return ['results' => $results, 'has_more' => $has_more];
+    }
+}
+
 // ===== SNAPSMACK EOF =====

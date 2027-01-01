@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "JIVE TURKEY",
-    "version": "0.1.52",
+    "version": "0.9.0",
     "scrolltime_pages": [
         "landing"
     ],

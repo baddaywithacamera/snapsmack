@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import requests
 from PySide6.QtCore import QObject, Qt, Signal, QSize, QUrl, QSettings, QTimer
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QKeySequence, QPixmap
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QImage, QKeySequence, QPixmap
 from PySide6.QtWidgets import (QApplication,QAbstractItemView,QCheckBox,QColorDialog,QComboBox,QDialog,QFormLayout,QFrame,QHBoxLayout,QLabel,QLineEdit,QListView,QListWidget,QListWidgetItem,QMainWindow,QMessageBox,QProgressBar,QPushButton,QScrollArea,QSpinBox,QStackedWidget,QTextEdit,QVBoxLayout,QWidget)
 
 HERE=os.path.dirname(os.path.abspath(__file__)); SHARED=os.path.abspath(os.path.join(HERE,"..","_shared")); sys.path.insert(0,SHARED)
@@ -181,8 +181,17 @@ class Window(QMainWindow):
         p,l=self.page("Your local photo library","Choose a site. Sync while it is online; browse and sort the saved copy whenever you like."); c,cl=card("Library status"); self.lib_status=lbl("Choose a site above.","Muted"); cl.addWidget(self.lib_status); r=QHBoxLayout(); self.sync=QPushButton("SYNC FROM SITE"); self.sync.clicked.connect(self.sync_library); self.browse=QPushButton("BROWSE LOCAL COPY"); self.browse.setObjectName("Primary"); self.browse.clicked.connect(self.browse_local); folder=QPushButton("OPEN LIBRARY FOLDER"); folder.clicked.connect(self.open_library); self.open_editor=QPushButton("OPEN POST EDITOR IN COLD SNAP"); self.open_editor.clicked.connect(self.open_in_coldsnap); r.addWidget(self.sync); r.addWidget(self.browse); r.addWidget(folder); r.addWidget(self.open_editor); r.addStretch(); cl.addLayout(r); self.progress=QProgressBar(); self.progress.hide(); cl.addWidget(self.progress); l.addWidget(c)
         f,fl=card("Optional filter","Leave these alone to load the complete library."); form=QFormLayout(); self.cat=QComboBox(); self.alb=QComboBox(); self.limit=QSpinBox(); self.limit.setRange(1,500); self.limit.setValue(200); form.addRow("Category",self.cat); form.addRow("Album",self.alb); form.addRow("Live pull limit",self.limit); fl.addLayout(form); live=QPushButton("PULL A LIVE SESSION"); live.clicked.connect(self.pull_live); fl.addWidget(live,0,Qt.AlignRight); l.addWidget(f); l.addStretch(); return p
     def sort_page(self):
-        p,l=self.page("Sort photographs","Drag to reorder. Select photographs to enrich missing details together."); self.sort_intro=l.itemAt(1).widget();sort_bar=QHBoxLayout();sort_bar.addStretch();sort_all=QPushButton("SELECT ALL");sort_all.clicked.connect(lambda:self.select_all_in(self.photo_list,True));sort_bar.addWidget(sort_all);sort_none=QPushButton("SELECT NONE");sort_none.clicked.connect(lambda:self.select_all_in(self.photo_list,False));sort_bar.addWidget(sort_none);sort_bar.addSpacing(392);l.addLayout(sort_bar); r=QHBoxLayout(); self.photo_list=QListWidget(); self.photo_list.setViewMode(QListWidget.IconMode); self.photo_list.setIconSize(QSize(150,110)); self.photo_list.setGridSize(QSize(180,165)); self.photo_list.setResizeMode(QListWidget.Adjust); self.photo_list.setDragDropMode(QAbstractItemView.InternalMove); self.photo_list.setSelectionMode(QAbstractItemView.ExtendedSelection); self.photo_list.currentItemChanged.connect(self.edit_photo); self.photo_list.itemSelectionChanged.connect(self.update_sort_enrich_label); r.addWidget(self.photo_list,1)
-        e,el=card("Selected photograph"); form=QFormLayout(); self.title_edit=QLineEdit(); self.desc_edit=QTextEdit(); self.desc_edit.setMaximumHeight(90); self.alt_edit=QTextEdit(); self.alt_edit.setMaximumHeight(75); self.tags_edit=QLineEdit(); self.tags_edit.setPlaceholderText("#family #portrait"); self.colors_edit=QLineEdit(); self.colors_edit.setPlaceholderText("#RRGGBB #RRGGBB (up to 3)"); choose_color=QPushButton("CHOOSE COLOUR"); choose_color.clicked.connect(self.choose_color); self.edit_cats=QListWidget(); self.edit_cats.setSelectionMode(QAbstractItemView.MultiSelection); self.edit_cats.setMaximumHeight(92); self.edit_albums=QListWidget(); self.edit_albums.setSelectionMode(QAbstractItemView.MultiSelection); self.edit_albums.setMaximumHeight(92); self.colour=QComboBox(); self.colour.addItem("Not classified",""); self.colour.addItem("Colour","color"); self.colour.addItem("Black & white","bw"); self.orientation=QComboBox(); self.orientation.addItem("Landscape",0); self.orientation.addItem("Portrait",1); self.orientation.addItem("Square",2); form.addRow("Title",self.title_edit); form.addRow("Description",self.desc_edit); form.addRow("ALT text",self.alt_edit); form.addRow("Hashtags",self.tags_edit); form.addRow("Colours",self.colors_edit); form.addRow("",choose_color); form.addRow("Categories",self.edit_cats); form.addRow("Albums",self.edit_albums); form.addRow("Colour / B&W",self.colour); form.addRow("Orientation",self.orientation); el.addLayout(form); apply=QPushButton("APPLY DETAILS TO THIS PHOTO"); apply.clicked.connect(self.apply_edit); el.addWidget(apply); organize=QPushButton("ORGANIZE SELECTED PHOTOS"); organize.clicked.connect(self.apply_organization); el.addWidget(organize); self.sort_enrich=QPushButton("ENRICH THIS PHOTO"); self.sort_enrich.clicked.connect(self.enrich_sort_photo); el.addWidget(self.sort_enrich); self.sort_stop=QPushButton("STOP AFTER THIS IMAGE"); self.sort_stop.setObjectName("Danger"); self.sort_stop.setEnabled(False); self.sort_stop.clicked.connect(lambda:setattr(self,"cancel",True)); el.addWidget(self.sort_stop); self.sort_progress=QProgressBar(); self.sort_progress.hide(); el.addWidget(self.sort_progress); edit_scroll=QScrollArea(); edit_scroll.setWidgetResizable(True); edit_scroll.setFixedWidth(380); edit_scroll.setWidget(e); r.addWidget(edit_scroll); l.addLayout(r,1); br=QHBoxLayout(); self.save_session_button=QPushButton("SAVE SESSION"); self.save_session_button.clicked.connect(self.save_session); br.addWidget(self.save_session_button); self.detect_orientation_button=QPushButton("MATCH ORIENTATION TO PHOTO SHAPE"); self.detect_orientation_button.clicked.connect(self.match_orientations); br.addWidget(self.detect_orientation_button); cold=QPushButton("SEND SELECTED TO COLD TAKE"); cold.clicked.connect(self.send_selected_to_cold_take); br.addWidget(cold); br.addStretch(); push=QPushButton("PUBLISH CHANGES"); push.setObjectName("Primary"); push.clicked.connect(self.push); br.addWidget(push); l.addLayout(br); return p
+        p,l=self.page("Sort photographs","Drag to reorder. Select photographs to enrich missing details together."); self.sort_intro=l.itemAt(1).widget()
+        self.sort_empty,empty_l=card("No local photographs loaded","Open Library and click BROWSE LOCAL COPY (or SYNC FROM SITE first) to load photographs into Sort.")
+        go_lib=QPushButton("GO TO LIBRARY"); go_lib.setObjectName("Primary"); go_lib.clicked.connect(lambda:self.show_page(0)); empty_l.addWidget(go_lib,0,Qt.AlignLeft); l.addWidget(self.sort_empty)
+        self.sort_workspace=QWidget(); swl=QVBoxLayout(self.sort_workspace); swl.setContentsMargins(0,0,0,0); swl.setSpacing(15)
+        sort_bar=QHBoxLayout();sort_bar.addStretch();sort_all=QPushButton("SELECT ALL");sort_all.clicked.connect(lambda:self.select_all_in(self.photo_list,True));sort_bar.addWidget(sort_all);sort_none=QPushButton("SELECT NONE");sort_none.clicked.connect(lambda:self.select_all_in(self.photo_list,False));sort_bar.addWidget(sort_none);sort_bar.addSpacing(392);swl.addLayout(sort_bar); r=QHBoxLayout(); self.photo_list=QListWidget(); self.photo_list.setViewMode(QListWidget.IconMode); self.photo_list.setIconSize(QSize(150,110)); self.photo_list.setGridSize(QSize(180,165)); self.photo_list.setResizeMode(QListWidget.Adjust); self.photo_list.setDragDropMode(QAbstractItemView.InternalMove); self.photo_list.setSelectionMode(QAbstractItemView.ExtendedSelection); self.photo_list.currentItemChanged.connect(self.edit_photo); self.photo_list.itemSelectionChanged.connect(self.update_sort_enrich_label); r.addWidget(self.photo_list,1)
+        e,el=card("Selected photograph"); form=QFormLayout(); self.title_edit=QLineEdit(); self.desc_edit=QTextEdit(); self.desc_edit.setMaximumHeight(90); self.alt_edit=QTextEdit(); self.alt_edit.setMaximumHeight(75); self.tags_edit=QLineEdit(); self.tags_edit.setPlaceholderText("#family #portrait"); self.colors_edit=QLineEdit(); self.colors_edit.setPlaceholderText("#RRGGBB #RRGGBB (up to 3)"); choose_color=QPushButton("CHOOSE COLOUR"); choose_color.clicked.connect(self.choose_color); self.edit_cats=QListWidget(); self.edit_cats.setSelectionMode(QAbstractItemView.MultiSelection); self.edit_cats.setMaximumHeight(92); self.edit_albums=QListWidget(); self.edit_albums.setSelectionMode(QAbstractItemView.MultiSelection); self.edit_albums.setMaximumHeight(92); self.colour=QComboBox(); self.colour.addItem("Not classified",""); self.colour.addItem("Colour","color"); self.colour.addItem("Black & white","bw"); self.orientation=QComboBox(); self.orientation.addItem("Landscape",0); self.orientation.addItem("Portrait",1); self.orientation.addItem("Square",2); form.addRow("Title",self.title_edit); form.addRow("Description",self.desc_edit); form.addRow("ALT text",self.alt_edit); form.addRow("Hashtags",self.tags_edit); form.addRow("Colours",self.colors_edit); form.addRow("",choose_color); form.addRow("Categories",self.edit_cats); form.addRow("Albums",self.edit_albums); form.addRow("Colour / B&W",self.colour); form.addRow("Orientation",self.orientation); el.addLayout(form); apply=QPushButton("APPLY DETAILS TO THIS PHOTO"); apply.clicked.connect(self.apply_edit); el.addWidget(apply); organize=QPushButton("ORGANIZE SELECTED PHOTOS"); organize.clicked.connect(self.apply_organization); el.addWidget(organize); self.sort_enrich=QPushButton("ENRICH THIS PHOTO"); self.sort_enrich.clicked.connect(self.enrich_sort_photo); el.addWidget(self.sort_enrich); self.sort_stop=QPushButton("STOP AFTER THIS IMAGE"); self.sort_stop.setObjectName("Danger"); self.sort_stop.setEnabled(False); self.sort_stop.clicked.connect(lambda:setattr(self,"cancel",True)); el.addWidget(self.sort_stop); self.sort_progress=QProgressBar(); self.sort_progress.hide(); el.addWidget(self.sort_progress); edit_scroll=QScrollArea(); edit_scroll.setWidgetResizable(True); edit_scroll.setFixedWidth(380); edit_scroll.setWidget(e); r.addWidget(edit_scroll); swl.addLayout(r,1); br=QHBoxLayout(); self.save_session_button=QPushButton("SAVE SESSION"); self.save_session_button.clicked.connect(self.save_session); br.addWidget(self.save_session_button); self.detect_orientation_button=QPushButton("MATCH ORIENTATION TO PHOTO SHAPE"); self.detect_orientation_button.clicked.connect(self.match_orientations); br.addWidget(self.detect_orientation_button); cold=QPushButton("SEND SELECTED TO COLD TAKE"); cold.clicked.connect(self.send_selected_to_cold_take); br.addWidget(cold); br.addStretch(); push=QPushButton("PUBLISH CHANGES"); push.setObjectName("Primary"); push.clicked.connect(self.push); br.addWidget(push); swl.addLayout(br); l.addWidget(self.sort_workspace,1)
+        self.update_sort_empty_state(); return p
+    def update_sort_empty_state(self):
+        has_photos=self.photo_list.count()>0
+        self.sort_empty.setVisible(not has_photos)
+        self.sort_workspace.setVisible(has_photos)
     def organizer_page(self):
         p,l=self.page("Organize categories and albums","Open a category or album, then drag photographs between the library filmstrip and the large working area.")
         body=QHBoxLayout(); left,left_l=card("Categories & albums","Choose the container you are working on.");left.setFixedWidth(260);self.organizer_container_search=QLineEdit();self.organizer_container_search.setPlaceholderText("Search categories and albums");self.organizer_container_search.textChanged.connect(self.fill_organizer_containers);left_l.addWidget(self.organizer_container_search);self.organizer_containers=QListWidget();self.organizer_containers.currentItemChanged.connect(self.render_organizer);left_l.addWidget(self.organizer_containers,1);body.addWidget(left)
@@ -213,7 +222,9 @@ class Window(QMainWindow):
         # library; an empty in-memory session is not an empty photo collection.
         if n==1 and self.profile and not self.photo_list.count():
             index,_=self.local()
-            if index.get("images"):self.browse_local()
+            if index.get("images") or (snap_library and snap_library.is_synced(self.profile["site_url"])):
+                self.browse_local()
+        if n==1:self.update_sort_empty_state()
         if n==2 and self.profile:self.load_organizer()
     def show_help(self):
         QMessageBox.information(self,"GYSS help",
@@ -302,9 +313,14 @@ class Window(QMainWindow):
         elif self.mode=="photoblog":self.run(self.api.meta,lambda x:(setattr(self,"meta",x),self.fill_meta(),self.show_page(0)))
         else:self.show_page(4)
     def fill_meta(self):
+        index,_=self.local() if self.profile else ({"images":{}},{})
+        fallback_only=bool(self.profile and not index.get("images") and snap_library and snap_library.is_synced(self.profile["site_url"]))
+        first_label="All (sync GYSS to filter locally)" if fallback_only else "All"
+        tip="Category and album filters require a GYSS library sync." if fallback_only else ""
         for box,rows in ((self.cat,self.meta.get("categories",[])),(self.alb,self.meta.get("albums",[]))):
-            box.clear(); box.addItem("All",None)
+            box.clear(); box.addItem(first_label,None)
             for x in rows:box.addItem(str(x.get("name","")),x.get("id"))
+            box.setEnabled(not fallback_only); box.setToolTip(tip)
         for box,rows in ((self.edit_cats,self.meta.get("categories",[])),(self.edit_albums,self.meta.get("albums",[]))):
             box.clear()
             for x in rows:
@@ -462,8 +478,31 @@ class Window(QMainWindow):
         return rd(ip,{"images":{}}),rd(mp,{"categories":[],"albums":[],"synced_at":None})
     def library_status(self):
         if not self.profile:self.lib_status.setText("Choose a site above.");return
-        index,meta=self.local(); self.lib_status.setText(f"{len(index.get('images',{}))} photographs saved locally\nLast synced: {meta.get('synced_at') or 'never'}")
-        self.meta={"categories":meta.get("categories",[]),"albums":meta.get("albums",[])};self.fill_meta()
+        site_url=self.profile["site_url"]
+        index,meta=self.local()
+        count=len(index.get("images",{}))
+        synced_at=meta.get("synced_at")
+        cats=meta.get("categories",[])
+        albs=meta.get("albums",[])
+        if snap_library and snap_library.is_synced(site_url):
+            if count==0:
+                try:count=len(snap_library.all_assets(site_url))
+                except Exception:pass
+            if not synced_at:
+                try:synced_at=snap_library.synced_at(site_url) or ""
+                except Exception:pass
+            if not cats:
+                try:
+                    cmap=snap_library.category_map(site_url)
+                    cats=[{"id":cmap[name.lower()],"name":name} for name in snap_library.categories(site_url) if name.lower() in cmap]
+                except Exception:pass
+            if not albs:
+                try:
+                    amap=snap_library.album_map(site_url)
+                    albs=[{"id":amap[name.lower()],"name":name} for name in snap_library.albums(site_url) if name.lower() in amap]
+                except Exception:pass
+        self.lib_status.setText(f"{count:,} photographs saved locally\nLast synced: {synced_at or 'never'}")
+        self.meta={"categories":cats,"albums":albs};self.fill_meta()
     def sync_library(self):
         if not self.require_api():return
         def work():
@@ -554,13 +593,68 @@ class Window(QMainWindow):
         try:subprocess.Popen([exe],cwd=os.path.dirname(exe))
         except OSError as exc:QMessageBox.critical(self,"Could not open COLD SNAP",str(exc));return
         self.status.setText(f"● Sent {len(photos)} photographs to COLD TAKE")
+    def _shared_catalog_rows(self,site_url):
+        if not snap_library or not snap_library.is_synced(site_url):
+            return []
+        rows=[]
+        for idx,asset in enumerate(snap_library.all_assets(site_url)):
+            ref=str(asset.get("source_ref") or "").strip()
+            img_id=None
+            if ref.startswith("img:"):
+                try:
+                    img_id=int(ref.split(":",1)[1])
+                except (ValueError,IndexError):
+                    img_id=None
+            if img_id is None:
+                img_id=-(idx+1)
+            w=int(asset.get("width") or 0); h=int(asset.get("height") or 0)
+            orientation="portrait" if h>w else ("square" if w and w==h else "landscape")
+            local_path=snap_library.asset_file(site_url,asset["asset_id"]) or ""
+            rows.append({
+                "id":img_id,
+                "asset_id":asset.get("asset_id",""),
+                "filename":asset.get("orig_name") or "",
+                "title":asset.get("title") or asset.get("orig_name") or f"Asset {idx+1}",
+                "description":asset.get("description") or "",
+                "alt":asset.get("alt") or "",
+                "hashtags":"",
+                "sort_order":idx,
+                "orientation":orientation,
+                "category_ids":[],
+                "album_ids":[],
+                "local_thumb_path":local_path,
+            })
+        return rows
     def browse_local(self):
-        if not self.profile:return
-        index,_=self.local(); rows=list(index.get("images",{}).values()); cid=self.cat.currentData();aid=self.alb.currentData()
-        if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
-        if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
-        if not rows:QMessageBox.information(self,"Library is empty","Sync this site first, or clear the filters.");return
-        rows=sorted(rows,key=lambda x:(x.get("sort_order",0),-int(x.get("id",0))));limit=self.limit.value();self.photos=rows[:limit];self.photo_subset_total=len(rows);self.begin_sort()
+        if not self.profile or self.busy:return
+        site_url=self.profile["site_url"]; cid=self.cat.currentData(); aid=self.alb.currentData(); limit=self.limit.value()
+        site_root=snap_home.site_dir(site_url)
+        def work():
+            self.worker.progress.emit("Reading local library",0,1)
+            index,_=self.local(); rows=list(index.get("images",{}).values())
+            using_fallback=(not rows) and bool(snap_library and snap_library.is_synced(site_url))
+            if using_fallback:
+                rows=self._shared_catalog_rows(site_url)
+            else:
+                if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
+                if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
+            rows=sorted(rows,key=lambda x:(x.get("sort_order",0),-int(x.get("id",0))))
+            total=len(rows); selected=rows[:limit]; thumbs={}
+            for n,photo in enumerate(selected,1):
+                rel=photo.get("thumb_file")
+                tpath=os.path.join(site_root,rel.replace("/",os.sep)) if rel else photo.get("local_thumb_path","")
+                if tpath and os.path.exists(tpath):
+                    img=QImage(tpath)
+                    if not img.isNull():thumbs[int(photo["id"])]=img
+                if n==len(selected) or n%25==0:
+                    self.worker.progress.emit("Loading local thumbnails",n,max(len(selected),1))
+            return {"rows":selected,"total":total,"thumbs":thumbs}
+        def loaded(result):
+            if not result["rows"]:
+                QMessageBox.information(self,"Library is empty","Sync this site first, or clear the filters.");return
+            self.photos=result["rows"]; self.photo_subset_total=result["total"]
+            self.begin_sort(preloaded_thumbs=result["thumbs"])
+        self.run(work,loaded)
     def pull_live(self):
         if not self.require_api():return
         f={"limit":self.limit.value()}
@@ -581,15 +675,18 @@ class Window(QMainWindow):
             return response
         self.run(work,lambda r:(setattr(self,"photos",r.get("photos",[])),self.begin_sort()))
     def thumb(self,p):
-        rel=p.get("thumb_file"); path=os.path.join(snap_home.site_dir(self.profile["site_url"]),rel.replace("/",os.sep)) if rel else ""; pix=QPixmap(path) if path and os.path.exists(path) else QPixmap(); return QIcon(pix) if not pix.isNull() else QIcon()
-    def begin_sort(self):
+        rel=p.get("thumb_file"); path=os.path.join(snap_home.site_dir(self.profile["site_url"]),rel.replace("/",os.sep)) if rel else p.get("local_thumb_path",""); pix=QPixmap(path) if path and os.path.exists(path) else QPixmap(); return QIcon(pix) if not pix.isNull() else QIcon()
+    def begin_sort(self,preloaded_thumbs=None):
         self.original={int(p["id"]):dict(p) for p in self.photos};self.photo_list.clear()
         for p in self.photos:
-            it=QListWidgetItem(self.thumb(p),p.get("title") or p.get("filename") or f"Photo {p['id']}");it.setData(Qt.UserRole,p);self.photo_list.addItem(it)
+            qimg=preloaded_thumbs.get(int(p["id"])) if preloaded_thumbs else None
+            icon=QIcon(QPixmap.fromImage(qimg)) if qimg is not None and not qimg.isNull() else self.thumb(p)
+            it=QListWidgetItem(icon,p.get("title") or p.get("filename") or f"Photo {p['id']}");it.setData(Qt.UserRole,p);self.photo_list.addItem(it)
         mismatched=sum(self.shape_orientation(p) is not None and self.shape_orientation(p)!=p.get("orientation") for p in self.photos)
         self.configure_mode()
         if getattr(self,"photo_subset_total",len(self.photos))>len(self.photos):self.sort_intro.setText(self.sort_intro.text()+f" Showing {len(self.photos):,} of {self.photo_subset_total:,} matching photographs; change the Library limit or filters to choose a different working set.")
         if mismatched:self.sort_intro.setText(self.sort_intro.text()+f" {mismatched} saved orientation labels do not match the photo dimensions. Use MATCH ORIENTATION TO PHOTO SHAPE to review and publish a correction.")
+        self.update_sort_empty_state()
         self.show_page(1)
     @staticmethod
     def shape_orientation(photo):
@@ -673,14 +770,24 @@ class Window(QMainWindow):
         current_ids=[self.photo_list.item(i).data(Qt.UserRole)["id"] for i in range(self.photo_list.count())]
         if any((self.photo_list.item(i).data(Qt.UserRole) or {}).get("dirty") for i in range(self.photo_list.count())) or current_ids!=list(self.original):
             QMessageBox.information(self,"Unpublished edits","Publish or save this arrangement before enriching, so a refresh cannot replace it.");return
-        jobs=[]
+        jobs=[]; local_only=0
         for item in selected:
             photo=item.data(Qt.UserRole)
+            if int(photo.get("id",0))<=0:
+                local_only+=1
+                continue
             fields=[key for key,empty in (("title",not photo.get("title")),("caption",not photo.get("description")),("alt",not photo.get("alt")),("tags",not photo.get("hashtags")),("colors",not photo.get("colors")),("color_mode",not photo.get("color_mode"))) if empty]
             if fields:jobs.append((dict(photo),fields))
-        if not jobs:QMessageBox.information(self,"Details already filled","The selected photographs have all the displayed details. Use Images for custom re-enrichment.");return
-        skipped=len(selected)-len(jobs)
-        if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?"+(f"\n{skipped} already complete will be skipped." if skipped else "")+f"\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        if not jobs:
+            if local_only:QMessageBox.information(self,"Local-only photographs",f"{local_only} selected photograph(s) exist only in the local shared library and have no site ID yet.")
+            else:QMessageBox.information(self,"Details already filled","The selected photographs have all the displayed details. Use Images for custom re-enrichment.")
+            return
+        complete_skipped=len(selected)-len(jobs)-local_only
+        notes=[]
+        if complete_skipped:notes.append(f"{complete_skipped} already complete will be skipped.")
+        if local_only:notes.append(f"{local_only} local-only photograph(s) without a site ID will be skipped.")
+        detail=("\n"+"\n".join(notes)) if notes else ""
+        if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?{detail}\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         self.cancel=False;self.sort_stop.setEnabled(True);self.sort_enrich.setEnabled(False)
         restore_ids={item.data(Qt.UserRole)["id"] for item in selected}
         def work():
@@ -696,7 +803,7 @@ class Window(QMainWindow):
             return completed,failed,self.cancel
         def finished(result):
             completed,failed,stopped=result;self.sort_stop.setEnabled(False);self.sort_enrich.setEnabled(True);self.progress.hide()
-            summary=f"Enriched: {len(completed)}\nFailed: {len(failed)}\nSkipped as complete: {skipped}"+("\nStopped before remaining photographs." if stopped else "")
+            summary=f"Enriched: {len(completed)}\nFailed: {len(failed)}\nSkipped as complete: {complete_skipped}"+(f"\nSkipped as local-only: {local_only}" if local_only else "")+("\nStopped before remaining photographs." if stopped else "")
             if failed:summary+="\n\n"+"\n".join(f"Photo {n} of {len(jobs)} (ID {i}): {error}" for n,i,error in failed[:5])
             (QMessageBox.warning if failed else QMessageBox.information)(self,"Enrichment finished",summary)
             if completed:
@@ -728,15 +835,21 @@ class Window(QMainWindow):
             QMessageBox.information(self,"Use Grid for feed order","GRAMOFSMACK orders published posts, not individual photographs. Open Grid to arrange the feed.")
             self.show_page(3)
             return
-        dirty=[p for p in self.ordered() if p.get("dirty")]
-        if not dirty:QMessageBox.information(self,"Nothing to publish","No photographs have changed.");return
+        dirty_all=[p for p in self.ordered() if p.get("dirty")]
+        dirty=[p for p in dirty_all if int(p.get("id",0))>0]
+        local_dirty=len(dirty_all)-len(dirty)
+        if not dirty:
+            if local_dirty:QMessageBox.information(self,"Local-only photographs",f"{local_dirty} changed photograph(s) exist only in the local shared library and have no site ID, so they cannot be published.")
+            else:QMessageBox.information(self,"Nothing to publish","No photographs have changed.")
+            return
         detail_changed=any(any(p.get(key)!=self.original.get(int(p["id"]),{}).get(key) for key in ("alt","hashtags","colors","orientation")) for p in dirty)
         if detail_changed:
             try:capabilities=self.api.ping().get("sort_detail_fields",[])
             except Exception as exc:QMessageBox.warning(self,"Cannot verify site support",str(exc));return
             if not all(key in capabilities for key in ("alt","hashtags","colors","orientation")):
                 QMessageBox.warning(self,"Site update needed","This site has not yet received the GYSS detail-field update. Your ALT, hashtags and colour edits remain in this session; publish after the site updates.");return
-        if QMessageBox.question(self,"Publish changes?",f"Publish {len(dirty)} changed photographs to\n{self.profile['site_url']}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        note=f"\n\n({local_dirty} local-only photograph(s) without a site ID will be skipped.)" if local_dirty else ""
+        if QMessageBox.question(self,"Publish changes?",f"Publish {len(dirty)} changed photographs to\n{self.profile['site_url']}?{note}",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         u=[]
         for p in dirty:
             original=self.original.get(int(p["id"]),{})

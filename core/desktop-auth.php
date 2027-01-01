@@ -277,13 +277,16 @@ if ($action === 'enroll') {
     $username=trim((string)($data['username']??''));
     $password=(string)($data['password']??'');
     $totp=preg_replace('/\s+/','',(string)($data['totp_code']??''));
-    $q=$pdo->prepare('SELECT id,password_hash,totp_enabled,totp_secret FROM snap_users WHERE username=? LIMIT 1');
+    $q=$pdo->prepare('SELECT id,password_hash,totp_enabled,totp_secret,force_password_change FROM snap_users WHERE username=? LIMIT 1');
     $q->execute([$username]); $user=$q->fetch(PDO::FETCH_ASSOC);
     if (!$user || ($hub['user_id'] && (int)$hub['user_id']!==(int)$user['id'])) {
         da_out(['ok'=>false,'error'=>'These credentials do not match the saved Hub key.'],403);
     }
     if ($password==='' || !password_verify($password,(string)$user['password_hash'])) {
         da_out(['ok'=>false,'error'=>'Password incorrect.'],401);
+    }
+    if (!empty($user['force_password_change'])) {
+        da_out(['ok'=>false,'error'=>'Password change required at web sign-in before authorizing a computer.'],403);
     }
     if (empty($user['totp_enabled']) || empty($user['totp_secret'])) {
         da_out(['ok'=>false,'error'=>'Two-factor authentication must be enabled before authorizing a computer.'],403);

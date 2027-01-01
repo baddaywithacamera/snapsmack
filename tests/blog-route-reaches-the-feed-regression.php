@@ -115,6 +115,71 @@ $model = (string) file_get_contents($root . '/core/skin-view-model.php');
 br_test(str_contains($model, "'type' => 'blog'"),
     'and the menu still offers BLOG when the homepage is a static page');
 
+echo "\nA single photograph on BLOG gets the same download link as its own page\n";
+if (!defined('BASE_URL')) define('BASE_URL', 'https://example.test/');
+require_once $root . '/core/skin-render-helpers.php';
+$options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
+$clock = static fn(): string => '2026-12-30 00:00:00';
+if (class_exists('Pdo\Sqlite')) {
+    $pdo = Pdo\Sqlite::connect('sqlite::memory:', null, null, $options);
+    $pdo->createFunction('NOW', $clock, 0);
+} else {
+    $pdo = new PDO('sqlite::memory:', null, null, $options);
+    $pdo->sqliteCreateFunction('NOW', $clock, 0);
+}
+$pdo->exec(<<<'SQL'
+    CREATE TABLE snap_images (
+        id INTEGER PRIMARY KEY, img_title TEXT, img_slug TEXT, img_description TEXT, img_alt TEXT,
+        img_film TEXT, img_license TEXT, img_date TEXT, img_file TEXT, img_download_url TEXT,
+        img_width INTEGER, img_height INTEGER, img_orientation TEXT, allow_comments INTEGER,
+        allow_download INTEGER, download_url TEXT, img_thumb_square TEXT, img_thumb_aspect TEXT,
+        img_display_options TEXT, img_color_mode TEXT, img_exif TEXT, img_source_file TEXT,
+        img_source_url TEXT, post_id INTEGER, sort_order INTEGER DEFAULT 0, img_status TEXT,
+        is_sensitive INTEGER, content_warning TEXT
+    );
+    CREATE TABLE snap_post_images (
+        image_id INTEGER, post_id INTEGER, is_cover INTEGER, sort_position INTEGER, img_focus_x INTEGER,
+        img_focus_y INTEGER, img_zoom INTEGER, img_size_pct INTEGER, img_border_px INTEGER,
+        img_border_color TEXT, img_bg_color TEXT, img_shadow INTEGER
+    );
+    CREATE TABLE snap_posts (
+        id INTEGER PRIMARY KEY, status TEXT, created_at TEXT, post_img_size_pct INTEGER,
+        post_border_px INTEGER, post_border_color TEXT, post_bg_color TEXT, post_shadow INTEGER
+    );
+    CREATE TABLE snap_pages (
+        id INTEGER PRIMARY KEY, slug TEXT, title TEXT, content TEXT, image_asset TEXT, image_size TEXT,
+        image_align TEXT, image_shadow INTEGER, menu_order INTEGER, created_at TEXT, is_active INTEGER
+    );
+    CREATE TABLE snap_comments (
+        id INTEGER PRIMARY KEY, img_id INTEGER, is_approved INTEGER, is_spam INTEGER, comment_author TEXT,
+        comment_url TEXT, comment_text TEXT, comment_date TEXT, ap_source TEXT, ap_actor_url TEXT
+    );
+    CREATE TABLE snap_albums (id INTEGER PRIMARY KEY, album_name TEXT, album_description TEXT);
+    CREATE TABLE snap_image_album_map (image_id INTEGER, album_id INTEGER);
+    CREATE TABLE snap_tags (id INTEGER PRIMARY KEY, tag TEXT, slug TEXT);
+    CREATE TABLE snap_image_tags (image_id INTEGER, tag_id INTEGER);
+    CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
+    INSERT INTO snap_pages (id, slug, title, content, is_active) VALUES (2, 'welcome', 'Welcome', '<p>Home</p>', 1);
+    INSERT INTO snap_images (id, img_title, img_slug, img_date, img_file, img_status, allow_download, download_url)
+        VALUES (1, 'Texture', 'fixture-photo', '2026-01-01', 'img_uploads/texture.jpg', 'published', 1,
+            'https://drive.google.com/file/d/fixture-download/view');
+    SQL);
+$owner = ['active_skin' => 'true-grit', 'site_mode' => 'photoblog', 'homepage_mode' => 'static_page', 'homepage_page_id' => 2];
+$manifest = json_decode((string)file_get_contents($root . '/skins/true-grit/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+$home = snapsmack_public_runtime($pdo, ['skin_manifest' => $manifest], $owner + ['global_downloads_enabled' => '1']);
+br_test(($home['kind'] ?? '') === 'page' && (int)($home['item']['id'] ?? 0) === 2,
+    'the static homepage still resolves to the configured page');
+$download = ['url' => 'https://drive.google.com/uc?export=download&id=fixture-download', 'external' => true];
+foreach (['blog.php' => ['view' => 'blog'], '/blog' => ['slug' => 'blog'], '/fixture-photo' => ['slug' => 'fixture-photo']] as $label => $input) {
+    $input['skin_manifest'] = $manifest;
+    $on = snapsmack_public_runtime($pdo, $input, $owner + ['global_downloads_enabled' => '1']);
+    br_test(($on['kind'] ?? '') === 'photo' && (int)($on['item']['id'] ?? 0) === 1
+        && ($on['item']['download_link'] ?? null) === $download, "$label prepares the external download for the photograph");
+    $off = snapsmack_public_runtime($pdo, $input, $owner + ['global_downloads_enabled' => '0']);
+    br_test(($off['kind'] ?? '') === 'photo' && !isset($off['item']['download_link']),
+        "$label omits the download when the site setting is off");
+}
+
 echo "\n";
 echo "  {$pass} passed, {$fail} failed\n";
 if ($fail > 0) {

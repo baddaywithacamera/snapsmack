@@ -39,6 +39,7 @@ def _site_constant(name: str) -> int:
 
 SQUARE = _site_constant("SNAPSMACK_THUMB_SQUARE")
 ASPECT = _site_constant("SNAPSMACK_THUMB_ASPECT_LONG")
+MEDIUM = _site_constant("SNAPSMACK_THUMB_MEDIUM_LONG")
 
 
 def _site_aspect(w: int, h: int) -> tuple:
@@ -75,4 +76,21 @@ def test_a_small_photo_is_never_enlarged_at_any_limit(tmp_path):
     res = snap_thumbs.generate_thumbs(str(src), asp_max=400)
     with Image.open(res["asp_path"]) as asp:
         assert asp.size == (320, 200)
+
+
+@pytest.mark.parametrize("size,expected_medium", [
+    ((1200, 801), (MEDIUM, 401)), ((801, 1200), (401, MEDIUM)),
+    ((320, 200), (320, 200)),
+])
+def test_import_thumbnail_set_uses_jpeg_names_and_contains_medium(tmp_path, size, expected_medium):
+    source = tmp_path / "source.png"
+    Image.new("RGB", size).save(source)
+    thumbs = snap_thumbs.generate_thumbs(str(source), include_medium=True)
+    assert [os.path.basename(thumbs[key]) for key in ("sq_path", "asp_path", "med_path")] == [
+        "t_source.jpg", "a_source.jpg", "m_source.jpg",
+    ]
+    with Image.open(thumbs["med_path"]) as medium:
+        assert medium.format == "JPEG"
+        assert medium.size == expected_medium
+    assert "med_path" not in snap_thumbs.generate_thumbs(str(source))
 # ===== SNAPSMACK EOF =====

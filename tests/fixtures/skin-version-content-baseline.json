@@ -15,32 +15,32 @@
             "description_sha256": "35e1b57c8e784a989a89a773ec994e333720da5c107747c31b6249b231b7a8fa"
         },
         "alfred": {
-            "version": "0.7.41",
-            "files_sha256": "8e201ed03624f401a104e211df54ce7d84bcab46e232dfb6e83a4cc7dacb93d8",
+            "version": "0.9.0",
+            "files_sha256": "22bd677e6dd47ce911c944d8e8586a1fb24e7f8e3174a056a90746972ac69128",
             "manifest_css_sha256": "a489fe436e864a1ca0aae93f6e4f7aa694358b00b82e89087e2f0ac42f7d4bf5",
             "description_sha256": "794dcbd7333dc7ba0b4aacd90238d83ca68af9fd7d070ef9f45dd688376e6e24"
         },
         "aurora": {
-            "version": "0.9.2",
-            "files_sha256": "9f55e44a902004175a7833c8b4584cba9244fb848cc6a993b651bed3ffe5b189",
+            "version": "0.9.3",
+            "files_sha256": "20a81a0f9363b5e37b1b79ff59ead1c93700ef5bc477f2f030e0d7dc0fc6337f",
             "manifest_css_sha256": "79e52ef1461471fb7b4d8d8de88ace95fdc17aca63b091f77a3ba70ecd58c5ae",
             "description_sha256": "6e2322d2d1e045f509465aeb157324a471cfbbd52124d8ae026e8474619e6dbc"
         },
         "beatbox": {
-            "version": "0.1.30",
-            "files_sha256": "ca47a41491e561fb251d4cadd4bb4caf0df39530ffaec168eda539bbd7fd1142",
+            "version": "0.9.0",
+            "files_sha256": "bd11b4ec078f921d51ab1700a156187b26e917e6d7cc0f73af7e2c59c6be1bed",
             "manifest_css_sha256": "621789ecd75347bd6eb07d23af881b085081f62ff23c4a7f5f68312247397a94",
             "description_sha256": "ba7c25cd91fa673cfe068b6fe451f92936f8a819ddf4038f9ba52bdb228d606c"
         },
         "chaplin": {
-            "version": "0.2.41",
-            "files_sha256": "275ade808aa97d8ce5338d10e37495e47fb0249c6861b73ac6a442c73b52aef7",
+            "version": "0.9.0",
+            "files_sha256": "ecc59e15e4680eca93eee24cd8e0a4ca3fdcad199aa571b2375fe3b88d0f3418",
             "manifest_css_sha256": "cacdcd08466ceb27312b39f3f704f865595b9e477a1b195e1719608e36c7ae15",
             "description_sha256": "ef37d8d4b21bca83841362fbd2ebe9480f97c821ef3e8e0ba8d4b1992b63214d"
         },
         "comrade": {
-            "version": "0.1.3",
-            "files_sha256": "a8c64564b66ebf45b68b7cc67e675848b4ad41cbbc67d0cebbb1346cbebf28ed",
+            "version": "0.1.4",
+            "files_sha256": "11d3d4ff0743f5bb3419c52c240e10d5680b717dfb4d31bec188368e178e5633",
             "manifest_css_sha256": "f6a0fef6956892e00765bad36c95080fc455ac7416c66871fa5293cd83e133b8",
             "description_sha256": "f205024f01bdae3c9e3829981b1d4143d384a6ddb4086fc290e729653f9ac646"
         },
@@ -57,27 +57,27 @@
             "description_sha256": "845433a72a104854aa75ac451a4679af93ab972b59eab91b8013f8d8a7d7a71b"
         },
         "game-on": {
-            "version": "0.1.46",
-            "files_sha256": "621512275834ca58cfcbe7da9741928d84349706351c479e5ac1200391a99f4c",
+            "version": "0.9.0",
+            "files_sha256": "1ef8b49f51e6a143e711b9812f4de51a84c18febfdd85ca6b266c8ac42a2652d",
             "manifest_css_sha256": "16b623804a8989a9977645aa864139f3882a5b526804945fd7a6fc6e8872919c",
             "description_sha256": "71b0bda9076e8c43a0c4a7fca36a1f9d4ebe0ce1f15707aefd8438b95c74690c"
         },
         "glide": {
-            "version": "0.1.36",
+            "version": "0.9.0",
             "files_sha256": "91ff4e19cdddb6787ee70d10d41d144192ccddc200cb4a272d8ed578812f9be3",
             "manifest_css_sha256": "93d33dcf7c3c8e09ce56384c3fdcf7bb150dd56cdad852cfb0d8b219458fb221",
             "description_sha256": "ce6ec3d4d3f01458e4b21bfe9693bbfcf4f05d00785d762f9efe020adc665a9d"
         },
         "heuristic": {
-            "version": "0.1.24",
-            "files_sha256": "2317f71598aa55d43f29be80a3adbd13580b3160e06e3f792c6177e128dfef9a",
+            "version": "0.1.25",
+            "files_sha256": "794bf885cac134c2359290abb6a06d5a08cba6f73b1d0bfbdc913c6725a0e78b",
             "manifest_css_sha256": "610aec93c22f84c506fdcc2a178cc8e72ebfa58f84d15b75ae8cd83a20e8384c",
             "description_sha256": "8924f1e5b060033ba270f1331a9c3001402c8e89e21d011ad210d01209d32092"
         },
         "hip-to-be-square": {
-            "version": "1.3.23",
-            "files_sha256": "6633cc56f8963ac8440cbc5de65eefccd61c6aa2e4d3b656344bfe06e731cb39",
-            "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6",
+            "version": "0.9.0",
+            "files_sha256": "6bdd31b5585889c56b4f349cd5de4ae089d35734d97ed5da32db0540e26e7095",
+            "manifest_css_sha256": "8d74c3d20ee99ad99e9e7d0f1f32274135061808a448d094b2cd323a53482ae3",
             "description_sha256": "ee263861cfa773d12cf38b371829fd40750bdf572fff721c7482a13b8fa2b2af"
         },
         "impact-printer": {
@@ -87,14 +87,14 @@
             "description_sha256": "c97be2797b0416a8eff8da9160034eb1491d3b4d13d66c0b04faebf85fe302ec"
         },
         "instant-camera": {
-            "version": "0.9.2",
-            "files_sha256": "b5b64ae631e4848c0eebfac965bdfb322bf2f168a713307e624ac4331d89029c",
+            "version": "0.9.3",
+            "files_sha256": "ea37dcf31df53cf4cee6767a777ea38f3a9eae6a0e6bdcf32b2ff20285e43c2e",
             "manifest_css_sha256": "5792fb1697713fa2044a439130b67556a7fccad8a8296db1fe0b396252fae317",
             "description_sha256": "94094026b1bf956267d5a2280263a05a4bd133c14a3f979dcd24f3351e5cf2eb"
         },
         "jive-turkey": {
-            "version": "0.1.52",
-            "files_sha256": "c3be7edfc181f2309eda33bd24949a9b0ce54d8fe73886edfcfbe598ee801264",
+            "version": "0.9.0",
+            "files_sha256": "3ec76f16c042bf77d183afc2f7b0230a64c6d47ec43b2dd8920cef16615cb24f",
             "manifest_css_sha256": "00a47337717994d3558579f46393e736c8800210deb87e98534a772dc5728b45",
             "description_sha256": "b2d0af1e465fe82a0653a0662cd83ce022295ee3c56b2cc23438d3259e7276e2"
         },
@@ -111,8 +111,8 @@
             "description_sha256": "a48645dfc929da6242775305e257e137a54701bc5c4d8d2824691e2a0dae1bfe"
         },
         "parade": {
-            "version": "0.9.3",
-            "files_sha256": "7f7bcc6ada61887e99308f000607acf2b50564db5299fd17563e859aaab12f33",
+            "version": "0.9.4",
+            "files_sha256": "410a555694f7b132949f9007ba579218433a7edd8d57a8ebf152d968a20f9a80",
             "manifest_css_sha256": "934944234992f2bdf99eaab1f87528d708144e091ac4a024f795692dabfc1444",
             "description_sha256": "c80886781d19ae00edae4951aeefc2c3b7bebd5353fd30d15dde0d5aa1b5cf99"
         },
@@ -123,74 +123,74 @@
             "description_sha256": "1b4aec08f1890fbc8406bd26a97e378ea3d5f0fecba18f4577f5c1638c839a57"
         },
         "rational-geo": {
-            "version": "0.7.51",
-            "files_sha256": "99c5f4dadc5c1ff9131c34558696b4e34fd29077859d4a9a4c009475a0d08854",
+            "version": "0.9.0",
+            "files_sha256": "759ea316584be628837241c6f23d5c33a9ec4ccf0b2a2fea8ce8d3512409dbb5",
             "manifest_css_sha256": "a1f5658d8ba757965e60af97702c2fbc6fa516b5fb153e1509967ae0c09a0d0f",
             "description_sha256": "a1c05dd5dc3bf4b5eb855f4f4cea2ce93729fead248ec882ac104b956a5242c5"
         },
         "scroll": {
-            "version": "0.1.86",
-            "files_sha256": "01f8045aa26f4a6c54bd1f08fd44d24dbfb6dc88e5560ae45a058ad2a93831d9",
+            "version": "0.9.0",
+            "files_sha256": "8a75c3b60db2f0f4eefa7189754d6279ac508f0eeac26551ddb7b15ae904d09b",
             "manifest_css_sha256": "c39951476d28171ca60f02879d5aa610061c4f44266f5d20a76119da6c49cf35",
             "description_sha256": "a7a4bc9f9d560fe0668a52ccb6163407bad9425a02c92505063ff401fb4eeafb"
         },
         "show-n-tell": {
-            "version": "0.3.0",
-            "files_sha256": "d2d6e4274386ae88e84d63119caf5f5c91265eda5e8e2a055f4dad05a1c062e6",
+            "version": "0.3.1",
+            "files_sha256": "3a8019d10ea723ea6c6385289a9ea30c21aa5d4d15512c7d9f9fe4f6d0a403a6",
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139",
             "description_sha256": "771ff4c71b934a80b7ddd0de96bf27ab61a20aff3e927d14a8a6b8f6d3e63055"
         },
         "slickr": {
-            "version": "0.9.3",
-            "files_sha256": "b5eeb5af7ecd7cb3fa0c4d5737ee1f6e518a3f2a820979afc64f42a49b4ef3ca",
+            "version": "0.9.4",
+            "files_sha256": "50979f5e2e46dfc38511ce46e4fd4178fe9e964c41645f2a61c3d2b346015493",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df",
             "description_sha256": "cbae4f877c80944bb118480462b16d99276bd2951dfa60638c231ee841781d5b"
         },
         "sliders": {
-            "version": "0.1.24",
-            "files_sha256": "b4a21b7b4a6b50fe7bd113cbe812b04b03f94f1adb28745d7849c25ed41dad5b",
+            "version": "0.1.25",
+            "files_sha256": "2befceaf090814e8e5ed77952c444a4bdd82e1f6827435a819e796a5b8c1633f",
             "manifest_css_sha256": "96ffa694e26121f6d21632db221177d25eedc653d26cd213a7a69f9954eb24ce",
             "description_sha256": "420130b6374ae404e3aba6f44393780590050d4db9a6ad9ca08854075d9e5c48"
         },
         "stanley": {
-            "version": "0.7.23",
-            "files_sha256": "85a823b4dffb6b47101794433496018e30a2d4f9939f4db39972f28cdeb14db5",
+            "version": "0.9.0",
+            "files_sha256": "1b593d6f82f2ee1e9ae8ef28f11a04dc03f9451599e0e19e1bd563700c1dc9d2",
             "manifest_css_sha256": "c8ff98d57c04fe6b91303637989e6b3c8343c15b3b17ecb4a1413d7a86733485",
             "description_sha256": "5d827e3417ade836d1da4538ee07831c41e614390feef0569d7de8fc7aca2e69"
         },
         "sudden-impact": {
-            "version": "0.3.2",
-            "files_sha256": "c00aef6db6cd109c0ff20c1044909099e9670cb1f0dbdae5655847ca341a67e9",
+            "version": "0.3.3",
+            "files_sha256": "a80882af98663a548ea5940489421fde6cbdff1e13f5e4b664145b031b4cee2a",
             "manifest_css_sha256": "5754b493e92e883a8a1fca821ede1d922319bf4b167992501a06b5b3e059475c",
             "description_sha256": "e199c4c78b627ac747de3184fda9fa3f59fea26a3a7ebeaadf9026c4fa40a12d"
         },
         "telegram": {
-            "version": "0.1.16",
-            "files_sha256": "a6f5af1db643105701c8a42d91859a932361e9e3788eb68ddada78d151ce4aed",
+            "version": "0.1.17",
+            "files_sha256": "612f0591df6ce1d9fe716b4c4dc2e5bd45f7de251a873c3f25614395b5f0ec68",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db",
             "description_sha256": "055af34529452c0cf20c57bd4bfcc0623d333e7a51386ddecf9564c1ba5907dc"
         },
         "the-grid": {
-            "version": "0.9.2",
-            "files_sha256": "4f7479a930144d4b9bcd05b8f60e76005a50a4e6e9145bc11d1f3718248c3132",
+            "version": "0.9.3",
+            "files_sha256": "861798374325c4f2f99a742b356cf8c400e6e72ff2fbde053465383ac72fcf89",
             "manifest_css_sha256": "225d7f933e2e546fe0e2554633a70a905c69a97c7cbac25641cb04362ed279bc",
             "description_sha256": "ef6eb4793d4af789d9ea72e54f8091ecc66e12c71f5d3a36ba202b90adde15f5"
         },
         "tilez": {
-            "version": "0.2.97",
+            "version": "0.9.0",
             "files_sha256": "aed67ae601feaeb5c05826e70d110cea0ce7dce58f2c14894b1a69e2860b80e4",
             "manifest_css_sha256": "6b9046a4441d6828cad1fd4b7685f3ac656df49db308e892eaf198a2045e7591",
             "description_sha256": "93d31c5f5f48a4a071f5665082ff5ca1e230fb41068ad4c1f9c5764dfe1bebd0"
         },
         "true-grit": {
-            "version": "0.7.36",
-            "files_sha256": "12d09aa2692db21948dea97ba7b7f9ad74ffa6c9f528f600b6797f38e394f333",
+            "version": "0.9.0",
+            "files_sha256": "5abc5253e15ed3ec7e5ef2b6d01c867c4a6a9c879339a683d52fe416376e5870",
             "manifest_css_sha256": "1a23cbc672ce9923b6011615dd9dd10c68e23a32ac9591ccf915e59fec2067d6",
             "description_sha256": "9bf0c478ac3a5326d64712ed57b89b9aff8b2b5586ac495994b94484b459b235"
         },
         "writing-with-impact": {
             "version": "0.4.3",
-            "files_sha256": "1663c01508ddf020347059d589698fc35d65af4862f3763151f9821081091321",
+            "files_sha256": "04d5c0257ef5b29cc87861786764b2d7e84908c8f36e801550c4b6264a195830",
             "manifest_css_sha256": "231a37072c54027c1481948f7d72949225e66f72b003deec985082e0b63887c2",
             "description_sha256": "929574f5725f939b70df81f5ff0a40af07d63f97fe66280a60f722e3ea4310bc"
         }

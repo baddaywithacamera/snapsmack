@@ -3,7 +3,7 @@ const {execFileSync}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('./runtime.cjs');
 const root=path.resolve(__dirname,'../..');
-const output=process.env.SNAPSMACK_BROWSER_OUTPUT||path.join(root,'opaudits/evidence/027/2026-10-29-google-font-delivery');
+const output=process.env.SNAPSMACK_BROWSER_OUTPUT||require('../_build/scratch-dir.cjs')('review-google-font-delivery');
 const data=JSON.parse(execFileSync('php',['-r',
  "require 'core/skin-presentation.php'; require_once 'core/custom-code-policy.php'; $p=['options'=>['title_font'=>'Poiret One']]; snapsmack_attach_local_font_faces($p); echo json_encode(['head'=>(string)$p['style'],'csp'=>snapsmack_public_csp(false)]);"
 ],{cwd:root,encoding:'utf8'}));

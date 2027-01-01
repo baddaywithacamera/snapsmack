@@ -57,15 +57,16 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
         pending = self.pending.pop(request_id, None)
         if not pending or pending.expires_at < time.time():
             return None
-        identity = self.store.consume_pair_code(pair_code)
+        client_id = pending.client.client_id
+        params = pending.params
+        requested = params.scopes or ["booth:read"]
+        if not client_id or "booth:read" not in requested:
+            self.pending[request_id] = pending
+            return None
+        identity = self.store.consume_pair_code(pair_code, required_scope="booth:read")
         if not identity:
             self.pending[request_id] = pending
             return None
-        client_id = pending.client.client_id
-        if not client_id:
-            return None
-        params = pending.params
-        requested = params.scopes or ["booth:read"]
         # The short-lived owner code is the step-up decision. Some browser MCP
         # clients request only their original read scope even after the server
         # advertises an optional write scope, so an explicitly write-enabled
@@ -74,8 +75,6 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
         allowed = [scope for scope in requested if scope in identity["scopes"]]
         if "booth:write" in identity["scopes"] and "booth:write" not in allowed:
             allowed.append("booth:write")
-        if "booth:read" not in allowed:
-            return None
         code_value = f"code_{secrets.token_urlsafe(24)}"
         code = AuthorizationCode(
             code=code_value,

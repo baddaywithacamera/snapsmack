@@ -152,6 +152,32 @@ class AppConnectionTests(unittest.TestCase):
         self.assertIn('".exe", ".cmd", ".bat"', DESKTOP)
 
 
+class WindowTitleTests(unittest.TestCase):
+    def test_window_title_includes_single_version_constant(self) -> None:
+        from unittest.mock import patch
+        from PySide6.QtWidgets import QApplication
+        from troll_booth import __version__, desktop
+        from troll_booth.history import ConversationStore
+
+        app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = ConversationStore(root / "history.sqlite3")
+            with patch.object(desktop, "ROOT", root), patch.object(
+                desktop, "AGREEMENT", root / "working-agreement.md"
+            ), patch.object(desktop, "APPS", root / "apps.json"), patch.object(
+                desktop, "open_conversation_store", return_value=(store, "sqlite")
+            ):
+                win = desktop.BoothWindow()
+                try:
+                    app.processEvents()
+                    self.assertEqual(win.windowTitle(), f"TROLL BOOTH - {__version__}")
+                    self.assertIn(__version__, win.windowTitle())
+                finally:
+                    win.timer.stop()
+                    win.close()
+
+
 if __name__ == "__main__":
     unittest.main()
 

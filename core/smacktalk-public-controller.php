@@ -244,14 +244,7 @@ function snapsmack_smacktalk_page(PDO $pdo, string $slug, ?array $page = null): 
     // snap_wrap_bare_paragraphs() for what that cost.
     require_once __DIR__ . '/trusted-html.php';
     $rendered = snap_wrap_bare_paragraphs($parser->parseContent((string)($page['content'] ?? '')));
-    $photo_count = preg_match_all('/<img\b/i', $rendered);
-    if (preg_match_all('/\bdata-mosaic=(?:"([^"]*)"|\'([^\']*)\')/i', $rendered, $mosaics, PREG_SET_ORDER)) {
-        foreach ($mosaics as $mosaic) {
-            $json = html_entity_decode((string)($mosaic[1] !== '' ? $mosaic[1] : $mosaic[2]), ENT_QUOTES | ENT_HTML5);
-            $items = json_decode($json, true);
-            if (is_array($items)) $photo_count += count($items);
-        }
-    }
+    $photo_count = snapsmack_smacktalk_photo_count($rendered);
     $plain = preg_replace('/\[[^\]]+\]/', ' ', (string)($page['content'] ?? ''));
     $plain = html_entity_decode(strip_tags((string)$plain), ENT_QUOTES | ENT_HTML5);
     preg_match_all('/[\p{L}\p{N}]+(?:[’\'\-][\p{L}\p{N}]+)*/u', $plain, $words);
@@ -264,6 +257,37 @@ function snapsmack_smacktalk_page(PDO $pdo, string $slug, ?array $page = null): 
         'photo_count' => $photo_count,
         'word_count' => count($words[0]),
     ];
+}
+
+/**
+ * The photographs a SMACKTALK page or post shows: every rendered <img>, plus
+ * the members of each mosaic, LESS decorative images (SS-1356).
+ *
+ * MOVED from the two copies in the page and post builders, unchanged except
+ * for the decorative exclusion. [img:N|decorative] renders an <img> carrying
+ * the class snap-decorative-img (core/parser.php; a class because
+ * trusted-html strips data- attributes on img). It is a small mark, not a
+ * photograph: it opens no lightbox and is no step in the viewer's sequence,
+ * so the visible photo count must not include it either (Codex 13128: TILEZ
+ * showed 2 for a page with one photograph).
+ */
+function snapsmack_smacktalk_photo_count(string $rendered): int
+{
+    $count = 0;
+    if (preg_match_all('/<img\b[^>]*>/i', $rendered, $tags)) {
+        foreach ($tags[0] as $tag) {
+            if (preg_match('/\bclass\s*=\s*(?:"[^"]*\bsnap-decorative-img\b[^"]*"|\'[^\']*\bsnap-decorative-img\b[^\']*\')/i', $tag)) continue;
+            $count++;
+        }
+    }
+    if (preg_match_all('/\bdata-mosaic=(?:"([^"]*)"|\'([^\']*)\')/i', $rendered, $mosaics, PREG_SET_ORDER)) {
+        foreach ($mosaics as $mosaic) {
+            $json = html_entity_decode((string)($mosaic[1] !== '' ? $mosaic[1] : $mosaic[2]), ENT_QUOTES | ENT_HTML5);
+            $items = json_decode($json, true);
+            if (is_array($items)) $count += count($items);
+        }
+    }
+    return $count;
 }
 
 function snapsmack_smacktalk_blogroll(PDO $pdo, array $settings = []): array
@@ -481,7 +505,10 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     $previous = $next = null;
     $categories = $albums = [];
     $signature = null;
-    $author = trim((string)($settings['site_author'] ?? ''));
+    $author = $repository->postAuthorDisplayName((int)$post['id']);
+    if ($author === '') {
+        $author = trim((string)($settings['site_author'] ?? ''));
+    }
     try {
         $previous = $repository->adjacentPosts((int)$post['id'], 'longform', false);
         $next = $repository->adjacentPosts((int)$post['id'], 'longform', true);
@@ -495,11 +522,6 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         $stmt->execute([(int)$post['id']]); $categories = $stmt->fetchAll(PDO::FETCH_COLUMN);
         $stmt = $pdo->prepare("SELECT a.album_name FROM snap_post_album_map m JOIN snap_albums a ON a.id=m.album_id WHERE m.post_id=? ORDER BY a.album_name");
         $stmt->execute([(int)$post['id']]); $albums = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        if (!empty($post['user_id'])) {
-            $stmt = $pdo->prepare("SELECT COALESCE(NULLIF(display_name,''),username) FROM snap_users WHERE id=? LIMIT 1");
-            $stmt->execute([(int)$post['user_id']]);
-            $author = trim((string)($stmt->fetchColumn() ?: $author));
-        }
         // THE SIGNATURE, THROUGH THE CONTRACT. The two surface columns are read
         // HERE rather than added to the repository's SELECT on purpose: a core
         // update can reach a site before schema-sync has added them, and a
@@ -623,14 +645,7 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     require_once __DIR__ . '/trusted-html.php';
     $rendered = snap_wrap_bare_paragraphs($parser->parseContent((string)($post['content'] ?? '')));
     $colophon = trim(html_entity_decode(strip_tags((string)($post['colophon'] ?? '')), ENT_QUOTES | ENT_HTML5));
-    $photo_count = preg_match_all('/<img\b/i', $rendered);
-    if (preg_match_all('/\bdata-mosaic=(?:"([^"]*)"|\'([^\']*)\')/i', $rendered, $matches, PREG_SET_ORDER)) {
-        foreach ($matches as $match) {
-            $json = html_entity_decode((string)($match[1] !== '' ? $match[1] : $match[2]), ENT_QUOTES | ENT_HTML5);
-            $items = json_decode($json, true);
-            if (is_array($items)) $photo_count += count($items);
-        }
-    }
+    $photo_count = snapsmack_smacktalk_photo_count($rendered);
     $plain = preg_replace('/\[[^\]]+\]/', ' ', (string)($post['content'] ?? ''));
     $plain = html_entity_decode(strip_tags((string)$plain), ENT_QUOTES | ENT_HTML5);
     preg_match_all('/[\p{L}\p{N}]+(?:[’\'\-][\p{L}\p{N}]+)*/u', $plain, $words);

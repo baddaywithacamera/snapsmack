@@ -159,6 +159,9 @@
 .main .photochallenge-s02 { margin-top:3px !important; flex:0 0 auto !important; }
 .main .photochallenge-s03 { width:90px !important; }
 .main .photochallenge-s04 { margin:12px 0 !important; }
+.main .photochallenge-s04-reopen { margin-top:10px !important; padding-top:10px !important; border-top:1px solid rgba(128,128,128,0.2) !important; }
+.main .photochallenge-reopen-row { display:flex !important; flex-wrap:wrap !important; align-items:center !important; gap:10px !important; }
+.main .photochallenge-reopen-until { max-width:220px !important; }
 .main .photochallenge-s05 { display:inline-block !important; }
 .main .photochallenge-s06 { width:100% !important; border-collapse:collapse !important; margin-top:10px !important; }
 .main .photochallenge-s07 { text-align:left !important; }

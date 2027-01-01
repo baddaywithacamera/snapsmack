@@ -77,8 +77,12 @@ $_featured_skin_pool = [
     ['name' => 'SLICKR', 'image' => 'slickr-primary.png', 'domain' => 'foreverphotograph.ing', 'url' => 'https://foreverphotograph.ing'],
     ['name' => 'GALLERIA', 'image' => 'galleria-primary.png', 'domain' => 'hekeepsdroningon.ca', 'url' => 'https://hekeepsdroningon.ca'],
 ];
-shuffle($_featured_skin_pool);
-$_featured_skins = array_slice($_featured_skin_pool, 0, 4);
+// The page lists the whole pool and shows four. The pick is shuffled in the
+// browser on each visit (script at the foot of this page), so the page itself
+// can be built once and served as a plain file; with scripts off a visitor
+// sees the first four in the order above.
+$_featured_skins = $_featured_skin_pool;
+$_featured_skins_shown = 4;
 
 $page_title       = 'SNAPSMACK: Free, self-hosted photoblog software';
 $page_description = 'What is new is old again. Free, self-hosted photo blogging that gives back the single-photo blog, long-form posting, classic Insta and Picasa-style albums, on hardware you control. Your photos. Your voice. Your style. Your dignity.';
@@ -577,9 +581,9 @@ require_once __DIR__ . '/includes/header.php';
                 <h2>One engine. No house style.</h2>
                 <p class="lede">Four of nineteen free skins, running on real SNAPSMACK sites today: four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
             </div>
-            <div class="featured-skin-grid">
-                <?php foreach ($_featured_skins as $_featured_skin): ?>
-                    <a class="featured-skin" href="<?php echo htmlspecialchars($_featured_skin['url']); ?>" target="_blank" rel="noopener" data-stats="<?php echo ss_skin_card_stats($_featured_skin['domain'], $_skin_demo_stats); ?>">
+            <div class="featured-skin-grid" data-featured-show="<?php echo (int)$_featured_skins_shown; ?>">
+                <?php foreach ($_featured_skins as $_featured_index => $_featured_skin): ?>
+                    <a class="featured-skin"<?php if ($_featured_index >= $_featured_skins_shown): ?> hidden<?php endif; ?> href="<?php echo htmlspecialchars($_featured_skin['url']); ?>" target="_blank" rel="noopener" data-stats="<?php echo ss_skin_card_stats($_featured_skin['domain'], $_skin_demo_stats); ?>">
                         <img src="<?php echo htmlspecialchars(ss_site_image_url('img/' . $_featured_skin['image'])); ?>" alt="<?php echo htmlspecialchars($_featured_skin['name'] . ' skin running on ' . $_featured_skin['domain']); ?>" width="1920" height="1080" loading="lazy">
                         <strong><?php echo htmlspecialchars($_featured_skin['name']); ?></strong><span><?php echo htmlspecialchars($_featured_skin['domain']); ?></span>
                     </a>
@@ -728,6 +732,24 @@ require_once __DIR__ . '/includes/header.php';
 <link rel="stylesheet" href="assets/css/ss-engine-thomas.css">
 <script src="assets/js/ss-engine-thomas.js?v=<?php echo filemtime(__DIR__ . '/assets/js/ss-engine-thomas.js'); ?>" data-image-src="<?php echo htmlspecialchars(ss_site_image_url('img/thomas-transparent.png')); ?>"></script>
 <script>
+// Featured skins: a different four on every visit, as before. The server used
+// to shuffle; the browser does it now so the page can be a plain file. With
+// scripts off the first four in the page's own order stay showing.
+(function () {
+    var grid = document.querySelector('.featured-skin-grid[data-featured-show]');
+    if (!grid) return;
+    var show = parseInt(grid.getAttribute('data-featured-show'), 10) || 4;
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.featured-skin'));
+    for (var i = cards.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = cards[i]; cards[i] = cards[j]; cards[j] = t;
+    }
+    cards.forEach(function (card, n) {
+        card.hidden = n >= show;
+        grid.appendChild(card);
+    });
+})();
+
 // Screenshot lightbox. Grouped images get previous/next controls and arrow
 // keys; ungrouped screenshots remain single-image views.
 (function () {

@@ -63,6 +63,13 @@ function snap_medium_thumb_box(int $w, int $h, int $long): array {
 }
 }
 
+/** All three JPEG derivatives of a desktop import, relative to the site root. */
+function snapsmack_import_thumb_paths(string $img_file): array {
+    $dir = dirname($img_file) . '/thumbs/';
+    $base = pathinfo($img_file, PATHINFO_FILENAME) . '.jpg';
+    return ['sq_path' => $dir . 't_' . $base, 'asp_path' => $dir . 'a_' . $base, 'med_path' => $dir . 'm_' . $base];
+}
+
 /**
  * Generate square + aspect thumbnails for a given source image path.
  *
@@ -72,6 +79,9 @@ function snap_medium_thumb_box(int $w, int $h, int $long): array {
  *                          Typically __DIR__ of the calling script's repo root.
  * @param int    $sq_size   Square thumbnail dimension. Default 400.
  * @param int    $asp_max   Aspect thumbnail longest-edge limit. Default 900.
+ * @param ?array $imported_thumbs Paths already stored by a desktop upload. Pass
+ *               an empty array to build all three import derivatives. Omit for
+ *               the existing square/aspect regeneration behavior.
  *
  * @return array|false  On success: [
  *                        'sq_path'  => relative path to square thumb,
@@ -88,7 +98,8 @@ function snapsmack_generate_thumbs(
     int    $asp_max  = 900,
     int    $focus_x  = 50,
     int    $focus_y  = 50,
-    int    $zoom     = 100
+    int    $zoom     = 100,
+    ?array $imported_thumbs = null
 ): array|false {
     // $focus_x / $focus_y: square-crop focal point, 0-100 (% position of the
     //   crop window across the spare axis). 50/50 = centre.
@@ -106,6 +117,14 @@ function snapsmack_generate_thumbs(
     // Load source — support JPEG, PNG, WebP
     $info = @getimagesize($full);
     if (!$info) return false;
+    $thumb_dir_rel = dirname($rel) . '/thumbs';
+    $base = basename($rel);
+    $paths = $imported_thumbs === null
+        ? ['sq_path' => $thumb_dir_rel . '/t_' . $base, 'asp_path' => $thumb_dir_rel . '/a_' . $base]
+        : snapsmack_import_thumb_paths($rel);
+    $stored = array_intersect_key($imported_thumbs ?? [], $paths);
+    $dimensions = ['width' => (int)$info[0], 'height' => (int)$info[1]];
+    if (count($stored) === count($paths)) return $stored + $dimensions;
     // SS-1151: never hand GD an image over the 16 MP ceiling (core/image-admit.php).
     require_once __DIR__ . '/image-admit.php';
     if (!snapsmack_image_pixels_ok($full)) return false;
@@ -122,9 +141,6 @@ function snapsmack_generate_thumbs(
 
     $w = imagesx($src);
     $h = imagesy($src);
-    $base     = basename($rel);
-    $dir      = dirname($rel);
-    $thumb_dir_rel = $dir . '/thumbs';
     $thumb_dir     = rtrim($base_dir, '/') . '/' . $thumb_dir_rel;
 
     if (!is_dir($thumb_dir)) {
@@ -132,45 +148,36 @@ function snapsmack_generate_thumbs(
     }
 
     // ── Square thumbnail (t_) — focal-point + zoom crop ───────────────────
-    $zoom     = max(100, min(300, $zoom));
-    $crop_dim = (int)round(min($w, $h) / ($zoom / 100));
-    if ($crop_dim < 1) $crop_dim = 1;
-    $crop_x   = (int)round(($w - $crop_dim) * (max(0, min(100, $focus_x)) / 100));
-    $crop_y   = (int)round(($h - $crop_dim) * (max(0, min(100, $focus_y)) / 100));
-    $crop_x   = max(0, min($w - $crop_dim, $crop_x));
-    $crop_y   = max(0, min($h - $crop_dim, $crop_y));
-    $sq_img   = imagecreatetruecolor($sq_size, $sq_size);
-    imagecopyresampled($sq_img, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
-    $sq_rel = $thumb_dir_rel . '/t_' . $base;
-    snap_icc_encode($sq_img, rtrim($base_dir, '/') . '/' . $sq_rel, 'image/jpeg', 85, $icc);
-    unset($sq_img);
-
-    // ── Aspect thumbnail (a_) ─────────────────────────────────────────────
-    if ($w <= $asp_max && $h <= $asp_max) {
-        // Never upscale past the source — a small original stays native size.
-        $asp_w = $w;
-        $asp_h = $h;
-    } elseif ($w >= $h) {
-        $asp_w = $asp_max;
-        $asp_h = (int)round($h * ($asp_max / $w));
-    } else {
-        $asp_h = $asp_max;
-        $asp_w = (int)round($w * ($asp_max / $h));
+    if (!isset($stored['sq_path'])) {
+        $zoom     = max(100, min(300, $zoom));
+        $crop_dim = max(1, (int)round(min($w, $h) / ($zoom / 100)));
+        $crop_x   = (int)round(($w - $crop_dim) * (max(0, min(100, $focus_x)) / 100));
+        $crop_y   = (int)round(($h - $crop_dim) * (max(0, min(100, $focus_y)) / 100));
+        $crop_x   = max(0, min($w - $crop_dim, $crop_x));
+        $crop_y   = max(0, min($h - $crop_dim, $crop_y));
+        $sq_img   = imagecreatetruecolor($sq_size, $sq_size);
+        imagecopyresampled($sq_img, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
+        if (snap_icc_encode($sq_img, rtrim($base_dir, '/') . '/' . $paths['sq_path'], 'image/jpeg', 85, $icc)) {
+            $stored['sq_path'] = $paths['sq_path'];
+        }
+        unset($sq_img);
     }
-    $asp_img = imagecreatetruecolor($asp_w, $asp_h);
-    imagecopyresampled($asp_img, $src, 0, 0, 0, 0, $asp_w, $asp_h, $w, $h);
-    $asp_rel = $thumb_dir_rel . '/a_' . $base;
-    snap_icc_encode($asp_img, rtrim($base_dir, '/') . '/' . $asp_rel, 'image/jpeg', 85, $icc);
-    unset($asp_img);
 
-    unset($src);
+    // Aspect and medium share the same no-upscale geometry. Existing callers
+    // request only aspect, while import callers can complete both slots.
+    foreach (['asp_path' => $asp_max, 'med_path' => SNAPSMACK_THUMB_MEDIUM_LONG] as $key => $long) {
+        if (!isset($paths[$key]) || isset($stored[$key])) continue;
+        [$thumb_w, $thumb_h] = snap_medium_thumb_box($w, $h, $long);
+        $thumb = imagecreatetruecolor($thumb_w, $thumb_h);
+        imagecopyresampled($thumb, $src, 0, 0, 0, 0, $thumb_w, $thumb_h, $w, $h);
+        if (snap_icc_encode($thumb, rtrim($base_dir, '/') . '/' . $paths[$key], 'image/jpeg', 85, $icc)) {
+            $stored[$key] = $paths[$key];
+        }
+        unset($thumb);
+    }
 
-    return [
-        'sq_path'  => $sq_rel,
-        'asp_path' => $asp_rel,
-        'width'    => $w,
-        'height'   => $h,
-    ];
+    if ($imported_thumbs === null && count($stored) !== count($paths)) return false;
+    return $stored + $dimensions;
 }
 
 /**

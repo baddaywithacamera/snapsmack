@@ -28,12 +28,14 @@ Server-side items this build flags (see addendum):
 
 import html
 import io
+from contextlib import ExitStack
 from itertools import groupby
 import logging
 import hashlib
 import os
 import re
 import sys
+import tempfile
 from typing import List, Optional, Tuple
 from urllib.parse import quote
 
@@ -482,6 +484,24 @@ class SumnaConnection:
         return ""
 
     # -- site mode probe ----------------------------------------------------
+    def fetch_shortcode_names(self, timeout: int = 6) -> dict[str, str]:
+        """Return the selected site's insertion aliases, or use SMACKCODES."""
+        response = self.session.get(f"{self.base_url}/sybu-data.php", timeout=timeout)
+        response.raise_for_status()
+        data = response.json()
+        vocabulary = data.get("shortcode_vocabulary") if isinstance(data, dict) else None
+        if not isinstance(vocabulary, dict) or vocabulary.get("greycodes") is not True:
+            return {}
+        names = vocabulary.get("names")
+        if not isinstance(names, dict):
+            return {}
+        links = vocabulary.get("links")
+        if isinstance(links, dict):
+            names = {**names, **links}
+        valid_name = re.compile(r"[a-z][a-z0-9_-]*").fullmatch
+        return {key: value for key, value in names.items()
+                if valid_name(key) and isinstance(value, str) and valid_name(value)}
+
     def probe_site_mode(self, timeout: int = 12) -> Tuple[str, bool, str]:
         """
         Return (site_mode, reachable, note). Tries sybu-data.php first (it can
@@ -706,30 +726,43 @@ class SoloPoster:
             _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
         except Exception as e:  # noqa: BLE001 - said to the owner, nothing sent
             return SyncResult(False, message=str(e))
-        files = {"img_file": (form["source_file"], open(_up, "rb"), _mime(_up))}
-        # Forward client thumbs so the server can skip its GD pass once wired.
-        _opened = [files["img_file"][1]]
-        if im.thumb_square and os.path.isfile(im.thumb_square):
-            fh = open(im.thumb_square, "rb"); _opened.append(fh)
-            files["thumb_square"] = (os.path.basename(im.thumb_square), fh, "image/jpeg")
-        if im.thumb_aspect and os.path.isfile(im.thumb_aspect):
-            fh = open(im.thumb_aspect, "rb"); _opened.append(fh)
-            files["thumb_aspect"] = (os.path.basename(im.thumb_aspect), fh, "image/jpeg")
-
         try:
-            resp = self.conn.session.post(
-                f"{self.conn.base_url}/smack-post-solo.php",
-                data=form, files=files, timeout=120,
-            )
+            with ExitStack() as stack:
+                upload = stack.enter_context(open(_up, "rb"))
+                files = {"img_file": (form["source_file"], upload, _mime(_up))}
+                try:
+                    import snap_thumbs
+
+                    directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="coldsnap-solo-thumbs-"))
+                    thumbnails = snap_thumbs.generate_thumbs(
+                        _up, thumb_dir=directory, include_medium=True, preserve_format=True,
+                        focus_x=getattr(im, "focus_x", 50), focus_y=getattr(im, "focus_y", 50),
+                        zoom=getattr(im, "zoom", 100),
+                    ) or {}
+                    for key, kind in (("sq_path", "square"), ("asp_path", "aspect"), ("med_path", "medium")):
+                        path = thumbnails.get(key)
+                        if path:
+                            handle = stack.enter_context(open(path, "rb"))
+                            files["solo_thumb_" + kind] = (os.path.basename(path), handle, _mime(path))
+                except Exception:
+                    _log.warning("Could not prepare all Solo thumbnails. The site fills missing sizes.", exc_info=True)
+
+                url = f"{self.conn.base_url}/smack-post-solo.php"
+                resp = self.conn.session.post(url, data=form, files=files, timeout=120)
+                too_large = resp.status_code == 413 or (
+                    resp.status_code == 422
+                    and resp.text.startswith("No photograph arrived. This server accepts files up to ")
+                )
+                if len(files) > 1 and too_large:
+                    upload.seek(0)
+                    resp = self.conn.session.post(
+                        url, data=form, files={"img_file": files["img_file"]}, timeout=120,
+                    )
             resp.raise_for_status()
         except requests.RequestException as e:
             return SyncResult(False, message=f"network error: {e}")
-        finally:
-            for fh in _opened:
-                try:
-                    fh.close()
-                except Exception:
-                    pass
+        except OSError as e:
+            return SyncResult(False, message=f"could not read photograph: {e}")
 
         body = (resp.text or "").strip()
         confirmed = (body == "success" or body.startswith("success:")
@@ -778,29 +811,39 @@ class GramPoster:
         return policy
 
     def _upload_image(self, im) -> dict:
-        """POST one JPEG + its client thumbs to threeacross/gram/upload. Client
-        thumbs are mandatory — the server saves them and skips its GD pass.
-        Returns {path, thumb_square, thumb_aspect, width, height}."""
-        opened = []
-        try:
+        """Send the image and its desktop derivatives to the GRAM upload route."""
+        with ExitStack() as stack:
             _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
             im.uploaded_path = _up   # runtime-only: the exact file that went over the wire
-            fh = open(_up, "rb"); opened.append(fh)
+            fh = stack.enter_context(open(_up, "rb"))
             files = {"image": (os.path.basename(im.local_path), fh, _mime(_up))}
-            if im.thumb_square and os.path.isfile(im.thumb_square):
-                t = open(im.thumb_square, "rb"); opened.append(t)
-                files["thumb_square"] = (os.path.basename(im.thumb_square), t, "image/jpeg")
-            if im.thumb_aspect and os.path.isfile(im.thumb_aspect):
-                a = open(im.thumb_aspect, "rb"); opened.append(a)
-                files["thumb_aspect"] = (os.path.basename(im.thumb_aspect), a, "image/jpeg")
+            thumbnails = {}
+            try:
+                import snap_thumbs
+
+                directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="coldsnap-gram-thumbs-"))
+                thumbnails = snap_thumbs.generate_thumbs(
+                    _up, thumb_dir=directory, include_medium=True,
+                    focus_x=getattr(im, "focus_x", 50), focus_y=getattr(im, "focus_y", 50),
+                    zoom=getattr(im, "zoom", 100),
+                ) or {}
+            except Exception:
+                _log.warning("Could not prepare GRAM thumbnails. The site fills missing sizes.", exc_info=True)
+
+            if not thumbnails:
+                thumbnails = {"sq_path": im.thumb_square, "asp_path": im.thumb_aspect}
+            for key, field in (("sq_path", "thumb_square"), ("asp_path", "thumb_aspect"), ("med_path", "thumb_medium")):
+                path = thumbnails.get(key)
+                if not path:
+                    continue
+                try:
+                    handle = stack.enter_context(open(path, "rb"))
+                except OSError:
+                    _log.warning("Could not open %s for the GRAM upload. The site fills missing sizes.", field)
+                    continue
+                files[field] = (os.path.basename(path), handle, "image/jpeg")
             r = self.conn.session.post(self.conn._api("threeacross/gram/upload"),
                                        files=files, timeout=120)
-        finally:
-            for f in opened:
-                try:
-                    f.close()
-                except Exception:
-                    pass
         if r.status_code in (401, 403, 429):
             raise RuntimeError(_resp_msg(r, "Image upload rejected (key scope / consent / rate limit)."))
         r.raise_for_status()

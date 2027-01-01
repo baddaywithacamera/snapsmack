@@ -105,6 +105,18 @@
                         // Carry the fetched batch's own prepared URL for the next
                         // step; undefined for a p=N skin, which then stays on p=N.
                         nextUrl = newSentinel.dataset.nextUrl;
+                        sentinel.dataset.next = newSentinel.dataset.next || String(nextPg);
+                        if (nextUrl) {
+                            sentinel.dataset.nextUrl = nextUrl;
+                        } else {
+                            sentinel.removeAttribute('data-next-url');
+                        }
+                        var fallbackLink = sentinel.querySelector('a[href]');
+                        var nextLink = newSentinel.querySelector('a[href]');
+                        var nextHref = nextUrl || (nextLink ? nextLink.getAttribute('href') : '');
+                        if (fallbackLink && nextHref) {
+                            fallbackLink.setAttribute('href', nextHref);
+                        }
                         loading = false;
                         // Recheck even when a short batch leaves it intersecting:
                         // IntersectionObserver only reports threshold changes.

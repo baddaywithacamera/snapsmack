@@ -213,9 +213,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($preflight_errors)) {
 
         // Manifest
         if (defined('RELEASES_DIR')) {
-            $rows   = sc_db()->query("SELECT rel_path,download_url,file_size,sha256 FROM sc_assets ORDER BY asset_type,rel_path")->fetchAll(PDO::FETCH_ASSOC);
+            $rows   = sc_db()->query("SELECT rel_path,file_path,download_url,file_size,sha256 FROM sc_assets WHERE asset_type='font' ORDER BY rel_path")->fetchAll(PDO::FETCH_ASSOC);
             $assets = [];
             foreach ($rows as $r) {
+                if (!is_file($r['file_path'])) continue;   // fonts only, and only ones here to fetch (SS-2223)
                 $assets[$r['rel_path']] = ['url'=>$r['download_url'],'size'=>(int)$r['file_size'],'sha256'=>$r['sha256']];
             }
             $dest = rtrim(RELEASES_DIR, '/') . '/asset-manifest.json';

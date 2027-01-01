@@ -389,6 +389,12 @@ a { color: inherit; }
    filtered. */
 .scroll-nav-filter { position: relative; display: inline-flex; }
 .scroll-nav-filter > button.ss-grid-nav-link { font: inherit; cursor: pointer; }
+.scroll-nav-filter > .saf-panel {
+    /* Align to the SCROLL filter button when the shared archive CSS is loaded. */
+    left: auto;
+    right: 0;
+    transform: none;
+}
 .saf-wrap { position: relative; }
 .saf-panel {
     display: none;
@@ -1091,4 +1097,13 @@ body.is-blogroll .blogroll-canvas > .blogroll-category-block {
     color: inherit;
     cursor: default;
 }
+/* SS-2151: visible album name bar on /albums cards */
+.ss-album-card { position: relative; display: block; }
+.ss-album-card-title {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 13px; line-height: 1.3;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none; z-index: 2;
+}
+
 /* ===== SNAPSMACK EOF ===== */

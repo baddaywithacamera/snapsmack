@@ -243,6 +243,9 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 31</span><a href="#o063">OPAUDIT 063 &mdash; Published security audits were missing from GitHub and the site source</a></li>
+                <li><span class="idx-date">Dec 31</span><a href="#o062">OPAUDIT 062 &mdash; OH SNAP&rsquo;s local engine sandbox was asked for repeatedly and not built</a></li>
+                <li><span class="idx-date">Dec 30</span><a href="#o061">OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#o060">OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</a></li>
                 <li><span class="idx-date">Dec 26</span><a href="#o059">OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</a></li>
                 <li><span class="idx-date">Dec 26</span><a href="#o058">OPAUDIT 058 &mdash; NEW HORIZON photo details ignored the technical info setting</a></li>
@@ -309,6 +312,24 @@ require_once __DIR__ . '/includes/header.php';
     </section>
     <section class="posts">
         <div class="wrap">
+
+            <div class="entry" id="o063">
+                <div class="entry-top"><h3>OPAUDIT 063 &mdash; Published security audits were missing from GitHub and the site source</h3><span class="date">2026-12-31</span><span class="state watched">Watched working</span></div>
+                <p>On December 31 the live security register listed six audit write-ups that the site&rsquo;s own source and GitHub did not have in full. The next change published from either copy would have dropped them, as the FAQ pages were dropped on December 28. Nothing was lost: they were found by comparing a fresh build of the site with every live page, and synced. The same comparison is now a script that lists any page that differs from live or that live has and the build does not; it is run by hand until automatic runs on GitHub are switched on.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-31-063-published-audits-missing-from-github.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o062">
+                <div class="entry-top"><h3>OPAUDIT 062 &mdash; OH SNAP&rsquo;s local engine sandbox was asked for repeatedly and not built</h3><span class="date">2026-12-31</span><span class="state open">Open</span></div>
+                <p>OH SNAP was meant to help a user create engines that run locally in their own sandbox, separate from skins and the CMS, with useful and safe engines submittable to a future CMS build. Instead, only the shared-skin security rules were built; OH SNAP refused skins needing extra engines, wrote an empty engine list on export, and the CMS had no way to install or run user engines or accept submissions. Despite rulings on 16 December 2026 (rooms 18124 and 18127) and 31 December 2026 (room 23138), the work was held at &ldquo;design only&rdquo; until the owner ordered the JavaScript engine sandbox built at 09:48 on 31 December. Status: NOT BUILT (PHP engines remain an open question).</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-31-062-oh-snap-local-engine-sandbox-not-built.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o061">
+                <div class="entry-top"><h3>OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</h3><span class="date">2026-12-30</span><span class="state open">Open</span></div>
+                <p>On December 28, Central Pull replaced newer pages on snapsmack.ca with older release copies. Readers lost the FAQ&rsquo;s question links and updated answers, and two other pages lost edits. The approved copies had never been pushed to GitHub. We restored and checked ten public files about 34 hours later and committed them to GitHub. SS-2213 proposes publishing the public site separately from Central updates. That change is awaiting approval and has not been built or tested.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-30-061-central-pull-overwrote-public-pages.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
 
             <div class="entry" id="o060">
                 <div class="entry-top"><h3>OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</h3><span class="date">2026-12-28</span><span class="state open">Open</span></div>

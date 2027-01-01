@@ -68,15 +68,16 @@ if (isset($_POST['update_user'])) {
     $role  = $_POST['user_role'];
     $pass  = trim($_POST['password']);
     $pass_confirm = trim($_POST['password_confirm'] ?? '');
+    $force_pw = !empty($_POST['force_password_change']) ? 1 : 0;
 
     // Conditionally update password only if a new one was provided.
-    $sql = "UPDATE snap_users SET display_name = NULLIF(?, ''), email = ?, user_role = ? WHERE id = ?";
-    $params = [$display_name, $email, $role, $uid];
+    $sql = "UPDATE snap_users SET display_name = NULLIF(?, ''), email = ?, user_role = ?, force_password_change = ? WHERE id = ?";
+    $params = [$display_name, $email, $role, $force_pw, $uid];
 
     if (!empty($pass)) {
         // Hash password before storage.
-        $sql = "UPDATE snap_users SET display_name = NULLIF(?, ''), email = ?, user_role = ?, password_hash = ? WHERE id = ?";
-        $params = [$display_name, $email, $role, password_hash($pass, PASSWORD_BCRYPT, ['cost' => 12]), $uid];
+        $sql = "UPDATE snap_users SET display_name = NULLIF(?, ''), email = ?, user_role = ?, force_password_change = ?, password_hash = ? WHERE id = ?";
+        $params = [$display_name, $email, $role, $force_pw, password_hash($pass, PASSWORD_BCRYPT, ['cost' => 12]), $uid];
     }
 
     // PM room 16401 (Sean): a typed password must be typed twice. Blank still
@@ -152,6 +153,13 @@ include 'core/sidebar.php';
                 <button type="button" class="pass-toggle" data-toggle-pass="edit-user-password-confirm">SHOW</button>
             </div>
             <div class="pass-match" data-pass-match-for="edit-user-password-confirm" role="status" hidden></div>
+
+            <div class="lens-input-wrapper mt-10">
+                <label class="quota-edit-user-s06">
+                    <input type="checkbox" name="force_password_change" value="1" <?php echo !empty($user['force_password_change']) ? 'checked' : ''; ?>>
+                    Must choose a new password at next sign-in
+                </label>
+            </div>
 
             <button type="submit" name="update_user" class="master-update-btn">SAVE CHANGES</button>
         </form>

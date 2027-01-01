@@ -67,15 +67,15 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h2>The codebase</h2>
             <div class="reckoning-copy">
-                <p>These figures describe the source at commit <code>d611017bc</code>, measured on December 10, 2026. CLOC 2.10 counted a Git-tracked export with default duplicate removal, excluding dependency, build, distribution, and licence directories, minified assets, and third-party fjGallery assets.</p>
+                <p>These figures describe the source at commit <code>474d95a02</code>, measured on December 31, 2026. CLOC 2.10 counted a Git archive with default duplicate removal and timeouts disabled. The count excludes <code>vendor</code>, <code>node_modules</code>, <code>build</code>, <code>dist</code>, <code>licenses</code>, and <code>licences</code> directories, minified JavaScript and CSS, and third-party fjGallery assets.</p>
             </div>
             <div class="number-grid">
-                <div class="number-card"><strong>4,161</strong><span>Tracked files</span></div>
-                <div class="number-card"><strong>259,320</strong><span>PHP, JavaScript, and CSS source lines</span></div>
-                <div class="number-card"><strong>426,352</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
-                <div class="number-card"><strong>790</strong><span>Python files for desktop applications and tooling</span></div>
-                <div class="number-card"><strong>32</strong><span>Skin directories: 18 stable, 9 beta, 4 in development, and 1 without a manifest</span></div>
-                <div class="number-card"><strong>69</strong><span>Published numbered security audits. Audit numbers 067 and 068 are reserved.</span></div>
+                <div class="number-card"><strong>4,715</strong><span>Tracked files</span></div>
+                <div class="number-card"><strong>320,108</strong><span>PHP, JavaScript, and CSS source lines</span></div>
+                <div class="number-card"><strong>503,310</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
+                <div class="number-card"><strong>887</strong><span>Python files for desktop applications and tooling</span></div>
+                <div class="number-card"><strong>32</strong><span>Skin directories as of December 31: 25 stable, 3 beta, and 4 in development</span></div>
+                <div class="number-card"><strong>81</strong><span>Published security audit register entries</span></div>
             </div>
         </div>
     </section>
@@ -84,12 +84,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h2>What would a company pay?</h2>
             <div class="cost-callout">
-                <strong>CAD $7.2-18.1 million</strong>
+                <strong>CAD $7.3-18.3 million</strong>
                 <p>Indicative commissioning budget for equivalent scope, using the assumptions below. Not an independent valuation or supplier quotation.</p>
             </div>
             <div class="reckoning-copy">
                 <p>This is a replacement-cost estimate, not a sale price or company valuation. It covers product planning, core and desktop development, design, federation and infrastructure, security engineering, QA, compatibility testing, documentation, release engineering, project management, contingency, and vendor overhead.</p>
-                <p>The November 18 planning model allows approximately <strong>42,420&ndash;74,040 delivery hours</strong>: about 21&ndash;37 person-years at 2,000 hours per year. The public October 6 estimate allowed 31,000&ndash;53,000 hours and CAD $5.3&ndash;13 million. The November 18 model applies the same method to the expanded CMS, desktop suite, presentation families, federation, fleet operations, security, operational review, and delivery work.</p>
+                <p>The December 31 planning model allows approximately <strong>42,800&ndash;74,800 delivery hours</strong>: about 21&ndash;37 person-years at 2,000 hours per year. The public October 6 estimate allowed 31,000&ndash;53,000 hours and CAD $5.3&ndash;13 million. The December 31 estimate updates the November 18 model for the additional security and operational audit work. The fresh line count did not affect the estimate.</p>
                 <table class="reckoning-cost-table">
                     <caption>Conventional replacement effort: planning allowances, not recorded hours</caption>
                     <thead><tr><th scope="col">Workstream</th><th scope="col">Hours</th></tr></thead>
@@ -99,14 +99,14 @@ require_once __DIR__ . '/includes/header.php';
                         <tr><th scope="row">Skin families and presentation controls</th><td>3,920&ndash;7,280</td></tr>
                         <tr><th scope="row">Federation, community, and multisite services</th><td>4,480&ndash;7,840</td></tr>
                         <tr><th scope="row">Signed distribution, updates, backup, and recovery</th><td>3,360&ndash;6,160</td></tr>
-                        <tr><th scope="row">Security engineering and adversarial review</th><td>4,620&ndash;8,240</td></tr>
+                        <tr><th scope="row">Security engineering and adversarial review</th><td>4,888&ndash;8,717</td></tr>
                         <tr><th scope="row">Integration, compatibility, accessibility, and acceptance testing</th><td>5,600&ndash;10,080</td></tr>
                         <tr><th scope="row">Product planning, documentation, and delivery management</th><td>3,360&ndash;5,600</td></tr>
-                        <tr><th scope="row">Operational incident reviews</th><td>280&ndash;840</td></tr>
-                        <tr><th scope="row">Total</th><td><strong>42,420&ndash;74,040</strong></td></tr>
+                        <tr><th scope="row">Operational incident reviews</th><td>370&ndash;1,110</td></tr>
+                        <tr><th scope="row">Total</th><td><strong>42,800&ndash;74,800</strong></td></tr>
                     </tbody>
                 </table>
-                <p>At assumed blended commercial delivery rates of CAD $170&ndash;$245 per hour, the endpoints are $7.21 million and $18.14 million, rounded to the headline range. These are judgement-based planning allowances, not measured hours, supplier bids, or surveyed market rates. Development includes implementation and routine developer checks; the separate testing allowance covers system-wide verification and acceptance. Vendor overhead and contingency are included in the blended rates, not added a second time.</p>
+                <p>At assumed blended commercial delivery rates of CAD $170&ndash;$245 per hour, the endpoints are $7.28 million and $18.33 million, rounded to the headline range. These are judgement-based planning allowances, not measured hours, supplier bids, or surveyed market rates. Development includes implementation and routine developer checks; the separate testing allowance covers system-wide verification and acceptance. Vendor overhead and contingency are included in the blended rates, not added a second time.</p>
                 <p>The scope spans photo publishing and media management, multiple presentation families, desktop editing and publishing tools, federation, multisite administration, signed updates, backup and recovery, security work, and the delivery work around them. The estimate assumes commissioning equivalent capabilities, rather than paying to reproduce every experiment or regression in this repository. More lines do not automatically mean more value. The range is sensitive to team composition, delivery standards, and what a buyer actually commissions. A priced workstream specification and supplier quotations would be needed to turn it into a procurement budget.</p>
             </div>
         </div>
@@ -128,7 +128,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="reckoning-copy">
                 <p>Security engineering is included in the replacement-cost estimate. SNAPSMACK uses layered controls covering authentication, authorization, abuse prevention, signed distribution, integrity monitoring, breach containment, recovery, and federation.</p>
                 <p>The published audits document material findings, incomplete fixes, accepted trade-offs, and scheduled work, not merely successful checks. These are internal AI-assisted reviews rather than certification or independent penetration testing. Broader adversarial testing is planned before version 1.0.</p>
-                <p>The record also includes <strong>47 operational incident reviews</strong>: incident investigations, root-cause analysis, and repair records. That practice is common in companies that run production systems and unusual for a solo project.</p>
+                <p>The record also includes <strong>63 operational incident reviews</strong>: incident investigations, root-cause analysis, and repair records. That practice is common in companies that run production systems and unusual for a solo project.</p>
                 <p><a href="features.php#why-built-this-way"><strong>Read why SNAPSMACK is built this way &rarr;</strong></a> &nbsp; <a href="buzzers.php"><strong>Read the closed security audits &rarr;</strong></a></p>
             </div>
         </div>
@@ -143,7 +143,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p>The source count is not a readiness score: unfinished skins, open defects, and repairs remain work to do. The useful conclusion is not that one person replaced a team in every sense. AI changed which parts of software production required scarce specialist labour. Human responsibility for goals, judgment, verification, and consequences remained.</p>
                 <p><strong>Or, put less politely: Sean accidentally founded a small software company without the inconvenience of employees, funding, or adult supervision.</strong></p>
             </div>
-            <p class="method-note"><strong>Counting note:</strong> CLOC classified 577,415 code/content lines, 110,590 comment lines, and 75,500 blank lines across the included recognized file types: 763,505 physical lines. Its broad code/content category includes documentation and configuration. The 426,352 implementation headline includes PHP, JavaScript, CSS, Python, SQL, Rust, shell, batch, and PowerShell; it excludes documentation, HTML, configuration, and data formats. The tracked-file and Python-file totals come from Git before CLOC exclusions and deduplication. Counts measure repository scale, not quality or effort. The security-audit figure counts published numbered audits, not reserved audit numbers or supporting documents.</p>
+            <p class="method-note"><strong>Counting note:</strong> CLOC classified 664,622 code/content lines, 124,300 comment lines, and 85,411 blank lines across the included recognized file types: 874,333 physical lines. Its broad code/content category includes documentation and configuration. The 503,310 implementation headline includes PHP, JavaScript, CSS, Python, SQL, Rust, shell, batch, and PowerShell; it excludes documentation, HTML, configuration, and data formats. The tracked-file and Python-file totals come from Git before CLOC exclusions and deduplication. The December 10 count could not be reproduced using the published rules, so these totals are a fresh measurement. The security-audit figure counts published register entries, including addenda.</p>
         </div>
     </section>
 </main>

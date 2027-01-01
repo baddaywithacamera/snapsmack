@@ -59,6 +59,16 @@ const OhSnapPolicy = (() => {
     function validateDependencies(result) {
         if ((result.required_scripts || []).length || (result.required_styles || []).length) throw new Error('This starter supports CSS design. Extra engines need reviewed template hooks and cannot be added by an AI response. Ask for a CSS layout instead.');
     }
-    return { definitions, normalizeOverrides, validateCss, validateSiteCss, variablesCss, validateDependencies };
+    function packageScripts(project) {
+        const scripts = project.required_scripts ?? [];
+        const styles = project.required_styles ?? [];
+        if (!Array.isArray(styles) || styles.length) throw new Error('Select a reviewed engine to include its shared styles.');
+        const supported = window.OH_SNAP_CONTRACT.supported_scripts;
+        if (!Array.isArray(scripts) || scripts.some(handle => typeof handle !== 'string' || !Object.hasOwn(supported, handle))) {
+            throw new Error('Select engines supported by the reviewed OH SNAP starter.');
+        }
+        return [...new Set(scripts)];
+    }
+    return { definitions, normalizeOverrides, validateCss, validateSiteCss, variablesCss, validateDependencies, packageScripts };
 })();
 // ===== SNAPSMACK EOF =====

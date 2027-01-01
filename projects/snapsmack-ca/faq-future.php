@@ -14,24 +14,27 @@ $faq_lede    = 'Why trust it, will it stay free, and what is (and isn\'t) coming
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-trust">
                 <h3>Why should I trust you or your software?</h3>
-                <p>You should not. Assume the software will fail. Assume I will fail, because at some point we both will. I've been on the Net since 1992. Nothing that I use now is stuff I used then; it's all gone. I give my word I will do my best while I can, but the day will arrive when I can't.</p>
-                <p>To that end there is a succession plan (already chosen and coming up to speed, to be named when the time is right) and also the fact that the code for SNAPSMACK (and that would be EVERY LINE OF CODE) is on GitHub. Anyone who really wants to carry it forward can, with or without me. You don't even need to be a good coder. I mean, I'm not and you're here, right? AI can help the next person like they helped me.</p>
-                <p>In the meantime, there are fantastic backup and export tools that ship inside every install (not scattered across some download site to go stale), and they work, but that is only my word for it. Test your own backups anyhow, don't trust my word. Distrust is the sanest choice. Someone has to say it.</p>
+                <p>You should not. Assume the software will fail; assume I will fail; at some point we both will. I've been on the Net since 1992 and nothing I used then still exists. I give my word I'll do my best while I can, and the day will come when I can't. So: a succession plan, already chosen and coming up to speed, to be named when the time is right; and every line of code on GitHub, so anyone can carry it forward with or without me. Backup and export tools are separate desktop downloads, not inside every install — get them, run them, and test your own backups anyhow. Don't trust my word. Distrust is the sanest choice.</p>
             </div>
 
             <div class="qa" id="q-stay-free">
                 <h3>Is SNAPSMACK going to stay free?</h3>
-                <p>You have my word. It's deliberately open source and copyleft specifically to make sure no one (including me) can ever put a price tag on it. It belongs to the photographic community. I'm just the Hindmost.</p>
+                <p>See <a href="#q-catch">What's the catch?</a></p>
             </div>
 
             <div class="qa" id="q-add-feature">
                 <h3>Will you add [feature]?</h3>
-                <p>Odds are no, but I'm open to ideas. The hard rule is no bloat: SNAPSMACK is a photo publishing tool first and stays that way. If a feature doesn't serve that, it doesn't ship.</p>
+                <p>Odds are no, but I'm open to ideas. Hard rule: no bloat. SNAPSMACK is a photo publishing tool first; if a feature doesn't serve that, it doesn't ship. What's next beyond that? Honest answer: I don't know. Six months ago SNAPSMACK didn't exist. I'm not guessing what can happen next — which is also why this page doesn't promise dates for things that haven't shipped, the 2027 video tutorials aside. That one I'll stand behind.</p>
+            </div>
+
+            <div class="qa" id="q-whats-next">
+                <h3>What's next?</h3>
+                <p>See <a href="#q-add-feature">Will you add [feature]?</a></p>
             </div>
 
             <div class="qa" id="q-video">
                 <h3>When is video support coming?</h3>
-                <p>Never. SNAPSMACK is photo blogging software. Videos are not photos. We're not trying to be everything to everyone: we have a specific focus, which is photography (see what I did there???), and we're staying firmly in that lane. Besides, every time a photo product bolts on video it goes straight into the crapper. <em>*cough*</em> Instagram <em>*cough*</em></p>
+                <p>Never — and be clear what never means. SNAPSMACK is photo blogging software; videos are not photos, and every time a photo product bolts on video it goes straight into the crapper. <em>cough</em> Instagram <em>cough</em> You cannot upload a video natively in SNAPSMACK. That is the whole of the ban. You can post a link to a video in the body of a post: a YouTube link on its own line plays inline in a privacy-enhanced player, a link in your text stays a link, and a link to video hosted anywhere else works as a link. Watching video from elsewhere was never the thing being refused; originating it here is. The Fediverse timeline can play a video-only post on click. The video plays from its original server and SNAPSMACK does not cache it.</p>
             </div>
 
             <div class="qa" id="q-private-galleries">
@@ -41,14 +44,8 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-watermarking">
                 <h3>Will you add image watermarking as a feature?</h3>
-                <p>No. Watermarking is mostly superfluous these days and is easily negated by powerful and ubiquitous AI tools. If you really want watermarks on your images you should add them in your post production.</p>
+                <p>No. Watermarking is mostly superfluous these days and AI tools can negate much of it; it is not the protection it looks like. If you want watermarks, add them in post production, where you control them.</p>
             </div>
-
-            <div class="qa" id="q-whats-next">
-                <h3>What's next?</h3>
-                <p>What indeed. Honest answer: I don't know. Six months ago SNAPSMACK didn't exist. I'm not guessing what can happen next.</p>
-            </div>
-
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;

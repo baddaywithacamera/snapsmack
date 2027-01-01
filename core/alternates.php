@@ -25,6 +25,8 @@
  * Last non-empty line of this file MUST match the line above.
  */
 
+require_once __DIR__ . '/shortcode-vocabulary.php';
+
 /** type letter => [entity type, [field letter => field name]] */
 function snapsmack_alternate_types(): array
 {
@@ -151,6 +153,10 @@ function snapsmack_alternate_visible(PDO $pdo, string $type, string $key, array 
     ];
     if ($type === 'asset') {
         $pattern = '\[img:0*' . (int)$key . '([|]|\])';
+        $alias = snap_shortcode_names()['img'] ?? null;
+        if ($alias !== null) {
+            $pattern .= '|[{][{]' . $alias . ':0*' . (int)$key . '([|]|[}][}])';
+        }
         try {
             $stmt = $pdo->prepare("SELECT 1 FROM snap_assets WHERE id = ? AND (
                 EXISTS (SELECT 1 FROM snap_posts WHERE status = 'published' AND created_at <= NOW() AND content REGEXP ?)

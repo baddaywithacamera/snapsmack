@@ -15,9 +15,10 @@
 //   prints one JSON object.
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
 
-const [base, width, pageName] = process.argv.slice(2);
+const [base, width, pageName, selectorArg] = process.argv.slice(2);
+const alertSelector = selectorArg || '.alert-warning';
 
-const read = (page) => page.evaluate(() => {
+const read = (page, sel) => page.evaluate((boxSelector) => {
   // Any CSS colour string -> [r, g, b, a] with r,g,b in 0..255.
   const parse = (s) => {
     s = String(s || '').trim();
@@ -68,7 +69,7 @@ const read = (page) => page.evaluate(() => {
     .map((l) => (l.href.match(/\/adminthemes\/([a-z0-9-]+)\//) || [])[1]).find(Boolean) || '';
   const accentRaw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   const accent = parse(resolve(accentRaw));
-  const boxes = [...document.querySelectorAll('.alert-warning')].filter(drawn).map((box) => {
+  const boxes = [...document.querySelectorAll(boxSelector)].filter(drawn).map((box) => {
     const s = getComputedStyle(box);
     const ground = behind(box);
     // Every element in the box that holds words of its own.
@@ -95,7 +96,7 @@ const read = (page) => page.evaluate(() => {
     };
   });
   return { theme, accentRaw, accent, boxes, viewport: window.innerWidth };
-});
+}, sel);
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -108,7 +109,7 @@ const read = (page) => page.evaluate(() => {
     await page.goto(base + 'fixture-sign-in.php');
     await page.goto(base + pageName, { waitUntil: 'load' });
     await page.waitForTimeout(150);
-    out = await read(page);
+    out = await read(page, alertSelector);
     out.errors = errors;
     out.page = pageName;
     // Optional evidence: SS2160_SHOT_DIR=<dir> keeps a screenshot of every

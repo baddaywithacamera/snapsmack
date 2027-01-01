@@ -317,7 +317,8 @@ class FlkrDckrClient:
 
     def upload_image(self, local_path: str,
                      thumb_square_path: str = '',
-                     thumb_aspect_path: str = '') -> dict:
+                     thumb_aspect_path: str = '',
+                     thumb_medium_path: str = '') -> dict:
         """
         Upload a JPEG to flkrfckr/upload as multipart/form-data. The server
         saves it under img_uploads/YYYY/MM/ and returns
@@ -342,6 +343,9 @@ class FlkrDckrClient:
             if thumb_aspect_path and os.path.isfile(thumb_aspect_path):
                 tas = stack.enter_context(open(thumb_aspect_path, 'rb'))
                 files['thumb_aspect'] = (os.path.basename(thumb_aspect_path), tas, 'image/jpeg')
+            if thumb_medium_path and os.path.isfile(thumb_medium_path):
+                tmd = stack.enter_context(open(thumb_medium_path, 'rb'))
+                files['thumb_medium'] = (os.path.basename(thumb_medium_path), tmd, 'image/jpeg')
 
             resp = self._session.post(
                 f"{self.base_url}/api.php",
@@ -546,6 +550,8 @@ def run_import(
                 local_paths.append(prepped.thumb_square_path)
             if prepped.thumb_aspect_path:
                 local_paths.append(prepped.thumb_aspect_path)
+            if prepped.thumb_medium_path:
+                local_paths.append(prepped.thumb_medium_path)
 
             # ── 4. Upload over HTTPS (multipart) — no FTP. The original plus the
             #       client-built thumbs go in one request; the server saves them
@@ -554,6 +560,7 @@ def run_import(
                 prepped.main_path,
                 prepped.thumb_square_path,
                 prepped.thumb_aspect_path,
+                prepped.thumb_medium_path,
             )
 
             # ── 5. Resolve albums ─────────────────────────────────────────────

@@ -80,6 +80,23 @@
             "purpose": "Shortcode Toolbar Provides insert-at-cursor shortcode buttons for textarea editors."
         },
         {
+            "file": "assets/js/shortcode-vocabulary.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:shortcode-vocabulary",
+            "legacy_handle": null,
+            "callers": [
+                "core/admin-header.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the CMS where needed",
+            "family": "Other",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Formats editor insertions using the vocabulary supplied by the admin header."
+        },
+        {
             "file": "assets/js/smack-admin-2fa.js",
             "owner": "cms",
             "scope": "admin",

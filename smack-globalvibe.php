@@ -20,8 +20,9 @@ require_once 'core/svg-sanitizer.php';   // sanitize admin-uploaded SVG branding
 // --- THEME DISCOVERY ---
 // Scans available skins and admin themes, populating selector dropdowns.
 
-$active_skin_db  = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'active_skin'")->fetchColumn();
-$active_theme_db = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'active_theme'")->fetchColumn();
+$settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+$active_skin_db = $settings['active_skin'] ?? null;
+$active_theme_db = $settings['active_theme'] ?? null;
 
 // --- PUBLIC SKIN DISCOVERY ---
 $skin_dirs       = array_filter(glob('skins/*'), 'is_dir');
@@ -77,6 +78,8 @@ foreach ($theme_dirs as $dir) {
     $admin_themes[$slug] = $meta;
 }
 
+require_once 'core/shortcode-vocabulary.php';
+$greymatter_locked = snap_greycodes_enabled($settings);
 $session_theme     = $_SESSION['user_preferred_skin'] ?? null;
 $db_admin_theme    = $session_theme ?: ($active_theme_db ? trim($active_theme_db) : 'midnight-lime');
 $active_admin_slug = array_key_exists($db_admin_theme, $admin_themes) ? $db_admin_theme : 'midnight-lime';
@@ -95,7 +98,7 @@ $current_admin_meta = $admin_themes[$active_admin_slug] ?? [
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_global_appearance'])) {
 
     // A. Handle Admin Theme Change
-    if (isset($_POST['active_admin_theme'])) {
+    if (!$greymatter_locked && isset($admin_themes[$_POST['active_admin_theme'] ?? ''])) {
         $chosen_theme = $_POST['active_admin_theme'];
 
         $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('active_theme', ?) ON DUPLICATE KEY UPDATE setting_val = ?");
@@ -237,6 +240,10 @@ include 'core/sidebar.php';
         <div class="skin-selector-wrap">
             <form method="POST">
                 <label>CORE ADMIN THEME</label>
+                <?php if ($greymatter_locked): ?>
+                    <div class="read-only-display">Greymatter classic</div>
+                    <a href="smack-settings.php#greymatter-mode">Change editor vocabulary and admin colours in Configuration</a>
+                <?php else: ?>
                 <select name="active_admin_theme" onchange="this.form.submit()">
                     <?php foreach ($admin_themes as $slug => $meta): ?>
                         <option value="<?php echo htmlspecialchars($slug); ?>" <?php echo ($active_admin_slug == $slug) ? 'selected' : ''; ?>>
@@ -245,6 +252,7 @@ include 'core/sidebar.php';
                     <?php endforeach; ?>
                 </select>
                 <input type="hidden" name="save_global_appearance" value="1">
+                <?php endif; ?>
             </form>
         </div>
     </div>

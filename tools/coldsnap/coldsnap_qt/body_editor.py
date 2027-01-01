@@ -250,7 +250,7 @@ class BodyEditor(QWidget):
             blocks = self.biggie.to_blocks()
             self._text_signatures = [(None if index == len(blocks) - 1 else index, block) for index, block in enumerate(blocks)
                                      if block.get("type") == "signature"]
-            self.editor.setPlainText(biggie.serialize_blocks(blocks))
+            self.editor.setPlainText(biggie.serialize_blocks(blocks, self.bar.shortcode_names))
             self._text_mosaic_document = (
                 (self.editor.toPlainText(), blocks)
                 if any(block.get("remote_mosaic") for block in blocks) else None

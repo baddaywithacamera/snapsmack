@@ -74,6 +74,39 @@ def test_a_different_stored_size_is_said(tmp_path, monkeypatch):
     assert result.success and not result.size_ok and 'STORED IT AT 1900x1425' in result.message
 
 
+@pytest.mark.parametrize('desktop_fails', [False, True])
+def test_gram_upload_attaches_desktop_thumbnails_when_available(tmp_path, monkeypatch, desktop_fails):
+    import snap_thumbs
+
+    path = photo(tmp_path, (1200, 800))
+    if desktop_fails:
+        def fail(*_args, **_kwargs):
+            raise OSError('fixture scratch volume unavailable')
+        monkeypatch.setattr(snap_thumbs, 'generate_thumbs', fail)
+
+    paths = []
+    def post(route, files, timeout):
+        assert route == 'threeacross/gram/upload'
+        assert timeout == 120
+        with open(path, 'rb') as original:
+            assert files['image'][1].read() == original.read()
+        expected = {'thumb_square': (400, 400), 'thumb_medium': (600, 400), 'thumb_aspect': (900, 600)}
+        assert set(files) == ({'image'} if desktop_fails else {'image', *expected})
+        if not desktop_fails:
+            for field, size in expected.items():
+                filename, handle, mime = files[field]
+                assert mime == 'image/jpeg' and filename.endswith('.jpg')
+                paths.append(handle.name)
+                with Image.open(handle) as derivative:
+                    assert derivative.size == size
+        return SimpleNamespace(status_code=200, raise_for_status=lambda: None,
+                               json=lambda: {'status': 'ok', 'path': 'kept.jpg'})
+
+    conn = SimpleNamespace(_api=lambda route: route, session=SimpleNamespace(post=post))
+    assert poster._gram_upload(conn, path)['path'] == 'kept.jpg'
+    assert all(not os.path.exists(path) for path in paths)
+
+
 def test_the_queue_says_the_size_a_gram_posts_at():
     import sybu_core
     source = open(sybu_core.__file__, encoding='utf-8').read()

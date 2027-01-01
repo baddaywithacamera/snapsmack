@@ -116,6 +116,7 @@ try {
         '50-shades-of-noah-grey' => [$root . '/core/archive-attribute-page-component.php'],
         'chaplin' => [$root . '/core/intertitle-page-component.php'],
         'galleria' => [$root . '/core/framed-gallery-page-component.php'],
+        'hip-to-be-square' => [$root . '/core/framed-gallery-page-component.php'],
         'impact-printer' => [$root . '/core/ascii-frame-page-component.php'],
     ];
     $skins = [];

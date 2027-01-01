@@ -77,28 +77,30 @@ function snapsmack_view_row_fields(array $row, string $thumbStyle): array
  * so a row stored any other way rendered an empty square, and str_replace
  * removed every copy of the file name from the path, not just the last.
  *
- * Order: the recorded thumbnail of the requested style; the old derived path,
- * but only when that file is really on disk (older rows have thumbnails but no
- * recorded column); then snapsmack_view_row_fields()'s chain, which ends at the
- * full-size photograph. Never a path that can only 404.
+ * Try the preferred recorded thumbnail, the older derived path, then the
+ * recorded thumbnail for the other style. Only use derivatives present on
+ * disk. If none exists, show the full-size photograph.
  *
  * @param array<string,mixed> $row
  */
 function snapsmack_legacy_archive_thumb(array $row, string $thumbStyle, ?string $siteRoot = null): string
 {
-    $recorded = (string)($row[$thumbStyle === 'square' ? 'img_thumb_square' : 'img_thumb_aspect'] ?? '');
-    if ($recorded !== '') {
-        return ltrim($recorded, '/');
+    $root = rtrim($siteRoot ?? dirname(__DIR__), '/\\') . '/';
+    $square = $thumbStyle === 'square';
+    $recorded = ltrim((string)($row[$square ? 'img_thumb_square' : 'img_thumb_aspect'] ?? ''), '/');
+    if ($recorded !== '' && is_file($root . $recorded)) {
+        return $recorded;
     }
     $full = ltrim((string)($row['img_file'] ?? ''), '/');
     if ($full !== '') {
         $folder = dirname($full);
-        $derived = ($folder === '.' ? '' : $folder . '/') . 'thumbs/' . ($thumbStyle === 'square' ? 't_' : 'a_') . basename($full);
-        if (is_file(rtrim($siteRoot ?? dirname(__DIR__), '/\\') . '/' . $derived)) {
+        $derived = ($folder === '.' ? '' : $folder . '/') . 'thumbs/' . ($square ? 't_' : 'a_') . basename($full);
+        if (is_file($root . $derived)) {
             return $derived;
         }
     }
-    return ltrim((string)snapsmack_view_row_fields($row, $thumbStyle)['thumb_url'], '/');
+    $other = ltrim((string)($row[$square ? 'img_thumb_aspect' : 'img_thumb_square'] ?? ''), '/');
+    return $other !== '' && is_file($root . $other) ? $other : $full;
 }
 
 function snapsmack_build_skin_view(array $response, array $presentation = []): array

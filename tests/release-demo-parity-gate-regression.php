@@ -139,6 +139,26 @@ $pendingProse['features'][0]['acceptance'] = 'Skin Admin and the dashboard show 
 rdpg_check(rf_demo_parity_record_problem($pendingProse, $head) === '',
     'the gate refused acceptance text that legitimately says PENDING');
 
+// SS-2199: placeholder markers match whole words, not substrings like TODO inside MASTODON.
+foreach (['mastodon-1024-2-frames.png', 'PHOTODOC', 'Mastodon client renders two frames'] as $legitimate) {
+    rdpg_check(!rf_demo_parity_is_placeholder($legitimate),
+        "the gate mistook {$legitimate} for a placeholder");
+}
+foreach (['TODO', 'TODO: fill me', 'FILL IN', 'FILL-IN', 'TBD', 'PLACEHOLDER'] as $realMarker) {
+    rdpg_check(rf_demo_parity_is_placeholder($realMarker),
+        "the gate failed to catch real placeholder {$realMarker}");
+}
+$mastodonRecord = $record;
+$mastodonRecord['features'][0]['acceptance'] = 'Mastodon feed card renders two frames cleanly.';
+rdpg_check(rf_demo_parity_record_problem($mastodonRecord, $head) === '',
+    'the gate refused a Mastodon acceptance line');
+$capProblem = rf_demo_parity_capture_problem(
+    ['path' => 'evidence/mastodon-1024-2-frames.png', 'sha256' => str_repeat('b', 64)],
+    'capture 1'
+);
+rdpg_check(!str_contains($capProblem, 'placeholder'),
+    'the gate refused mastodon-1024-2-frames.png as a placeholder: ' . $capProblem);
+
 $missingDigest = $fields;
 unset($missingDigest['demo_parity_record_sha256']);
 rdpg_check(rf_demo_parity_note_problem($missingDigest) !== '',

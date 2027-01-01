@@ -23,6 +23,7 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
+require_once __DIR__ . '/shortcode-vocabulary.php';
 
 /**
  * Create snap_bucket_items if this install has not had its schema sync pass yet.
@@ -172,6 +173,7 @@ function snap_bucket_posts(PDO $pdo, int $limit = 100): array {
 function snap_extract_body_image_ids(string $content): array {
     $ids = [];
     if ($content === '') return $ids;
+    $content = snap_normalize_greycodes($content);
     if (preg_match_all('/\[img:\s*g?\s*(\d+)/i', $content, $m)) {
         foreach ($m[1] as $raw) {
             $id = (int)$raw;
@@ -294,7 +296,10 @@ function snap_image_public_urls(PDO $pdo, string $site_mode, string $base, array
         "SELECT slug, content, image_asset AS lead FROM snap_pages WHERE is_active = 1 ORDER BY menu_order, id",
     ] as $sql) {
         try {
-            foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) $bodies[] = $row;
+            foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $row['content'] = snap_normalize_greycodes((string)$row['content']);
+                $bodies[] = $row;
+            }
         } catch (Throwable $e) { /* a table this install does not have shows nothing */ }
     }
     $mosaics = $assets = [];
@@ -314,7 +319,7 @@ function snap_image_public_urls(PDO $pdo, string $site_mode, string $base, array
         }
     };
     foreach ($bodies as $row) {
-        $content = (string)$row['content'];
+        $content = $row['content'];
         preg_match_all('/\[img:\s*g\s*(\d+)/i', $content, $gallery);
         preg_match_all('/\[img:\s*(\d+)/i', $content, $plain);
         $placed = array_diff(snap_extract_body_image_ids($content), array_diff($plain[1], $gallery[1]));

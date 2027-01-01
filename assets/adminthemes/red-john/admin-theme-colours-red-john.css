@@ -429,7 +429,6 @@ input[type="checkbox"]:checked::after {
 }
 
 .alert-success {
-    color: #cc1111;
     border-color: #cc1111;
 }
 

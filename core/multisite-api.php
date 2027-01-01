@@ -600,6 +600,14 @@ if (($resource === 'keys/revoke' || $resource === 'keys/delete') && $method === 
 // Requires FULL api_key_local auth (this sits below the Bearer gate above).
 // ─────────────────────────────────────────────────────────────────────────────
 if ($resource === 'run-crons') {
+    // SS-1055: only the hub's full management key for this site may run its
+    // scheduled tasks. That key matches this site's role='hub' row; a spoke's
+    // key, or a key the hub holds for a different site, does not. (Sean's yes,
+    // PM 22754.) An old CRONOMETER profile without the site's full key may
+    // need the site added again.
+    if ($ms_key_scope !== 'full' || ($node['role'] ?? '') !== 'hub') {
+        ms_err('Running scheduled tasks needs the hub\'s full management key for this site', 403);
+    }
     $ran = [];
     if (is_file(__DIR__ . '/fediverse-webcron.php')) {
         require_once __DIR__ . '/fediverse-webcron.php';

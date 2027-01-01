@@ -1183,13 +1183,19 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // First, and without defer, so the globals exist before any engine.
         if (($assets['config'] ?? false) === true) {
             require_once __DIR__ . '/public-config.php';
+            $settings = is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [];
+            $base = defined('BASE_URL') ? (string)BASE_URL : '/';
+            $version = defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '';
             $html .= snapsmack_public_config_markup(
-                is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [],
-                defined('BASE_URL') ? (string)BASE_URL : '/',
-                defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '',
+                $settings, $base, $version,
                 // SS-1911: set by snapsmack_build_skin_view() on an archive
                 // with the calendar on, and nowhere else.
                 is_bool($assets['calendar_open'] ?? null) ? $assets['calendar_open'] : null);
+            // SS-1028: restore the same engine only for a strict skin that opts in.
+            if (($assets['sticky_header'] ?? false) === true) {
+                $html .= snapsmack_sticky_header_vars_style($settings)
+                    . snapsmack_sticky_header_engine_tags($settings, $base, $version);
+            }
         }
         foreach(($assets['styles']??[]) as $url)$html.='<link rel="stylesheet" href="'.snap_escape_url($url).'">';
         foreach(($assets['scripts']??[]) as $url)$html.='<script src="'.snap_escape_url($url).'" defer></script>';

@@ -820,6 +820,17 @@ class CloudBrowserDialog(QDialog):
 
         col = QVBoxLayout(self); col.setContentsMargins(16, 14, 16, 14); col.setSpacing(10)
         col.addWidget(label("Select a backup package to restore:", "CardTitle"))
+        self.provider = QComboBox()
+        for key, _, _ in cloud_client.backup_destinations(self._profile, self._cloud_cfg):
+            if self.provider.findData(key) < 0:
+                self.provider.addItem(cloud_client.backup_provider_label(key), key)
+        self.provider.setAccessibleName("Backup provider")
+        primary = cloud_client.backup_destination(self._profile, self._cloud_cfg)[0]
+        self._explicit_provider = self.provider.count() > 1 or bool(
+            self.provider.count() and self.provider.currentData() != primary)
+        if self._explicit_provider and backups is None:
+            col.addWidget(self.provider)
+            self.provider.currentIndexChanged.connect(self.load)
         self.status_lbl = label("", "Muted")
         col.addWidget(self.status_lbl)
         self.tree = QTreeWidget()
@@ -848,24 +859,32 @@ class CloudBrowserDialog(QDialog):
             self.load()
 
     def load(self):
-        client = make_client({"kind": "profile"}, self._profile, self._cloud_cfg)
+        if self._explicit_provider:
+            client = cloud_client.get_cloud_client(self._profile, self._cloud_cfg,
+                                                   provider=self.provider.currentData())
+        else:
+            client = make_client({"kind": "profile"}, self._profile, self._cloud_cfg)
+        self._fill([])
         if not client:
             self.status_lbl.setText("No cloud storage is set up for this site or in Settings.")
             return
         self._loading = True
+        self.provider.setEnabled(False)
         _LOADING_DIALOGS.add(self)
         self.status_lbl.setText("Loading backups from the cloud…")
         run_in_thread(self.relay, lambda: list_backups(client), self._loaded, self._failed)
 
     def _loaded(self, items):
         self._loading = False
+        self.provider.setEnabled(True)
         _LOADING_DIALOGS.discard(self)
         self._fill(items)
 
     def _failed(self, exc):
         self._loading = False
+        self.provider.setEnabled(True)
         _LOADING_DIALOGS.discard(self)
-        self.status_lbl.setText(f"Could not read the cloud: {exc}")
+        self.status_lbl.setText("Could not read backups from the selected cloud destination.")
 
     def _fill(self, backups):
         self._backups = sort_backups(list(backups), SORT_NEWEST)
@@ -889,6 +908,8 @@ class CloudBrowserDialog(QDialog):
             return
         b = self._backups[self.tree.indexOfTopLevelItem(items[0])]
         self.result = (str(b["id"]), b.get("name", ""))
+        if self._explicit_provider:
+            self.result += (str(self.provider.currentData()),)
         self.accept()
 
 

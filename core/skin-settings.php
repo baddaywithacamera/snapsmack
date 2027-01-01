@@ -99,7 +99,7 @@ function snapsmack_archive_thumb_frame_shadows(): array
     ];
 }
 
-function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): void
+function snapsmack_apply_skin_settings(array &$settings, string $skin_slug, bool $public_archive = false): void
 {
     // Keys owned exclusively by Global Vibe -- skin-scoped copies must never
     // override these, even if a stale prefixed DB row exists from a previous
@@ -161,8 +161,10 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
         $matches_profile = true;
         foreach ($leak_profile as $bare_key => $leaked_value) {
             $scoped_key = $prefix . $bare_key;
+            $confirmed_key = $scoped_key . '__confirmed';
             if (!array_key_exists($scoped_key, $settings)
-                || (string)$settings[$scoped_key] !== $leaked_value) {
+                || (string)$settings[$scoped_key] !== $leaked_value
+                || (string)($settings[$confirmed_key] ?? '') === '1') {
                 $matches_profile = false;
                 break;
             }
@@ -181,7 +183,7 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
     // opening and saving a skin can permanently stamp another skin's font,
     // colour, or layout choice into it.
     // Recompute these internal keys each time so incoming settings cannot supply them.
-    unset($settings['_archive_appearance_cols'], $settings['_archive_grid_cols']);
+    unset($settings['_archive_appearance_cols'], $settings['_archive_grid_cols'], $settings['_saved_archive_thumb_style']);
     $manifest_path = dirname(__DIR__) . '/skins/' . $skin_slug . '/manifest.json';
     if (is_file($manifest_path)) {
         $manifest = json_decode((string) file_get_contents($manifest_path), true);
@@ -228,6 +230,23 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
             $bare_key = substr($key, $prefix_len);
             if (!in_array($bare_key, $global_only, true)) {
                 $settings[$bare_key] = $val;
+            }
+        }
+    }
+
+    // A saved layout choice on a skin is a public default. Keep the global
+    // value in admin and respect an explicit site-wide archive disable.
+    if ($public_archive && ($settings['archive_layout'] ?? null) !== 'none') {
+        $mode = (string)($settings[$prefix . 'archive_layout'] ?? '');
+        $options = $manifest['options']['archive_layout']['options'] ?? [];
+        $features = $manifest['features'] ?? [];
+        if (isset($options[$mode]) && in_array($mode, (array)($features['archive_layouts'] ?? []), true)) {
+            if (in_array($mode, ['square', 'cropped'], true) && ($features['thumbs_supported'] ?? true) !== false) {
+                $settings['archive_layout'] = 'thumbs';
+                $settings['archive_thumb_style'] = $mode;
+                $settings['_saved_archive_thumb_style'] = $mode;
+            } elseif ($mode === 'masonry' && ($features['masonry_supported'] ?? true) !== false) {
+                $settings['archive_layout'] = 'masonry';
             }
         }
     }

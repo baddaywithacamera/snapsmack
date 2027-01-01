@@ -65,6 +65,38 @@ function flkrfckr_exif_date(string $path): ?string {
 }
 
 /**
+ * Validate a caller-supplied capture date ('Y-m-d H:i:s' or 'Y-m-d', year >= 1900).
+ * Returns normalized 'Y-m-d H:i:s', or null when absent or invalid.
+ */
+function flkrfckr_validate_date(string $raw): ?string {
+    $raw = trim($raw);
+    if ($raw === '') return null;
+    $tz = new DateTimeZone('UTC');
+    foreach (['Y-m-d H:i:s', 'Y-m-d'] as $fmt) {
+        $dt = DateTimeImmutable::createFromFormat('!' . $fmt, $raw, $tz);
+        $err = DateTimeImmutable::getLastErrors();
+        if ($dt !== false && (!$err || ($err['warning_count'] === 0 && $err['error_count'] === 0))) {
+            if ((int)$dt->format('Y') < 1900) return null;
+            return $dt->format('Y-m-d H:i:s');
+        }
+    }
+    return null;
+}
+
+/**
+ * Resolve the imported photo date: use validated caller date first without
+ * re-reading EXIF from disk, falling back to EXIF then current time.
+ */
+function flkrfckr_resolve_import_date(string $supplied, string $file_path, ?callable $exif_reader = null): string {
+    $valid = flkrfckr_validate_date($supplied);
+    if ($valid !== null) {
+        return $valid;
+    }
+    $reader = $exif_reader ?? 'flkrfckr_exif_date';
+    return $reader($file_path) ?: date('Y-m-d H:i:s');
+}
+
+/**
  * Validate the Bearer key. Returns the key row ['id','user_id'] on success,
  * or false if the key is missing/invalid. NOTE: user_id may be NULL on a
  * legacy key issued before per-user attribution — callers that write content
@@ -508,13 +540,13 @@ if ($sub === 'images' && $method === 'POST') {
     // Generate slug
     $slug = flkrfckr_unique_slug($pdo, $img_title);
 
-    // Validate/sanitise img_date. When the importer sends no usable date, read
-    // the photograph's own EXIF date from the uploaded file BEFORE falling back
-    // to "now": stamping import time put a batch of 1980s–2000s scans at the top
-    // of foreverphotograph.ing's newest-first stream (2026-09-11).
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}/', $img_date)) {
-        $img_date = flkrfckr_exif_date(dirname(__DIR__) . '/' . ltrim($img_file, '/')) ?: date('Y-m-d H:i:s');
-    }
+    // Validate/sanitise img_date. When the importer sends a valid capture date,
+    // trust it without re-opening the uploaded file to parse EXIF again.
+    // Only when absent or invalid, read EXIF before falling back to "now".
+    $img_date = flkrfckr_resolve_import_date(
+        $img_date,
+        dirname(__DIR__) . '/' . ltrim($img_file, '/')
+    );
 
     // SS-1643. img_date_posted gets NO FALLBACK, and that is deliberate. The
     // rescue above is right for img_date, which the schema requires and which
@@ -560,6 +592,14 @@ if ($sub === 'images' && $method === 'POST') {
         $pdo->exec("ALTER TABLE snap_images ADD COLUMN img_date_posted DATETIME NULL DEFAULT NULL AFTER img_date");
     }
 
+    $medium_path = snapsmack_import_thumb_paths($img_file)['med_path'];
+    $img_thumb_medium = is_file(dirname(__DIR__) . '/' . $medium_path) ? $medium_path : null;
+    try {
+        $pdo->query("SELECT img_thumb_medium FROM snap_images LIMIT 0");
+    } catch (PDOException $e) {
+        $pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_thumb_medium VARCHAR(255) NULL");
+    }
+
     // sort_order=0: imported images join the recency group like any fresh post,
     // instead of being stamped MAX+1. Positive sort_order is reserved for MANUAL
     // curation only (see the model note in core/gram-client-authoring.php);
@@ -574,14 +614,14 @@ if ($sub === 'images' && $method === 'POST') {
             img_slug, img_file, img_title, img_description,
             img_date, img_date_posted, img_width, img_height, img_orientation,
             img_exif, img_source_file,
-            img_thumb_square, img_thumb_aspect,
+            img_thumb_square, img_thumb_aspect, img_thumb_medium,
             img_license, img_status, sort_order, img_like_seed,
             img_view_seed, img_source_url, user_id
         ) VALUES (
             ?, ?, ?, ?,
             ?, ?, ?, ?, ?,
             ?, ?,
-            ?, ?,
+            ?, ?, ?,
             ?, ?, ?, ?,
             ?, ?, ?
         )
@@ -589,7 +629,7 @@ if ($sub === 'images' && $method === 'POST') {
         $slug, $img_file, $img_title, $img_description,
         $img_date, $img_date_posted, $img_width, $img_height, $img_orientation,
         $img_exif, $img_source_file,
-        $img_thumb_square ?: null, $img_thumb_aspect ?: null,
+        $img_thumb_square ?: null, $img_thumb_aspect ?: null, $img_thumb_medium,
         $img_license ?: null, $status, $sort_order, $img_like_seed,
         $img_view_seed, $img_source_url ?: null, $fl_user_id,
     ]);
@@ -693,8 +733,8 @@ if ($sub === 'albums/cover' && $method === 'POST') {
 // ---------------------------------------------------------------------------
 // POST flkrfckr/upload — multipart image upload (mirrors threeacross/upload).
 // The desktop client sends the resized JPEG here over HTTPS; no FTP needed.
-// Saves under img_uploads/YYYY/MM/ and generates t_/a_ thumbnails server-side
-// via the shared core helper. Returns { path, thumb_square, thumb_aspect,
+// Saves under img_uploads/YYYY/MM/ and generates only missing derivatives.
+// Returns { path, thumb_square, thumb_aspect, thumb_medium,
 // width, height } — the client feeds path/thumbs into flkrfckr/images.
 // ---------------------------------------------------------------------------
 
@@ -742,10 +782,15 @@ if ($sub === 'upload' && $method === 'POST') {
     }
 
     // Avoid collisions.
-    $dest_path = $dest_dir . '/' . $filename;
-    if (file_exists($dest_path)) {
-        $filename  = date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-        $dest_path = $dest_dir . '/' . $filename;
+    $rel_path = 'img_uploads/' . $year_month . '/' . $filename;
+    $dest_path = $site_root . '/' . $rel_path;
+    $paths = snapsmack_import_thumb_paths($rel_path);
+    $existing_thumbs = array_filter($paths, static fn($path) => file_exists($site_root . '/' . $path));
+    if (file_exists($dest_path) || $existing_thumbs) {
+        $filename = date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $rel_path = 'img_uploads/' . $year_month . '/' . $filename;
+        $dest_path = $site_root . '/' . $rel_path;
+        $paths = snapsmack_import_thumb_paths($rel_path);
     }
 
     // SS-1151 (PM 13292): the shared admission check before this page stores
@@ -760,73 +805,36 @@ if ($sub === 'upload' && $method === 'POST') {
         flkrfckr_error(500, 'Failed to save uploaded file. Check permissions on img_uploads/.');
     }
 
-    $rel_path = 'img_uploads/' . $year_month . '/' . $filename;
-
-    $thumb_sq = '';
-    $thumb_as = '';
-    $width    = 0;
-    $height   = 0;
-
-    // ── Client-built thumbnails (load-off-the-host path) ─────────────────────
-    // If the client shipped t_/a_ thumbs in this same request, save them under
-    // img_uploads/YYYY/MM/thumbs/ using the canonical t_/a_<filename> names and
-    // SKIP the server-side GD pass. We still MIME-verify each part and never
-    // trust the client's filenames. Either both valid thumbs are accepted or we
-    // fall through to server generation — we never store a half set.
-    $thumb_dir_rel = 'img_uploads/' . $year_month . '/thumbs';
-    $thumb_dir     = $site_root . '/' . $thumb_dir_rel;
-    // Thumbs are always JPEG, so name them .jpg even when the original is PNG/WebP.
-    $thumb_base    = preg_replace('/\.[^.]+$/', '.jpg', $filename);
-    $sq_rel        = $thumb_dir_rel . '/t_' . $thumb_base;
-    $as_rel        = $thumb_dir_rel . '/a_' . $thumb_base;
-
-    $client_thumbs_ok = false;
-    if (!empty($_FILES['thumb_square']) && !empty($_FILES['thumb_aspect'])) {
-        $tsq = $_FILES['thumb_square'];
-        $tas = $_FILES['thumb_aspect'];
-        $finfo_t = new finfo(FILEINFO_MIME_TYPE);
-        $sq_ok = ($tsq['error'] === UPLOAD_ERR_OK)
-              && $tsq['size'] > 0 && $tsq['size'] <= 5 * 1024 * 1024
-              && $finfo_t->file($tsq['tmp_name']) === 'image/jpeg'
-              && !empty(snapsmack_image_admit($tsq['tmp_name'])['ok']);   // SS-1151: refused = server makes the thumb
-        $as_ok = ($tas['error'] === UPLOAD_ERR_OK)
-              && $tas['size'] > 0 && $tas['size'] <= 5 * 1024 * 1024
-              && $finfo_t->file($tas['tmp_name']) === 'image/jpeg'
-              && !empty(snapsmack_image_admit($tas['tmp_name'])['ok']);   // SS-1151: refused = server makes the thumb
-        if ($sq_ok && $as_ok) {
-            if (!is_dir($thumb_dir)) {
-                mkdir($thumb_dir, 0755, true);
-            }
-            if (move_uploaded_file($tsq['tmp_name'], $site_root . '/' . $sq_rel)
-             && move_uploaded_file($tas['tmp_name'], $site_root . '/' . $as_rel)) {
-                $thumb_sq = $sq_rel;
-                $thumb_as = $as_rel;
-                // Source dimensions from the original (raw px — matches the GD
-                // path, which reads imagesx/imagesy without EXIF transpose).
-                $dims = @getimagesize($dest_path);
-                if ($dims) { $width = (int)$dims[0]; $height = (int)$dims[1]; }
-                $client_thumbs_ok = true;
-            }
+    // Accept each eligible desktop JPEG independently. A missing or rejected
+    // part falls back without re-encoding the parts that were already stored.
+    $stored = [];
+    foreach (['sq_path' => 'thumb_square', 'asp_path' => 'thumb_aspect', 'med_path' => 'thumb_medium'] as $key => $field) {
+        $part = $_FILES[$field] ?? [];
+        if (($part['error'] ?? null) !== UPLOAD_ERR_OK || ($part['size'] ?? 0) <= 0
+            || $part['size'] > 5 * 1024 * 1024 || !is_string($part['tmp_name'] ?? null)) continue;
+        $admitted = snapsmack_image_admit($part['tmp_name']);
+        if (empty($admitted['ok']) || $admitted['mime'] !== 'image/jpeg') continue;
+        $dest = $site_root . '/' . $paths[$key];
+        $dir = dirname($dest);
+        if (!is_dir($dir)) @mkdir($dir, 0755, true);
+        if (move_uploaded_file($part['tmp_name'], $dest)) {
+            $stored[$key] = $paths[$key];
         }
     }
 
-    // ── Fallback: server-side generation (any tool not yet shipping thumbs) ──
-    if (!$client_thumbs_ok) {
-        $thumbs = snapsmack_generate_thumbs($rel_path, $site_root, SNAPSMACK_THUMB_SQUARE, SNAPSMACK_THUMB_ASPECT_LONG);
-        if ($thumbs !== false) {
-            $thumb_sq = $thumbs['sq_path'];
-            $thumb_as = $thumbs['asp_path'];
-            $width    = (int)$thumbs['width'];
-            $height   = (int)$thumbs['height'];
-        }
+    if (count($stored) < count($paths)) {
+        $thumbs = snapsmack_generate_thumbs($rel_path, $site_root,
+            SNAPSMACK_THUMB_SQUARE, SNAPSMACK_THUMB_ASPECT_LONG, imported_thumbs: $stored);
+        if ($thumbs !== false) $stored = $thumbs;
     }
 
     flkrfckr_ok([
         'path'         => $rel_path,
-        'thumb_square' => $thumb_sq,
-        'thumb_aspect' => $thumb_as,
-        'width'        => $width,
-        'height'       => $height,
+        'thumb_square' => $stored['sq_path'] ?? '',
+        'thumb_aspect' => $stored['asp_path'] ?? '',
+        'thumb_medium' => $stored['med_path'] ?? '',
+        'width'        => $flkr_admit['w'],
+        'height'       => $flkr_admit['h'],
     ]);
 }
 

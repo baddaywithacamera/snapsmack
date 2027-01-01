@@ -61,6 +61,7 @@
 // every render entry point that loads the parser (archive, index, page,
 // collection, …) without each one re-declaring the include.
 require_once __DIR__ . '/alt-text.php';
+require_once __DIR__ . '/shortcode-vocabulary.php';
 
 
 class SnapSmack {
@@ -106,6 +107,7 @@ class SnapSmack {
      */
     public function parseContent($content) {
         if (empty($content)) return "";
+        $content = snap_normalize_greycodes($content);
 
         // --- PHASE 1: PULLQUOTES + COLUMNS ---
         // Pullquotes become real block-level HTML before columns and paragraph
