@@ -12,7 +12,7 @@ which catalogue the view reads, and you can read several and say which one each
 row came from. That is what these tests cover.
 
 THE SITE IS STRUCTURAL. There is no site column on assets. One SQLite
-catalogue per host at shared_library/<host>/db/catalog.sqlite, so the directory
+catalogue per site at shared_library/<site-key>/db/catalog.sqlite, so the directory
 name IS the site. No schema change, no migration.
 
 TWO THINGS THE REAL MACHINE TAUGHT THIS FILE.
@@ -168,10 +168,24 @@ def test_a_url_is_accepted_as_well_as_a_host(mode):
     """The connected site arrives as a URL from the config; the picker hands
     back a host. Both must read the same catalogue, or choosing the site you
     are already on would show an empty shelf."""
-    by_url = mode.assets_for("https://big.example.test/some/path")
+    by_url = mode.assets_for("https://big.example.test/")
     by_host = mode.assets_for("big.example.test")
     assert sorted(a["asset_id"] for a in by_url) == sorted(a["asset_id"] for a in by_host)
     assert len(by_url) == 3
+
+
+def test_folder_site_uses_its_own_catalogue(mode):
+    import snap_library
+
+    folder = "https://big.example.test/some/path"
+    assert mode.assets_for(folder) == []
+    snap_library.upsert_asset(folder, {
+        "asset_id": "folder-photo",
+        "orig_name": "folder-photo.jpg",
+        "title": "Folder photo",
+    })
+    assert [a["asset_id"] for a in mode.assets_for(folder)] == ["folder-photo"]
+    assert sorted(a["asset_id"] for a in mode.assets_for("big.example.test")) == ["b1", "b2", "b3"]
 
 
 # -- the existing search and sort still work on the tagged rows ------------
