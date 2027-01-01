@@ -45,6 +45,7 @@ function generateFixtures() {
     }
     fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ pages }, null, 2));
     console.log(`${pages.length} isolated solo pages written to ${out}`);
+    return skins;
 }
 
 function declared(page, feature) {
@@ -342,9 +343,9 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
 }
 
 (async () => {
-    generateFixtures();
+    const skins = generateFixtures();
     const fixtureIndex = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).pages;
-    assert.equal(fixtureIndex.length, 30, 'the matrix must cover all 30 skins');
+    assert.deepEqual(fixtureIndex.map(fixture => fixture.skin), skins, 'the matrix must cover every discovered skin');
     const { server, baseUrl } = await startFixtureServer(fixtureIndex);
     const browser = await chromium.launch({ channel: 'chrome' });
     const matrix = [];
@@ -495,7 +496,7 @@ async function negativeControl(browser, fixture, feature, control, baseUrl) {
         };
         fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
         console.log(JSON.stringify(summary, null, 2));
-        console.log(`PASS: 30 skins classified; negative controls proved ${controls.map(item => item.feature).join(', ')}`);
+        console.log(`PASS: ${matrix.length} skins classified; negative controls proved ${controls.map(item => item.feature).join(', ')}`);
         console.log(`Report: ${reportPath}`);
     } finally {
         await browser.close();

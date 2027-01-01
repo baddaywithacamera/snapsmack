@@ -20,6 +20,7 @@ $out = $argv[1] ?? ((require __DIR__ . '/../_build/scratch-dir.php')('feature-pr
 $onlySkin = trim((string)($argv[2] ?? ''));
 
 if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+if (!defined('BASE_URL')) define('BASE_URL', '/');
 require_once $root . '/core/trusted-html.php';
 require_once $root . '/core/skin-render-helpers.php';
 require_once $root . '/core/skin-view-contract.php';
