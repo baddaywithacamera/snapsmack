@@ -23,6 +23,13 @@ agents working under that direction; `AGENTS.md` says who owns what.
 - People are told about a fault that affects them as soon as it is known.
 - Files never go to an installed site by FTP.
 - New limits and restrictions are the owner's decision.
+- A site is a site, whatever domain it shares. Forty people may each own a site on
+  one domain. Never count, limit, merge, rank or block by domain.
+- For a security fault on a live server, where the fix can be undone and only
+  tightens access, the agent looking after the server applies it, checks it, and
+  reports afterwards.
+- Spare copies, builds and test output go outside the repository. Whoever makes
+  them removes them.
 - "Not checked" is an acceptable answer. A guess is not.
 
 `RULES.md`, `RELEASING.md` and `SECURITY.md` hold the detail.

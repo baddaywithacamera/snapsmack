@@ -17,6 +17,12 @@ Facts supplied by Codex, 31 December 2026.
 - If a tool looks out of date, compare the version and file checksum SNAP HQ
   recorded with the installed file before rebuilding.
 
+- **Two tools work on sample data.** LIVE, 1 January 2027. The installed KEYS
+  PLEASE shows invented keys without saying so, and its revoke and delete buttons
+  change nothing. Use each site's own API Keys page. A version that reads the real
+  keys is in review. INSTANT REPLAY only rehearses a restore. Its window says so;
+  its command line does not yet.
+
 PLANNED: a public GitHub repository holding only finished downloads, one release
 per tool and version with a checksum file. PLANNED: Linux versions.
 

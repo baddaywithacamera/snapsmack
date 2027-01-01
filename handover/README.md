@@ -10,8 +10,9 @@ It matters less who runs it than that someone keeps it alive for whoever needs
 it. That is the point of putting the source out there. Anyone at all may fork
 it, and that is welcome.
 
-Described on 31 December 2026, at commit `acf5bc9bd` of the `dev` branch.
-DRAFT: section 4 is not written yet, and no one has reviewed the whole.
+Described on 31 December 2026, at commit `acf5bc9bd` of the `dev` branch. Section
+4 and the other changes listed in [CHANGES.md](CHANGES.md) are from 1 January
+2027, at `6e92e020f`. DRAFT: no one has reviewed the whole.
 
 ## Where to start
 
@@ -24,7 +25,7 @@ DRAFT: section 4 is not written yet, and no one has reviewed the whole.
 | [01-map.md](01-map.md) | What exists and where it runs |
 | [02-request-paths.md](02-request-paths.md) | How a visitor reaches a page; how a site finds an update |
 | [03-releases.md](03-releases.md) | From a commit to a signed package |
-| [04-skins.md](04-skins.md) | Skin lists and tracks (outline only) |
+| [04-skins.md](04-skins.md) | What a skin is, and how one reaches a site |
 | [05-desktop-apps.md](05-desktop-apps.md) | The desktop tools |
 | [06-central-and-fleet.md](06-central-and-fleet.md) | SMACK CENTRAL, hubs, Yellow Alert |
 | [07-publishing-the-website.md](07-publishing-the-website.md) | How snapsmack.ca is changed |
@@ -75,7 +76,11 @@ down, there is one emergency route, and it needs a file the owner saved earlier:
 `break-glass.php`. It works once. This is the one file that may be uploaded by FTP.
 No hub and no agent may lock an owner out, or let themselves in.
 
-**5. A site is lost or badly damaged.**
+**5. A key that lets an app into a site may have leaked.**
+Sign in to that site, open Boring Ass Stuff → API Keys, and revoke it there. Do
+not use the KEYS PLEASE desktop app for this yet: section 5.
+
+**6. A site is lost or badly damaged.**
 Stop changing it. Find its Recovery Kit and its original photo files. Both are
 needed: the kit alone does not contain photographs. Restore to a spare site
 first: section 8.

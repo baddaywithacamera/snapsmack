@@ -20,6 +20,12 @@ Facts supplied by Codex, 31 December 2026.
 - **The hub informs. The site owner decides.** Nothing may lock an owner out of
   their own site from a distance.
 
+- **PHP is switched off in the release folder.** The web server's settings for
+  `snapsmack.ca` refuse to run any PHP file under `releases/`, except the two
+  small files sites check in with, `ping.php` and `thomas-ping.php`. LIVE since 31
+  December 2026. Keep this rule, and put it back if the server is rebuilt. That
+  folder holds files to download, and nothing else in it should run.
+
 First checks: the site's own System Updates page, the hub's list showing track,
 version and last contact, then the public version lists.
 
