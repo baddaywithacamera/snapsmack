@@ -1,4 +1,6 @@
 @echo off
+setlocal
+set "COLD_SNAP_STAGE="
 REM Always resolve relative paths from this script's directory. SNAP HQ and
 REM repository-root invocations otherwise look for bump_version.py/spec files
 REM in the caller's working directory and abort before producing an EXE.
@@ -7,7 +9,7 @@ if errorlevel 1 exit /b 1
 REM ─────────────────────────────────────────────────────────────────────────
 REM  COLD SNAP — build script
 REM  Requires: Python 3.11+, pip install -r requirements.txt
-REM  Output:   C:\snapsmack\coldsnap\coldsnap.exe
+REM  Output:   verified package in a fresh temporary build directory.
 REM  UPX is disabled in the spec — builds finish in 2-5 min, not an hour.
 REM ─────────────────────────────────────────────────────────────────────────
 
@@ -19,8 +21,7 @@ if /I "%~1"=="norev" (
     python bump_version.py
     if errorlevel 1 (
         echo ERROR: version bump failed. Aborting build.
-        pause
-        exit /b 1
+        goto fail
     )
 )
 
@@ -37,41 +38,37 @@ REM    The spec auto-bundles every local .py + the coldsnap_qt package.
 set SPEC_FILE=coldsnap-qt.spec
 if not exist %SPEC_FILE% (
     echo ERROR: Spec file %SPEC_FILE% not found.
-    pause
-    exit /b 1
+    goto fail
 )
 
-REM ── Clean stale build artifacts (prevents OneDrive / AV lock errors) ──────
-if exist build (
-    echo Cleaning previous build folder...
-    rmdir /s /q build
-)
-if exist dist (
-    echo Cleaning previous dist folder...
-    rmdir /s /q dist
-)
+REM Stage the complete folder bundle. Nothing here writes to the installed app.
+set "COLD_SNAP_STAGE=%TEMP%\coldsnap-build-%RANDOM%-%RANDOM%"
+if exist "%COLD_SNAP_STAGE%" goto fail
+mkdir "%COLD_SNAP_STAGE%"
+if errorlevel 1 goto fail
 
 echo Installing dependencies...
-pip install -r requirements.txt
+python -m pip install -r requirements.txt pywin32
+if errorlevel 1 goto fail
 
 echo.
 echo Building %EXE_NAME%...
-if not exist C:\snapsmack\coldsnap mkdir C:\snapsmack\coldsnap
-pyinstaller --clean %SPEC_FILE% --distpath "C:\snapsmack\coldsnap"
-if errorlevel 1 (
-    echo ERROR: PyInstaller failed. The existing executable was NOT replaced.
-    popd
-    exit /b 1
-)
+python -m PyInstaller --clean %SPEC_FILE% --distpath "%COLD_SNAP_STAGE%\dist" --workpath "%COLD_SNAP_STAGE%\work"
+if errorlevel 1 goto fail
 
-echo.
-if exist "C:\snapsmack\coldsnap\%EXE_NAME%" (
-    echo Build successful: C:\snapsmack\coldsnap\%EXE_NAME%
-    echo Done. Launch: C:\snapsmack\coldsnap\%EXE_NAME%
-) else (
-    echo Build FAILED — check output above for errors.
-    pause
-    exit /b 1
-)
+echo Checking the finished package with a private profile...
+python parity_run_windows.py "%COLD_SNAP_STAGE%\dist\coldsnap\%EXE_NAME%" "%COLD_SNAP_STAGE%\proof" --self-check
+if errorlevel 1 goto fail
 
+echo Verified package: %COLD_SNAP_STAGE%\dist\coldsnap
+echo Self-check evidence: %COLD_SNAP_STAGE%\proof
 popd
+exit /b 0
+
+:fail
+echo Build or self-check failed. The installed program was not replaced.
+if defined COLD_SNAP_STAGE echo Build files and any evidence: %COLD_SNAP_STAGE%
+popd
+exit /b 1
+
+REM ===== SNAPSMACK EOF =====
