@@ -4234,11 +4234,19 @@
         "predicates": 0,
         "thresholds": []
     },
+    "root-python-tests-clean-up-regression.php": {
+        "assertions": 12,
+        "predicates": 5,
+        "thresholds": [
+            4
+        ]
+    },
     "root-python-tests-regression.php": {
         "assertions": 5,
-        "predicates": 3,
+        "predicates": 4,
         "thresholds": [
             2,
+            20,
             20
         ]
     },

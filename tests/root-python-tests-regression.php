@@ -6,8 +6,8 @@
  * each tool's own folder. Nothing ran the ones that live here, and on
  * 1 January 2027 six of the 23 files were failing with nobody told.
  *
- * Each file runs by itself, in a private SNAPSMACK_HOME, drawing offscreen. A
- * file that hangs is stopped and is a FAIL. Nothing is skipped. Run one file
+ * Each file runs by itself, in a private SNAPSMACK_HOME, drawing offscreen. Its
+ * temporary files go in the same private folder, which is then removed. A file that hangs is stopped and is a FAIL. Nothing is skipped. Run one file
  * with --only=<part of its name>.
  *
  * SNAPSMACK_EOF_HEADER
@@ -33,8 +33,10 @@ if ($python === null) {
     exit(1);
 }
 
-$files = glob($root . '/tests/test_*.py') ?: [];
-if (count($files) < 20) {
+$folder = $root . '/tests';
+foreach ($argv as $arg) if (str_starts_with($arg, '--folder=')) $folder = substr($arg, 9);   // for this runner's own test
+$files = glob($folder . '/test_*.py') ?: [];
+if ($folder === $root . '/tests' && count($files) < 20) {
     echo 'FAIL: found only ' . count($files) . " tests/test_*.py files; expected at least 20.\n";
     exit(1);
 }
@@ -57,6 +59,7 @@ foreach ($files as $file) {
     if ($only !== '' && !str_contains($name, $only)) continue;
     $work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'snap-root-python-' . bin2hex(random_bytes(5));
     mkdir($work . DIRECTORY_SEPARATOR . 'home', 0700, true);
+    mkdir($work . DIRECTORY_SEPARATOR . 'tmp', 0700);
     $log = $work . DIRECTORY_SEPARATOR . 'log.txt';
     // A file with no test functions or classes checks itself as it runs.
     $command = preg_match('/^\s*def test_/m', (string)file_get_contents($file))
@@ -66,7 +69,8 @@ foreach ($files as $file) {
     $start = microtime(true);
     $proc = proc_open($command, [0 => ['pipe', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes, $root,
         array_merge(getenv(), ['PYTHONUTF8' => '1', 'QT_QPA_PLATFORM' => 'offscreen', 'PYTHONDONTWRITEBYTECODE' => '1',
-            'PYTHONPATH' => $root . '/tools/_shared', 'SNAPSMACK_HOME' => $work . DIRECTORY_SEPARATOR . 'home']));
+            'PYTHONPATH' => $root . '/tools/_shared', 'SNAPSMACK_HOME' => $work . DIRECTORY_SEPARATOR . 'home'],
+            array_fill_keys(['TMP', 'TEMP', 'TMPDIR'], $work . DIRECTORY_SEPARATOR . 'tmp')));
     $code = -1;
     $stopped = false;
     if (is_resource($proc)) {
@@ -93,7 +97,9 @@ foreach ($files as $file) {
         printf("FAIL: %s: %s\n", $name, $stopped ? "stopped after {$limit} s" : "exit code {$code}");
         $failed[] = $name;
     }
-    rp_remove($work);
+    // A program stopped a moment ago can hold a file a little longer.
+    for ($try = 0; $try < 20 && is_dir($work); $try++) { if ($try) usleep(250000); rp_remove($work); clearstatcache(); }
+    if (is_dir($work)) { echo "FAIL: {$name}: its temporary folder could not be removed: {$work}\n"; $failed[] = $name; }
 }
 if ($ran === 0) { echo "FAIL: no file matches --only={$only}.\n"; exit(1); }
 if ($failed) { printf("FAIL: %d of %d files failed: %s\n", count($failed), $ran, implode(', ', $failed)); exit(1); }
