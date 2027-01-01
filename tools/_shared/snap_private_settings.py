@@ -11,6 +11,7 @@ a file in the folder given instead.
 # Missing or different = truncated/corrupted. Restore before saving.
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def use_folder(folder) -> None:
@@ -27,5 +28,20 @@ def use_folder(folder) -> None:
             super().__init__(*args)
 
     QtCore.QSettings = PrivateSettings
+
+
+def use_pytest_folder(config) -> None:
+    """Install private Qt settings before pytest imports the application."""
+    try:
+        from PySide6 import QtCore
+    except ImportError:
+        return  # Suites that only exercise non-Qt code can run without Qt.
+
+    previous = QtCore.QSettings
+    scratch = TemporaryDirectory(prefix="snap-test-settings-")
+    config.add_cleanup(scratch.cleanup)
+    use_folder(scratch.name)
+    config.add_cleanup(lambda: setattr(QtCore, "QSettings", previous))
+
 
 # ===== SNAPSMACK EOF =====
