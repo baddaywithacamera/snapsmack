@@ -326,6 +326,7 @@ def save_to_shared(hub_info, spokes, hub_api_key="") -> dict:
     vault_keys = _save_cloud_to_vault(hub_info.get("site_url", ""), hub_api_key,
                                       hub_info.get("cloud_config", {}))
     saved_sites = []
+    skipped_profiles = []
     native_credential_failures = []
     # The hub itself is a site too — save it so the tools can target it.
     hub_node = {"site_url": hub_info.get("site_url", ""),
@@ -336,7 +337,11 @@ def save_to_shared(hub_info, spokes, hub_api_key="") -> dict:
             continue
         # A discovery failure must not overwrite a previously working SYBU key
         # with the hub-only credential. Preserve the last scoped tool key.
-        previous = snap_profiles.load_by_site(prof["site_url"]) or {}
+        try:
+            previous = snap_profiles.load_by_site(prof["site_url"], for_update=True) or {}
+        except Exception:
+            skipped_profiles.append(prof["name"])
+            continue
         old_sybu = (previous.get("extras") or {}).get("api_key_sybu") or previous.get("api_key") or ""
         if old_sybu and old_sybu != hub_api_key:
             prof["api_key"] = old_sybu
@@ -369,6 +374,7 @@ def save_to_shared(hub_info, spokes, hub_api_key="") -> dict:
         except Exception:
             pass
     return {"vault_keys": vault_keys, "sites": saved_sites, "count": len(saved_sites),
+            "skipped_profiles": skipped_profiles,
             "native_credential_failures": native_credential_failures}
 
 

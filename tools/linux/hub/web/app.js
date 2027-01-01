@@ -141,7 +141,9 @@ async function onDiscover() {
   STATE.prompt_sites = r.prompt_sites || [];
   STATE.pool = r.pool || {};
   renderPromptSites();
-  setStat(el, true, "saved + " + (r.count || 0) + " site(s) into the shared store");
+  const saved = `Saved ${r.count || 0} site(s) into the shared store.`;
+  const skipped = r.discovery_skipped_profiles || [];
+  setStat(el, true, skipped.length ? `${saved} Skipped unreadable saved sites: ${skipped.join(", ")}` : saved);
 }
 
 // ── SHARED PROFILES ─────────────────────────────────────────────────────────────

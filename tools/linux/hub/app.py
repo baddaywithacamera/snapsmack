@@ -156,6 +156,7 @@ def discover(creds):
     return {
         "ok": True,
         "count": summary.get("count", 0),
+        "discovery_skipped_profiles": summary.get("skipped_profiles", []),
         "sites": summary.get("sites", []),
         "vault_keys": summary.get("vault_keys", []),
         "creds": _read_creds(),

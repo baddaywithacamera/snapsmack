@@ -1149,6 +1149,12 @@ class Hub(tk.Tk):
         self._load_creds()
         self._refresh_profiles()
         n = summary.get("count", 0)
+        skipped = summary.get("skipped_profiles") or []
+        if skipped:
+            messagebox.showwarning(
+                "Saved sites skipped during discovery",
+                "Could not read these saved sites: " + ", ".join(skipped),
+                parent=self)
         native_failed = summary.get("native_credential_failures") or []
         if native_failed:
             self._setup_status.configure(

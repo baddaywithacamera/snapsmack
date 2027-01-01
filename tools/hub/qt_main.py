@@ -536,7 +536,12 @@ class SettingsDialog(QDialog):
     @Slot(dict)
     def _discovery_finished(self, result):
         count = result.get("count", 0)
-        self.status.setText(f"Discovery complete — saved {count} site{'s' if count != 1 else ''}.")
+        message = f"Discovery complete — saved {count} site{'s' if count != 1 else ''}."
+        skipped = result.get("skipped_profiles") or []
+        if skipped:
+            message += " Skipped unreadable saved sites: " + ", ".join(skipped)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        self.status.setText(message)
 
     @Slot(str)
     def _discovery_failed(self, message):
