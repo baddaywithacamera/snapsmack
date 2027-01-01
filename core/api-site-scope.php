@@ -43,6 +43,8 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
+require_once __DIR__ . '/site-list.php';   // the one address rule
+
 if (!function_exists('snap_api_site_scope_host')) {
     /** Lower-case host with no port, from a host or a URL. '' if none. */
     function snap_api_site_scope_host(string $v): string {
@@ -82,19 +84,8 @@ if (!function_exists('snap_api_site_scope_host')) {
         $v = preg_replace('/[?#].*$/s', '', trim($v));
         $scheme = preg_match('#^([a-z][a-z0-9+.-]*)://#i', $v, $m) ? strtolower($m[1]) : '';
         if ($scheme === '' && !str_contains($v, '/')) return '';
-        $url = parse_url($scheme === '' ? "https://{$v}" : $v) ?: [];
-        $host = snap_api_site_scope_host((string)($url['host'] ?? ''));
-        if ($host === '') return '';
-        $port = $url['port'] ?? null;
-        if ($port === (['http' => 80, 'https' => 443][$scheme] ?? null)) $port = null;
-        $path = preg_replace_callback('/%([0-9a-f]{2})|[^a-z0-9\/:@!$&\'()*+,;=._~%-]/i', static function (array $m): string {
-            if (!isset($m[1])) return sprintf('%%%02X', ord($m[0]));
-            $char = chr((int)hexdec($m[1]));
-            return preg_match('/^[a-z0-9._~-]$/iD', $char) ? $char : strtoupper($m[0]);
-        }, (string)($url['path'] ?? ''));
-        $path = rtrim($path, '/');
-        if (preg_match('#^(.*)/[^/]*\.php$#i', $path, $m)) $path = $m[1];
-        return $host . ($port === null ? '' : ":{$port}") . ($path === '' ? '/' : $path);
+        if (snap_api_site_scope_host($scheme === '' ? "https://{$v}" : $v) === '') return '';
+        return snap_site_list_entry($v);
     }
 
     /** This site's exact address from its site_url setting, or '' when that is not set. */

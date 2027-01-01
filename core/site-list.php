@@ -18,9 +18,9 @@
  */
 
 /**
- * [host, host with an unusual port, path]. This is the rule in core/api-site-scope.php
- * and tools/_shared/snap_site_scope.py, kept here too because the other two programs
- * have neither. tools/_shared/tests/fixtures/site-addresses.json holds them together:
+ * [host, host with an unusual port, path]. core/api-site-scope.php uses this too, and
+ * the desktop tools have the same rule in tools/_shared/snap_home.py.
+ * tools/_shared/tests/fixtures/site-addresses.json holds the two together:
  * http and https decide which port is usual, %61 is "a" but %2F stays as it is, and
  * folders keep their capitals. A name without http:// or https:// keeps its port.
  */
@@ -48,19 +48,24 @@ function snap_site_list_entry(string $site_url): string {
     return $at . ($path === '' ? '/' : $path);
 }
 
-/**
- * The entry for the site an actor belongs to. Other software is taken to be at the
- * top of its domain. An actor's address is a stranger's own words, so /bob/../alice
- * and //alice are read as the folder they really reach.
- */
-function snap_site_list_actor_site(string $actor_url): string {
-    [$host, $at, $path] = snap_site_list_parts($actor_url);
-    if ($host === '') return '';
+/** The folders a path really reaches: /bob/../alice and //alice are both alice. */
+function snap_site_list_folders(string $path): array {
     $folders = [];
     foreach (explode('/', $path) as $part) {
         if ($part === '..') array_pop($folders);
         elseif ($part !== '' && $part !== '.') $folders[] = $part;
     }
+    return $folders;
+}
+
+/**
+ * The entry for the site an actor belongs to. Other software is taken to be at the
+ * top of its domain.
+ */
+function snap_site_list_actor_site(string $actor_url): string {
+    [$host, $at, $path] = snap_site_list_parts($actor_url);
+    if ($host === '') return '';
+    $folders = snap_site_list_folders($path);
     $last = count($folders) - 1;
     if ($last >= 0 && $folders[$last] === 'fediverse.php') $folders = array_slice($folders, 0, $last);
     elseif ($ap = array_keys($folders, 'ap', true)) $folders = array_slice($folders, 0, end($ap));
@@ -95,7 +100,9 @@ function snap_site_list_covers(array $entries, array $keys): bool {
 function snap_site_list_typed(string $typed): string {
     if (!preg_match('#^(https?://)?[^\s/?\#@]+(/[^\s?\#]*)?$#iu', trim($typed), $m)) return '';
     $entry = snap_site_list_entry($typed);
-    if (!isset($m[2])) $entry = rtrim($entry, '/');   // only a domain: everybody on it
+    [$at, $path] = explode('/', $entry, 2) + ['', ''];
+    // Read as an actor's address is, or the entry would quietly never match.
+    $entry = $at === '' ? '' : (isset($m[2]) ? $at . '/' . implode('/', snap_site_list_folders($path)) : $at);   // no slash: everybody on the domain
     return strlen($entry) > 255 ? '' : $entry;
 }
 // ===== SNAPSMACK EOF =====

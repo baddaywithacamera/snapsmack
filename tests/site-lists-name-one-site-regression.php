@@ -92,11 +92,11 @@ foreach ($lists as $name => [$insert, $covers, $table]) {
 $db->exec('CREATE TABLE snap_relay_subscribers (actor_url TEXT)');
 $join = static function (string $actor) use ($db): string {
     try { return sc_relay_join($db, [], [], ['id' => $actor, 'inbox' => 'https://shared.example/inbox']); }
-    catch (PDOException $e) { return 'stored'; }   // the store is MySQL only, and comes after both lists
+    catch (PDOException $e) { return 'stored'; }   // MySQL goes on to answer 'active'
 };
 $db->exec("INSERT INTO snap_relay_allowlist (domain) VALUES ('shared.example')");
 $db->exec("INSERT INTO snap_relay_blocklist (domain) VALUES ('shared.example/alice')");
-$check('a whole domain allowed, one site on it blocked: the block wins', $join($alice) === 'blocked' && $join($bob) === 'stored');
+$check('a whole domain allowed, one site on it blocked: the block wins', $join($alice) === 'blocked' && in_array($join($bob), ['stored', 'active'], true));
 $check('the allow list covers one site only', (static function () use ($db, $alice, $bob): bool {
     $db->exec("DELETE FROM snap_relay_allowlist"); $db->exec("INSERT INTO snap_relay_allowlist (domain) VALUES ('shared.example/bob')");
     return sc_relay_list_covers($db, 'snap_relay_allowlist', $bob) && !sc_relay_list_covers($db, 'snap_relay_allowlist', $alice);
@@ -129,6 +129,10 @@ $check('the shared addresses were read', count((array)$addresses) >= 17);
 foreach ((array)$addresses as $a) {
     if (str_contains($a['address'], '/')) $check("shared value: {$a['case']}", snap_site_list_entry($a['address']) === $a['site_address'], snap_site_list_entry($a['address']));
 }
+foreach (['https://shared.example/x/../alice', 'shared.example//alice', 'shared.example/%2e%2e/alice/'] as $typed) {
+    $check("a typed {$typed} blocks alice", snap_site_list_typed($typed) === 'shared.example/alice', snap_site_list_typed($typed));
+}
+$check('climbing above the top is the top site, not the whole domain', snap_site_list_typed('shared.example/../') === 'shared.example/');
 $check('a broken port is no address', snap_site_list_typed('https://a.example:99999/x') === '' && snap_site_list_keys('https://a.example:port/ap/actor') === []);
 
 // Blocking changes the members it covers, and nobody else.
