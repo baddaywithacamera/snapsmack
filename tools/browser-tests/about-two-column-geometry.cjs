@@ -9,8 +9,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('@playwright/test');
 
-const fixtureDir = path.resolve(process.argv[2] || '.geometry-fixtures');
-const evidenceDir = path.resolve(process.argv[3] || '.geometry-evidence');
+const fixtureDir = path.resolve(process.argv[2] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', 'geometry-fixtures'));
+const evidenceDir = path.resolve(process.argv[3] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', 'geometry-evidence'));
 const label = process.argv[4] || 'measurement';
 const repoRoot = path.resolve(__dirname, '../..');
 const skins = ['new-horizon', 'impact-printer'];

@@ -42,7 +42,9 @@ declare(strict_types=1);
  */
 
 $root = dirname(__DIR__, 2);
-$out  = $argv[1] ?? ($root . '/.engine-fixtures');
+// Outside the repository, so nobody's project folder fills up with test pages.
+$out  = $argv[1] ?? (sys_get_temp_dir() . '/snapsmack-scratch/engine-fixtures');
+if (str_starts_with($out, '-')) { fwrite(STDERR, "usage: php " . basename(__FILE__) . " [out-dir]\n"); exit(1); }
 
 /**
  * ONE SKIN PER PROCESS, and this is not a convenience.

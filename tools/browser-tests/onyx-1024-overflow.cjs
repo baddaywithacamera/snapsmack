@@ -12,7 +12,7 @@ const { chromium } = require('@playwright/test');
 const repoRoot = path.resolve(__dirname, '../..');
 const evidenceDir = path.resolve(process.argv[2] || '_review/onyx-1024-overflow');
 const label = process.argv[3] || 'current';
-const fixtureDir = path.resolve(process.argv[4] || '.geometry-fixtures');
+const fixtureDir = path.resolve(process.argv[4] || path.join(require('node:os').tmpdir(), 'snapsmack-scratch', 'geometry-fixtures'));
 const widths = [1024, 1440, 1920];
 const pages = ['landing', 'archive'];
 
