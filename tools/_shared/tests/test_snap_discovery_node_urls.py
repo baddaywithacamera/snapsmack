@@ -6,8 +6,11 @@ profiles or receive the hub key."""
 # Last non-empty line of this file MUST match the line above.
 # Missing or different = truncated/corrupted. Restore before saving.
 
+import json
 import os
+from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -73,6 +76,33 @@ class DiscoverDropsBadNodesTests(unittest.TestCase):
         self.assertEqual([s["site_url"] for s in spokes], ["https://pixhellated.ca"])
         self.assertEqual(len(hub_info["rejected_nodes"]), 3)
         self.assertTrue(all(n["_rejected"] for n in hub_info["rejected_nodes"]))
+
+    def test_discovery_skips_unreadable_profiles_and_saves_the_rest(self):
+        hub_url = "https://hub.example"
+        damaged_url = "https://damaged.example"
+        healthy_url = "https://healthy.example"
+        malformed_records = (
+            "{",
+            json.dumps({"site_url": damaged_url, "extras": "invalid"}),
+            json.dumps({"site_url": damaged_url, "portable": 123}),
+            json.dumps({"site_url": damaged_url, "portable_sync": 123}),
+            json.dumps({"site_url": damaged_url, "api_key_enc": "!!!"}),
+        )
+        for record in malformed_records:
+            with self.subTest(record=record), tempfile.TemporaryDirectory() as folder:
+                with mock.patch.object(D.snap_profiles, "profiles_dir", return_value=folder), \
+                        mock.patch.object(D, "_save_cloud_to_vault", return_value=[]), \
+                        mock.patch.object(D.snap_profiles.snap_creds, "get_site", return_value=""):
+                    damaged = Path(D.snap_profiles._path_for_site(damaged_url))
+                    damaged.write_text(record, encoding="utf-8")
+                    result = D.save_to_shared({"site_url": hub_url}, [
+                        {"site_url": damaged_url, "site_name": "Damaged"},
+                        {"site_url": healthy_url, "site_name": "Healthy"},
+                    ])
+
+                    self.assertEqual(result["sites"], [hub_url, healthy_url])
+                    self.assertEqual(result["skipped_profiles"], ["Damaged"])
+                    self.assertEqual(damaged.read_text(encoding="utf-8"), record)
 
 
 if __name__ == "__main__":

@@ -133,14 +133,6 @@ def _read_metadata(path: str, requested_site: str | None = None):
     return data
 
 
-def _read_verified(path: str, requested_site: str | None = None):
-    """Verify the address before opening or migrating its key."""
-    data = _read_metadata(path, requested_site)
-    if not data:
-        return None
-    return _prepare_profile(path, data)
-
-
 def _prepare_profile(path: str, data: dict):
     site = data["site_url"]
     if path == _path_for_site(site):
@@ -355,11 +347,19 @@ def inventory_from(loader):
     return profiles, list(dict.fromkeys(skipped))
 
 
-def load_by_site(site_url: str):
+def load_by_site(site_url: str, *, for_update: bool = False):
+    primary = _path_for_site(site_url)
     for path in _profile_paths(site_url):
-        data = _read_verified(path, site_url)
-        if data:
-            return _from_disk(data)
+        data = _read_metadata(path, site_url)
+        if not data:
+            if for_update and path == primary and os.path.lexists(path):
+                raise ValueError("The existing saved profile could not be read.")
+            continue
+        if for_update:
+            for field in ("extras", "portable", "portable_sync"):
+                if data.get(field) is not None and not isinstance(data[field], dict):
+                    raise ValueError(f"Invalid saved profile field: {field}")
+        return _from_disk(_prepare_profile(path, data))
     return None
 
 
