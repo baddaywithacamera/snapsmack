@@ -10,6 +10,7 @@ batch says it was posted, MARK MIGRATED can find the URL."""
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -108,6 +109,11 @@ class ShellTests(unittest.TestCase):
                 mock.patch.object(wp_source, "draft_from_wp", patched):
             w.source._pull()
             self.assertTrue(done.wait(10))
+            # The worker hands the draft over after this point, so wait for the draft itself.
+            until = time.monotonic() + 10
+            while w.take.title_edit.text() != "Rust & Chrome" and time.monotonic() < until:
+                self.app.processEvents()
+                time.sleep(0.01)
             for _ in range(50):
                 self.app.processEvents()
 
