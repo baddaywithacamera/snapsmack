@@ -20,7 +20,8 @@ import threading
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QListWidget, QListWidgetItem, QComboBox, QMessageBox,
+    QListWidget, QListWidgetItem, QComboBox, QMessageBox, QFrame, QLayout,
+    QScrollArea,
 )
 
 from coldsnap_qt import theme
@@ -75,6 +76,8 @@ class SourcePane(QWidget):
         self.wp_pass.setEchoMode(QLineEdit.Password); p.addWidget(self.wp_pass)
         row.addLayout(u, 1); row.addLayout(p, 1)
         src.body.addLayout(row)
+        for field in (self.wp_url, self.wp_user, self.wp_pass):
+            field.setMinimumHeight(field.sizeHint().height())
         src.body.addWidget(hint("WP Admin → Users → Profile → Application Passwords. "
                                 "The SMACKPRESS companion plugin must be active on the WordPress site."))
         src.body.addWidget(field_label("Recurring signature markers"))
@@ -96,12 +99,23 @@ class SourcePane(QWidget):
         rules_row.addWidget(hint("Saved separately for each WordPress address."), 1)
         src.body.addLayout(rules_row)
         brow = QHBoxLayout()
+        brow.setContentsMargins(16, 0, 16, 0)
         self.test_btn = QPushButton("TEST + LOAD POSTS")
         self.test_btn.clicked.connect(self._test_and_load)
         brow.addWidget(self.test_btn)
         brow.addStretch(1)
-        src.body.addLayout(brow)
-        col.addWidget(src)
+        # The source form can scroll independently; the post list and migration
+        # actions below it stay in view even at the minimum window height.
+        src.layout().setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        form_scroll = QScrollArea()
+        form_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        form_scroll.setWidgetResizable(True)
+        form_scroll.setMinimumHeight(190)
+        form_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        form_scroll.setSizeAdjustPolicy(QScrollArea.SizeAdjustPolicy.AdjustToContents)
+        form_scroll.setWidget(src)
+        col.addWidget(form_scroll)
+        col.addLayout(brow)
 
         # ── the list ───────────────────────────────────────────────────────
         lst = Card("OLD POSTS")

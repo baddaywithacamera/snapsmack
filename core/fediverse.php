@@ -72,14 +72,39 @@ function sv_domain(array $settings): string {
 }
 
 /**
+ * The part of a URL after one site's own address, or null when the URL is not
+ * under that address. Independent sites can share a domain, one per folder, so
+ * the folder is part of the address. "" means the address itself.
+ */
+function sv_site_relative(string $url, string $site_url): ?string {
+    $u = parse_url($url) ?: [];
+    $s = parse_url($site_url) ?: [];
+    $host = strtolower((string)($u['host'] ?? ''));
+    if ($host === '' || $host !== strtolower((string)($s['host'] ?? ''))) return null;
+    // Another port is another site. A missing port means the usual one.
+    $port = static fn(array $p): int => (int)($p['port'] ?? (strtolower((string)($p['scheme'] ?? '')) === 'http' ? 80 : 443));
+    $usual = static fn(array $p): bool => in_array($port($p), [80, 443], true);
+    if ($port($u) !== $port($s) && !($usual($u) && $usual($s))) return null;
+    $base = rtrim((string)($s['path'] ?? ''), '/') . '/';
+    $path = (string)($u['path'] ?? '');
+    if ($path . '/' === $base) return '';
+    return strncmp($path, $base, strlen($base)) === 0 ? substr($path, strlen($base)) : null;
+}
+
+/**
  * 718D: an object URL names one of OUR objects only when it is on OUR host.
  * Every SnapSmack site publishes the same id shapes (/ap/note/i/388), so a
  * pattern match alone says "image 388" on every site in the fleet. Inbound
  * likes, boosts, replies and deletes must pass this before resolving.
  */
 function sv_url_is_ours(string $url, array $settings): bool {
-    $h = strtolower((string)(parse_url($url, PHP_URL_HOST) ?: ''));
-    return $h !== '' && $h === strtolower(sv_domain($settings));
+    $rest = sv_site_relative($url, sv_base($settings));
+    if ($rest === null) return false;
+    // A site at the top of a domain can have neighbours in folders below it:
+    // /blog/ap/note/i/388 is the neighbour's photograph, not ours. Our own
+    // addresses are never that deep, apart from the ones under ap/.
+    $rest = rtrim($rest, '/');
+    return !str_contains($rest, '/') || str_starts_with($rest, 'ap/');
 }
 
 /**
@@ -2640,8 +2665,10 @@ function sv_resolve_target(string $url, ?PDO $pdo = null): ?array {
     // so an image row carrying a post_id maps to the POST (matching how the
     // /ap/note/p/N id resolves), otherwise to the standalone image.
     if ($pdo !== null) {
-        $slug = trim((string)(parse_url($url, PHP_URL_PATH) ?? ''), '/');
-        if ($slug !== '' && strncmp($slug, 'ap/', 3) !== 0) {
+        // The last segment: a site in a folder has the folder in front. Callers
+        // have already checked that the address is ours (sv_url_is_ours).
+        $slug = basename(trim((string)(parse_url($url, PHP_URL_PATH) ?? ''), '/'));
+        if ($slug !== '' && !str_contains((string)parse_url($url, PHP_URL_PATH), '/ap/')) {
             try {
                 $st = $pdo->prepare(
                     "SELECT id, post_id FROM snap_images WHERE img_slug = ? LIMIT 1");
@@ -3445,12 +3472,15 @@ function sv_verify_forwarded_create(array $activity, string $act_actor, string $
 
 /**
  * Forward an inbound activity, as received, to every follower inbox except
- * the sender's own host (ActivityPub §7.1.2 inbox forwarding).
+ * the sender's own (ActivityPub §7.1.2 inbox forwarding). A server with one
+ * inbox for everybody on it is skipped through that shared inbox. A domain is
+ * not a server: independent sites can share one, and each gets its copy.
  */
-function sv_forward_to_followers(PDO $pdo, array $activity, string $from_actor): int {
+function sv_forward_to_followers(PDO $pdo, array $activity, string $from_actor, array $from_doc = []): int {
     $json = json_encode($activity, JSON_UNESCAPED_SLASHES);
     if ($json === false) return 0;
     $skip_host = strtolower((string)(parse_url($from_actor, PHP_URL_HOST) ?: ''));
+    $skip = array_filter([(string)($from_doc['inbox'] ?? ''), (string)($from_doc['endpoints']['sharedInbox'] ?? '')]);
     // 718D: one forward per object per inbox, ever. The dedupe key makes a
     // repeat arrival of the same Note a no-op instead of another 25 rows.
     $obj_id = is_array($activity['object'] ?? null)
@@ -3458,7 +3488,8 @@ function sv_forward_to_followers(PDO $pdo, array $activity, string $from_actor):
     $n = 0;
     foreach (sv_follower_inboxes($pdo) as $inbox) {
         $h = strtolower((string)(parse_url($inbox, PHP_URL_HOST) ?: ''));
-        if ($h === '' || $h === $skip_host) continue;
+        if ($h === '' || in_array($inbox, $skip, true)) continue;
+        if (!$skip && $h === $skip_host) continue;   // sender's inbox unknown: skip its domain, as before
         $dedupe = $obj_id !== '' ? 'fwd:' . substr(hash('sha256', $obj_id . '|' . $inbox), 0, 60) : null;
         sv_queue_delivery($pdo, $inbox, $json, $dedupe);
         $n++;
@@ -4022,7 +4053,7 @@ function sv_handle_inbox(PDO $pdo, array &$settings, array $activity, array $act
             // hop, from the server that owns the post, not a relay chain.
             if ($note_id !== '' && (($settings['fedi_auto_approve_replies'] ?? '1') !== '0')
                 && empty($actor_doc['_forwarded_by'])) {
-                sv_forward_to_followers($pdo, $activity, $actor_id);
+                sv_forward_to_followers($pdo, $activity, $actor_id, $actor_doc);
             }
             // RECEIPT (0.7.611D)
             sv_inbox_log($pdo, 'Create', $actor_id, $note_id !== '' ? $note_id : null,

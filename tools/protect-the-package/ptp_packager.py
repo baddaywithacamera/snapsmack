@@ -104,6 +104,30 @@ _TABLE_REFERENCE_RE = re.compile(
     rb'CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)'
     rb'\s+[\x60"]?(snap_[a-z_]+)', re.I
 )
+# Central reads table names only from PHP strings, never from comments or page
+# text, and does not expect these two tables: the directory site creates its own
+# (smack-central/sc-release.php). Same rules here, or a stable build is refused. (SS-2232)
+_DIRECTORY_ROLE_TABLES = frozenset({b"snap_directory_listings", b"snap_directory_feed_items"})
+_PHP_PIECE_RE = re.compile(
+    rb"""\?>.*?(?:<\?(?:php\b|=)|\Z)
+    | /\*.*?\*/
+    | (?://|\#(?!\[))(?:(?!\?>)[^\r\n])*
+    | <<<[ \t]*(?P<quote>['"]?)(?P<label>\w+)(?P=quote)\r?\n(?P<heredoc>.*?)^[ \t]*(?P=label)\b
+    | (?P<string>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")""",
+    re.S | re.M | re.X,
+)
+
+
+def _referenced_tables(source: bytes) -> set[bytes]:
+    """Table names used in the SQL strings of one PHP file."""
+    found: set[bytes] = set()
+    for piece in _PHP_PIECE_RE.finditer(b"?>" + source):
+        text = piece.group("string") or piece.group("heredoc")
+        if text:
+            found.update(name.lower() for name in _TABLE_REFERENCE_RE.findall(text))
+    return found
+
+
 _SETUP_KEY_RE = re.compile(
     rb"define\s*\(\s*'SETUP_RELEASE_PUBKEY'\s*,\s*'[0-9a-fA-F]{64}'\s*\)"
 )
@@ -443,12 +467,10 @@ def _publication_files(zip_path: Path, tag: str, version: str, result: BuildResu
             if entry.endswith(".php") and not any(
                 directory in entry for directory in ("smack-central/", "vendor/", "node_modules/")
             ):
-                referenced_tables.update(
-                    name.lower() for name in _TABLE_REFERENCE_RE.findall(archive.read(entry))
-                )
+                referenced_tables |= _referenced_tables(archive.read(entry))
 
     track = "dev" if version.upper().endswith("D") else "stable"
-    missing = [name.decode("ascii") for name in sorted(referenced_tables - schema_tables)]
+    missing = [name.decode("ascii") for name in sorted(referenced_tables - schema_tables - _DIRECTORY_ROLE_TABLES)]
     # Central blocks stable builds on this audit and permits dev builds.
     if missing and track == "stable":
         raise ValueError(f"Canonical schema is missing referenced tables: {', '.join(missing)}")

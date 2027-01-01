@@ -770,7 +770,7 @@
         "thresholds": []
     },
     "central-network-alert-report-level-regression.php": {
-        "assertions": 112,
+        "assertions": 114,
         "predicates": 38,
         "thresholds": [
             2,
@@ -1497,7 +1497,7 @@
     },
     "fediverse-forward-feedback-regression.php": {
         "assertions": 2,
-        "predicates": 19,
+        "predicates": 20,
         "thresholds": []
     },
     "fediverse-handles-survive-email-obfuscation-regression.php": {
@@ -1550,7 +1550,7 @@
     },
     "fediverse-thread-whole-everywhere-regression.php": {
         "assertions": 26,
-        "predicates": 21,
+        "predicates": 22,
         "thresholds": [
             3
         ]
@@ -1862,6 +1862,23 @@
         "assertions": 14,
         "predicates": 11,
         "thresholds": []
+    },
+    "forum-register-mariadb-regression.php": {
+        "assertions": 11,
+        "predicates": 5,
+        "thresholds": [
+            60,
+            60,
+            64,
+            64,
+            100,
+            200,
+            200,
+            200,
+            201,
+            201,
+            409
+        ]
     },
     "frame-token-contract.php": {
         "assertions": 58,
@@ -3298,6 +3315,11 @@
         "predicates": 10,
         "thresholds": []
     },
+    "one-domain-fediverse-regression.php": {
+        "assertions": 16,
+        "predicates": 1,
+        "thresholds": []
+    },
     "onyx-masonry-regression.php": {
         "assertions": 1,
         "predicates": 0,
@@ -4398,6 +4420,13 @@
         "predicates": 3,
         "thresholds": []
     },
+    "sign-out-http-regression.php": {
+        "assertions": 8,
+        "predicates": 6,
+        "thresholds": [
+            60
+        ]
+    },
     "signature-contract-four-states-regression.php": {
         "assertions": 190,
         "predicates": 30,
@@ -4822,6 +4851,18 @@
         "predicates": 7,
         "thresholds": []
     },
+    "smack-central-alert-history-one-row-mariadb-regression.php": {
+        "assertions": 13,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            5,
+            5,
+            60,
+            60,
+            100
+        ]
+    },
     "smack-central-authority-deploy-regression.php": {
         "assertions": 1,
         "predicates": 1,
@@ -4866,6 +4907,17 @@
             80,
             100,
             403
+        ]
+    },
+    "smack-central-sign-in-lock-uses-one-clock-mariadb-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": [
+            4,
+            60,
+            100,
+            880,
+            900
         ]
     },
     "smack-central-sign-out-ends-session-http-regression.php": {
@@ -6107,6 +6159,14 @@
         "assertions": 1,
         "predicates": 4,
         "thresholds": [
+            2
+        ]
+    },
+    "updater-replace-never-loses-the-old-file-regression.php": {
+        "assertions": 1,
+        "predicates": 3,
+        "thresholds": [
+            2,
             2
         ]
     },

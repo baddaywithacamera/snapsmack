@@ -251,9 +251,16 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_delivery_history` (
     `outcome`         ENUM('issued','delivered','failed') NOT NULL,
     `http_code`       SMALLINT UNSIGNED DEFAULT NULL,
     `recorded_at_utc` DATETIME(6)     NOT NULL,
+    `attempts`        INT UNSIGNED    NOT NULL DEFAULT 1,
+    `last_recorded_at_utc` DATETIME(6) NULL,
     PRIMARY KEY (`id`),
     KEY `idx_network_alert_delivery_key` (`delivery_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Repeated tries add to the row they repeat; rows from before this keep their own times.
+ALTER TABLE `sc_network_alert_delivery_history`
+    ADD COLUMN IF NOT EXISTS `attempts` INT UNSIGNED NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS `last_recorded_at_utc` DATETIME(6) NULL;
 
 CREATE TABLE IF NOT EXISTS `sc_dev_builds` (
     `id`              INT UNSIGNED  NOT NULL AUTO_INCREMENT,

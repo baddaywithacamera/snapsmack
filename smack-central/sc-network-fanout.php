@@ -23,6 +23,10 @@ if (!defined('SC_DB_HOST')) {
 if (function_exists('na_fanout')) return; // already loaded
 
 /**
+ * One row per broadcast, receiver and outcome. A repeat of the same outcome adds
+ * to `attempts` and moves `last_recorded_at_utc`; recorded_at_utc stays the first
+ * time. A row per try would grow for ever while one receiver stays unreachable
+ * (SS-2230). The alert delivery lock keeps writers of one broadcast apart.
  * Audit write failure must not prevent an alert from reaching subscribers.
  * Central's Schema Manager installs the canonical audit table independently.
  */
@@ -30,11 +34,19 @@ function na_log_delivery(
     PDO $db, string $key, string $level, string $since, ?int $subscriber, string $outcome, ?int $httpCode
 ): void {
     try {
-        $db->prepare(
-            "INSERT INTO sc_network_alert_delivery_history
-             (delivery_key, level, central_since, subscriber_id, outcome, http_code, recorded_at_utc)
-             VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))"
-        )->execute([$key, $level, $since, $subscriber, $outcome, $httpCode]);
+        $repeat = $db->prepare(
+            'UPDATE sc_network_alert_delivery_history
+             SET attempts = attempts + 1, http_code = ?, last_recorded_at_utc = UTC_TIMESTAMP(6)
+             WHERE delivery_key = ? AND subscriber_id <=> ? AND outcome = ? ORDER BY id DESC LIMIT 1'
+        );
+        $repeat->execute([$httpCode, $key, $subscriber, $outcome]);
+        if ($repeat->rowCount() === 0) {
+            $db->prepare(
+                "INSERT INTO sc_network_alert_delivery_history
+                 (delivery_key, level, central_since, subscriber_id, outcome, http_code, recorded_at_utc, last_recorded_at_utc)
+                 VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))"
+            )->execute([$key, $level, $since, $subscriber, $outcome, $httpCode]);
+        }
     } catch (PDOException $e) {
         error_log('Network Alert: unable to record Central delivery history');
     }

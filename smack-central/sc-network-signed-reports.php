@@ -176,8 +176,9 @@ function na_enroll_reporting_key(PDO $db, string $siteUrl, string $key, ?callabl
     if ($used->fetchColumn()) {
         return false;
     }
-    // Allow one in-flight proof per hostname so duplicate enrollments cannot fan out.
-    $lock = 'nalert-proof:' . substr(hash('sha256', strtolower((string)parse_url($siteUrl, PHP_URL_HOST))), 0, 51);
+    // Allow one in-flight proof per site so duplicate enrollments cannot fan out.
+    // Per site, not per domain: neighbours on one domain must not block each other.
+    $lock = 'nalert-proof:' . substr($identity, 0, 51);
     $acquire = $db->prepare('SELECT GET_LOCK(?, 0)');
     $acquire->execute([$lock]);
     if ((int)$acquire->fetchColumn() !== 1) {

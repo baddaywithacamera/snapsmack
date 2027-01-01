@@ -646,6 +646,15 @@ function sc_fleet_call(string $site_url, string $api_key, string $route, string 
 }
 
 /** One spoke's review row: its status payload + the plain-English problems. */
+/** Who else holds a relay name: the other site's address, or "" when the holder is this site. */
+function sc_fleet_alias_holder(string $actor_url, string $site_url): string {
+    if ($actor_url === '' || $site_url === '') return '';
+    if (in_array(sv_site_relative($actor_url, $site_url), ['ap/actor', 'fediverse.php'], true)) return '';
+    $p = parse_url($actor_url) ?: [];
+    return strtolower((string)($p['host'] ?? ''))
+        . (isset($p['port']) && !in_array($p['port'], [80, 443], true) ? ':' . $p['port'] : '') . preg_replace('#/(?:ap/actor|fediverse\.php)$#', '', (string)($p['path'] ?? ''));
+}
+
 function sc_fleet_status_row(array $node): array {
     $status = sc_fleet_call((string)$node['site_url'], (string)$node['api_key_local'], 'multisite/fediverse/status');
     $row = ['node' => $node, 'status' => $status, 'problems' => []];
@@ -825,10 +834,10 @@ if ($sc_fleet_spoke_count > 0 && isset($_GET['fleet_review'])) {
         }
         $held = $sc_alias_held[$ah] ?? null;
         if ($held) {
-            $held_host = strtolower((string)$held['domain']);
-            $spoke_host = strtolower((string)(parse_url((string)$ar['node']['site_url'], PHP_URL_HOST) ?: ''));
-            if ($held_host !== '' && $spoke_host !== '' && $held_host !== $spoke_host) {
-                $ar['problems'][] = 'ALIAS TAKEN — @' . $ah . '@' . $sv_dom . ' is held by ' . $held_host . ' (' . $held['state'] . ')';
+            // By site, not by domain: a neighbour on the same domain can hold the name.
+            $held_by = sc_fleet_alias_holder((string)$held['actor_url'], (string)$ar['node']['site_url']);
+            if ($held_by !== '') {
+                $ar['problems'][] = 'ALIAS TAKEN — @' . $ah . '@' . $sv_dom . ' is held by ' . $held_by . ' (' . $held['state'] . ')';
             }
         }
     }

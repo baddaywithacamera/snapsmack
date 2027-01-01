@@ -32,7 +32,7 @@ function feedback_resolvers_guarded(string $source): bool {
 
 $checks = [
     'own-host helper exists' => str_contains($fedi, 'function sv_url_is_ours(string $url, array $settings): bool'),
-    'helper compares against sv_domain' => str_contains($fedi, "return \$h !== '' && \$h === strtolower(sv_domain(\$settings));"),
+    'helper compares against this site, folder included' => str_contains($fedi, 'sv_site_relative($url, sv_base($settings))'),
     'reply target must be on our host' => str_contains($inbox, '$target = ($in_reply !== \'\' && sv_url_is_ours($in_reply, $settings))'),
     'like target must be on our host' => str_contains($inbox, 'sv_url_is_ours($liked, $settings)) ? sv_resolve_target($liked, $pdo)'),
     'boost target must be on our host' => str_contains($inbox, 'sv_url_is_ours($boosted, $settings) ? sv_resolve_target($boosted, $pdo)'),
@@ -45,7 +45,7 @@ $checks = [
     'a forwarded copy is never forwarded again' => str_contains($inbox, "&& empty(\$actor_doc['_forwarded_by'])) {\n                sv_forward_to_followers("),
     'forward dedupes per object per inbox' => str_contains($forward, "'fwd:' . substr(hash('sha256', \$obj_id . '|' . \$inbox), 0, 60)")
         && str_contains($forward, 'sv_queue_delivery($pdo, $inbox, $json, $dedupe);'),
-    'forward still skips the replier host' => str_contains($forward, "if (\$h === '' || \$h === \$skip_host) continue;"),
+    'forward still skips the replier' => str_contains($forward, "if (\$h === '' || in_array(\$inbox, \$skip, true)) continue;"),
 ];
 
 $failed = false;

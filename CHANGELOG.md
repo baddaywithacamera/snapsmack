@@ -12,6 +12,9 @@
 
 ## 0.7.1056D - opened
 
+- An update that cannot replace a file because the server is using it now keeps the old file instead of losing it. (SS-2231)
+- SMACK CENTRAL: the sign-in lock after five wrong passwords lasts 15 minutes whatever time zones the server uses. (SS-2228)
+- PROTECT YOUR PACKAGE no longer refuses a stable release over tables that are not missing. (SS-2232)
 - **Signing in with a recovery code at the two-factor step asks for a new password again.** A change made on 31 December, never released, sent you straight to the dashboard instead. (SS-2225)
 - **Two Recovery Kit imports on the same server can no longer mix up their files.** Each import unpacks into a folder of its own and always removes it afterwards, including when the kit is refused. (SS-2224)
 - Archive Appearance: the Thumbnail Frame tip now lists HIP TO BE SQUARE, which the setting also reaches.
@@ -23,6 +26,7 @@
 - Restoring a site from a Recovery Kit, or from the installer's recovery folder, now puts back the images uploaded in a skin's settings, such as a profile picture. Before, the photographs came back and those images did not, and the restore said one file was still missing (SS-2042).
 - **Fediverse posts signed the newer way (RFC 9421) are now checked as strictly as the older way.** The signing key must belong to the account that sends the post, the check the older signature method already made. Signatures from Mastodon, Pixelfed and other servers that sign correctly are accepted as before. Checked by a test with real keys that refuses a key belonging to another account and accepts an honest one. (SS-2205)
 - **Removing a site from your hub now always removes and blocks it.** The hub stops accepting that site's keys straight away, whether or not the site answers, and keeps a record of the removal. If the site did not confirm, the hub says so: the site may still list your hub on its own Multisite page until its owner disconnects there. It can come back only through the normal add-site steps, with password and 2FA. Nothing is changed on the removed site. (SS-1054)
+- SMACK CENTRAL: an alert that one site never accepts no longer adds a history row at every try. Each site's result for each alert is one row with a count, a first time and a last time. (SS-2230)
 - SMACK CENTRAL: Sign out now always ends your session and removes its cookie. (SS-2207)
 - Six shared page layouts in core are now named for what they draw rather than for a skin. Nothing on a page changes, installed skins keep working under the old names, and the update removes the old files. (SS-2163)
 - NEW HORIZON 0.9.2: the Heading Colour you set now reaches the title of static pages such as About. Unset, the title keeps its grey. (SS-1255)

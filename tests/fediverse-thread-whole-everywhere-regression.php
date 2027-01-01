@@ -44,8 +44,8 @@ $check('backfill exists and keeps original dates', str_contains($core, 'function
 $check('backfill joins the COMMUNITY users table', str_contains($core, "LEFT JOIN snap_community_users u ON u.id = c.user_id") && !str_contains($core, "LEFT JOIN snap_users u ON u.id = c.user_id"));
 $check('backfill skips already-mirrored', str_contains($core, "if (\$exists->fetchColumn()) { \$skipped++; continue; }"));
 $check('backfill runs once per version from cron', str_contains($cron, 'sv_backfill_community_comments_once($pdo, $settings);'));
-$check('inbound reply is forwarded to followers', str_contains($core, 'sv_forward_to_followers($pdo, $activity, $actor_id);'));
-$check('forwarding skips the replier\'s own host', str_contains($core, "if (\$h === '' || \$h === \$skip_host) continue;"));
+$check('inbound reply is forwarded to followers', str_contains($core, 'sv_forward_to_followers($pdo, $activity, $actor_id, $actor_doc);'));
+$check('forwarding skips the replier\'s own inbox', str_contains($core, "if (\$h === '' || in_array(\$inbox, \$skip, true)) continue;"));
 $check('forwarded Create verified from origin, else 401', str_contains($core, 'sv_verify_forwarded_create($activity, (string)$act_actor, $signed_by)')
     && str_contains($core, "if (\$attr !== \$act_actor) return null;"));
 $check('signer marker never leaves the handler', str_contains($core, "unset(\$activity['_signed_by']);"));

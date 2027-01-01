@@ -33,10 +33,11 @@ function sc_login_ensure_table(PDO $db): void {
 function sc_login_is_locked(PDO $db, string $ip): bool {
     sc_login_ensure_table($db);
     try {
-        $s = $db->prepare("SELECT locked_until FROM sc_login_attempts WHERE ip = ? LIMIT 1");
+        // The database wrote locked_until with its own clock, so it also reads
+        // it. PHP may be set to another time zone. (SS-2228)
+        $s = $db->prepare("SELECT 1 FROM sc_login_attempts WHERE ip = ? AND locked_until > NOW() LIMIT 1");
         $s->execute([$ip]);
-        $lu = $s->fetchColumn();
-        return $lu && strtotime((string)$lu) > time();
+        return (bool)$s->fetchColumn();
     } catch (\Throwable $e) { return false; }
 }
 function sc_login_record_failure(PDO $db, string $ip): void {

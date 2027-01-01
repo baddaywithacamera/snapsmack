@@ -540,6 +540,27 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
     $assert('Enrollment: a new site address has a distinct identity and its own key',
         na_enroll_reporting_key($db, $clone, $clonePublic, $challenge)
         && $lookup($clone)['id'] !== $original['id']);
+    // Two independent sites in folders of one domain, proving their keys at the same moment.
+    $alice = 'https://shared-domain-fixture.example/alice';
+    $bob = 'https://shared-domain-fixture.example/bob';
+    [$aliceWrapped, $alicePublic] = $makeKey($alice);
+    [$bobWrapped, $bobPublic] = $makeKey($bob);
+    $second = new PDO("mysql:host=127.0.0.1;port={$dbPort};charset=utf8mb4;dbname=" . $db->query('SELECT DATABASE()')->fetchColumn(),
+        'root', $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $neighbour = $twice = null;
+    $during = static function (string $url, string $key, string $nonce) use (
+        $challenge, $second, $saveSite, $alice, $alicePublic, $aliceWrapped, $bob, $bobPublic, $bobWrapped, &$neighbour, &$twice
+    ): ?string {
+        $saveSite($bob, $bobWrapped);
+        $neighbour = na_enroll_reporting_key($second, $bob, $bobPublic, $challenge);
+        $saveSite($alice, $aliceWrapped);
+        $twice = na_enroll_reporting_key($second, $alice, $alicePublic, $challenge);
+        return $challenge($url, $key, $nonce);
+    };
+    $enrolled = na_enroll_reporting_key($db, $alice, $alicePublic, $during);
+    $assert('Enrollment: neighbours on one domain prove their keys at the same time',
+        $enrolled && $neighbour === true && $lookup($alice)['id'] !== $lookup($bob)['id']);
+    $assert('Enrollment: a second proof for the same site still waits its turn', $twice === false);
     [$addressProof, $addressKey] = $makeKey($clone);
     $saveSite($clone, $addressProof);
     $assert('Enrollment: a proof for a different site address is rejected',

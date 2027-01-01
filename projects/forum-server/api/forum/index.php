@@ -195,9 +195,19 @@ function clean_avatar_url(string $url, string $domain): string {
     if (strtolower($parts['scheme']) !== 'https') {
         api_error(400, 'AVATAR_NOT_HTTPS', 'avatar_url must be https.');
     }
-    if (strtolower($parts['host']) !== strtolower($domain)) {
+    // A site may live in a folder of a shared domain. Its address then includes the
+    // folder, and the picture must sit inside that folder.
+    $own = parse_url('https://' . $domain) ?: [];
+    if (strtolower($parts['host']) !== strtolower((string)($own['host'] ?? ''))) {
         api_error(400, 'AVATAR_WRONG_HOST',
             'avatar_url must be on your own domain (' . $domain . ').');
+    }
+    $folder = strtolower(trim((string)($own['path'] ?? ''), '/'));
+    $path   = rawurldecode((string)($parts['path'] ?? ''));
+    if ($folder !== '' && (!str_starts_with(strtolower($path), '/' . $folder . '/')
+        || preg_match('#(?:^|/)\.{1,2}(?:/|$)|\\\\#', $path))) {
+        api_error(400, 'AVATAR_WRONG_HOST',
+            'avatar_url must be on your own site (' . $domain . ').');
     }
     return $url;
 }
@@ -618,8 +628,8 @@ $parts  = $path !== '' ? explode('/', $path) : [];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /register
-// Register a new install. Idempotent: re-registering the same domain returns
-// the existing key so a lost key can be recovered.
+// Register a new install. An address that is already registered is answered
+// only when the caller sends that install's own key.
 // ─────────────────────────────────────────────────────────────────────────────
 if ($method === 'POST' && $path === 'register') {
     $b            = body();
@@ -648,6 +658,11 @@ if ($method === 'POST' && $path === 'register') {
     $stmt->execute([$domain]);
     $existing = $stmt->fetch();
     if ($existing) {
+        $sent = preg_match('/^Bearer\s+(.+)$/i', $_SERVER['HTTP_AUTHORIZATION'] ?? '', $m) ? trim($m[1]) : '';
+        if (!hash_equals((string)$existing['api_key'], $sent)) {
+            // The site's own forum page shows this sentence to its owner.
+            api_error(409, 'ALREADY_REGISTERED', 'This address is already registered on the forum, and this site no longer has its forum key. Ask the forum\'s administrator for a new one.');
+        }
         $pdo->prepare(
             "UPDATE ss_forum_installs SET display_name = ?, ss_version = ?, last_seen_at = NOW() WHERE domain = ?"
         )->execute([$display_name, $ss_version, $domain]);

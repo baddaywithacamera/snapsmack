@@ -26,7 +26,10 @@ if ($_sfs === 'cross-site' && $_sfm !== '' && $_sfm !== 'navigate') {
 }
 
 // --- SESSION INITIALIZATION ---
-// Start session to access and destroy it
+// Start session to access and destroy it. It has to be this site's own store and
+// cookie path, or there is nothing here to destroy.
+require_once __DIR__ . '/core/session-store.php';
+snap_use_private_session_store();
 session_start();
 
 // --- SESSION CLEANUP ---
