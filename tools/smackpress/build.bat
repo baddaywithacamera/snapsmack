@@ -6,8 +6,19 @@ echo === Checking isolated build environment ===
 "%BUILD_PYTHON%" -c "import PyInstaller, PySide6, requests, keyring"
 if errorlevel 1 goto fail
 echo === Building SmackPress.exe ===
-"%BUILD_PYTHON%" -m PyInstaller --noconfirm --clean --onefile --windowed --name SmackPress --paths ..\coldsnap --paths smackpress --paths ..\_shared --hidden-import snap_connections --hidden-import snap_profiles --hidden-import snap_creds --hidden-import snap_home --hidden-import snap_site_settings --hidden-import snap_vault --hidden-import snap_single_instance --hidden-import snap_imgsafe --hidden-import sumna_offline --hidden-import sumna_post --hidden-import coldsnap_qt smackpress_qt_launcher.py
+REM SmackPress.spec lists everything the program needs. Do not list it again here.
+"%BUILD_PYTHON%" -m PyInstaller --noconfirm --clean SmackPress.spec
 if errorlevel 1 goto fail
+echo === Starting the finished program in a private folder ===
+set "CHECK_DIR=%TEMP%\smackpress-self-check-%RANDOM%"
+setlocal
+set "SNAPSMACK_HOME=%CHECK_DIR%\home"
+set "QT_QPA_PLATFORM=offscreen"
+set "QT_QPA_FONTDIR=%WINDIR%\Fonts"
+start "" /wait "dist\SmackPress.exe" --self-check "%CHECK_DIR%"
+endlocal & set "CHECK_RESULT=%ERRORLEVEL%"
+echo Result and two window pictures: %CHECK_DIR%
+if not "%CHECK_RESULT%"=="0" goto fail
 set DEPLOY=C:\snapsmack\smackpress
 if not exist "%DEPLOY%" mkdir "%DEPLOY%"
 copy /y "dist\SmackPress.exe" "%DEPLOY%\SmackPress.exe"

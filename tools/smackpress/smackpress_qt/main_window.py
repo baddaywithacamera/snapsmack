@@ -33,6 +33,61 @@ from .source_pane import SourcePane
 BATCH_NAME = "WordPress import"
 
 
+from PySide6.QtCore import QEvent, QObject, QTimer
+
+
+class EditorRowFitter(QObject):
+    """Keep the buttons under COLD SNAP's editor readable.
+
+    COLD SNAP shortens that row by the width of the whole window. Here the
+    WordPress panel takes part of it, so the words were cut off. This measures
+    the room there is, shortens the words, and then hides the least needed.
+    """
+
+    def __init__(self, take):
+        super().__init__(take)
+        self.take = take
+        for widget in (take, take.body.format_strip):   # the strip is as wide as the row
+            widget.installEventFilter(self)
+        take.details_toggle_btn.toggled.connect(lambda _open: QTimer.singleShot(0, self.fit))
+
+    def eventFilter(self, _watched, event):
+        if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
+            QTimer.singleShot(0, self.fit)
+        return False
+
+    def fit(self):
+        take, row = self.take, self.take.act_layout
+        widgets = [row.itemAt(i).widget() for i in range(row.count()) if row.itemAt(i).widget()]
+        zoom = widgets[widgets.index(take._page_hint_lbl) + 1:]
+        preview = [take.preview_desktop_btn, take.preview_phone_btn]
+        for widget in [take.page_state_lbl, take._page_hint_lbl, *preview, *zoom]:
+            widget.show()
+        take.details_toggle_btn.setText(take.details_toggle_btn.text()[:1] + " Post details")
+
+        def words(save, queue, desktop, phone):
+            for button, text in zip((take.save_btn, take.queue_btn, *preview), (save, queue, desktop, phone)):
+                button.setText(text)
+
+        def hide(*unwanted):
+            for widget in unwanted:
+                widget.hide()
+
+        for step in (lambda: words("Save as draft", "QUEUE POST", "Desktop 760", "Phone 360"),
+                     lambda: words("Save", "QUEUE", "760", "360"),
+                     lambda: hide(take._preview_hint_lbl, take._page_hint_lbl),
+                     lambda: hide(take.page_state_lbl),
+                     lambda: hide(*zoom),
+                     lambda: hide(*preview),
+                     lambda: take.details_toggle_btn.setText(take.details_toggle_btn.text()[:1])):
+            step()
+            row.invalidate()
+            if row.minimumSize().width() <= take.body.format_strip.width():
+                break
+        take.layout().invalidate()
+        take.layout().activate()
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -65,6 +120,8 @@ class MainWindow(QMainWindow):
         host = QWidget()
         host.setLayout(row)
         col.addWidget(host, 1)
+
+        self._row_fitter = EditorRowFitter(self.take)
 
         foot = hint("Left: the WordPress you are leaving. Right: COLD SNAP's editor — the same one COLD TAKE uses. "
                     "PULL ACROSS downloads every picture and opens the post; QUEUE POST + SEND publishes it; "
