@@ -4421,8 +4421,8 @@
         ]
     },
     "skin-feed-split-regression.php": {
-        "assertions": 155,
-        "predicates": 46,
+        "assertions": 157,
+        "predicates": 48,
         "thresholds": []
     },
     "skin-footer-contract-regression.php": {
@@ -4607,6 +4607,20 @@
         "predicates": 6,
         "thresholds": [
             2
+        ]
+    },
+    "skin-release-tracks-regression.php": {
+        "assertions": 18,
+        "predicates": 23,
+        "thresholds": [
+            80,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200
         ]
     },
     "skin-render-entrypoint-regression.php": {

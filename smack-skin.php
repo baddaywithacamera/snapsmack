@@ -70,12 +70,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
         // untrusted archive is itself attack surface. Skins now enter one way
         // only: through git, examined locally by the owner. See CHANGELOG.
         if ($action === 'install' || $action === 'update') {
-            $download_url = $_POST['download_url'] ?? '';
-            $signature    = $_POST['signature'] ?? '';
+            $download_url  = $_POST['download_url'] ?? '';
+            $signature     = $_POST['signature'] ?? '';
+            $feed_settings = skin_registry_site_feed_settings($pdo);
             require_once __DIR__ . '/core/release-pubkey.php';
             $public_key   = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
 
-            if (empty($download_url)) {
+            if ($feed_settings['update_track'] !== 'dev' && str_contains($download_url, '/skins/dev/')) {
+                $gallery_err = 'Stable-track sites cannot install development skin packages.';
+            } elseif (empty($download_url)) {
                 $gallery_err = 'No download URL provided for this skin.';
             } else {
                 $result = skin_registry_install($slug, $download_url, $signature, $public_key);
@@ -1978,7 +1981,8 @@ if (!empty($google_families)) {
     // Shown as every URL that was read. The gallery used the built-in address
     // before, and still ignores a custom skin_registry_url (PM 20473).
     $feed_settings = skin_registry_site_feed_settings($pdo);
-    $registry_url = implode(' + ', skin_registry_feed_urls(
+    $is_dev_track  = ($feed_settings['update_track'] === 'dev');
+    $registry_url  = implode(' + ', skin_registry_feed_urls(
         $feed_settings['update_track'], $feed_settings['skin_registry_url'], false));
     // FRESH. The cards rendered below carry the download URL and signature
     // that the install buttons post back, so this is not a display read --
@@ -2016,8 +2020,9 @@ if (!empty($google_families)) {
                     if (defined('SNAPSMACK_MOBILE_SKIN') && SNAPSMACK_MOBILE_SKIN !== '' && $slug === SNAPSMACK_MOBILE_SKIN) continue;
                     // Mobile-only skins (e.g. photogram) are never shown in the gallery
                     if (!empty($skin['features']['mobile_only'])) continue;
-                    // Development skins are not shown in the gallery
-                    if (($skin['status'] ?? 'stable') === 'development') continue;
+                    // Development skins are not shown in the gallery on dev-track sites;
+                    // on stable-track sites, already-installed non-stable skins remain visible.
+                    if ($is_dev_track && ($skin['status'] ?? 'stable') === 'development') continue;
                     // Mode filter: only show skins matching the site's install mode
                     // (same three-mode rule as the main gallery path above).
                     $skin_carousel  = !empty($skin['features']['carousel']);
@@ -2045,6 +2050,9 @@ if (!empty($google_families)) {
                             </div>
                             <div class="skin-card-desc"><?php echo htmlspecialchars($skin['description']); ?></div>
                             <div class="skin-card-meta">BY <?php echo strtoupper(htmlspecialchars($skin['author'])); ?></div>
+                            <?php if (!$is_dev_track && !skin_registry_is_stable_entry($skin)): ?>
+                                <div class="skin-card-meta">No updates until a stable version is published.</div>
+                            <?php endif; ?>
                             <?php if ($current_db_active !== $slug && !in_array($slug, $protected_skins, true)): ?>
                                 <div class="skin-card-actions">
                                     <form method="POST">
@@ -2067,7 +2075,7 @@ if (!empty($google_families)) {
     <?php else: ?>
         <?php
         // Registry loaded successfully — compare with local
-        $gallery_skins = skin_registry_compare($registry, $local_skins);
+        $gallery_skins = skin_registry_compare($registry, $local_skins, $feed_settings['update_track']);
         ?>
         <?php if (!empty($registry['notice'])): ?>
         <div class="gallery-alert error">> <?php echo htmlspecialchars((string)$registry['notice']); ?></div>
@@ -2095,8 +2103,9 @@ if (!empty($google_families)) {
                 if (defined('SNAPSMACK_MOBILE_SKIN') && SNAPSMACK_MOBILE_SKIN !== '' && $slug === SNAPSMACK_MOBILE_SKIN) continue;
                 // Mobile-only skins (e.g. photogram) are never shown in the gallery
                 if (!empty($skin['features']['mobile_only'])) continue;
-                // Development skins are not shown in the gallery
-                if (($skin['status'] ?? 'stable') === 'development') continue;
+                // Development skins are hidden on dev-track sites; on stable-track sites
+                // already-installed non-stable skins remain visible without update nags.
+                if ($is_dev_track && ($skin['status'] ?? 'stable') === 'development') continue;
                 // Mode filter: only show skins matching the site's install mode.
                 // Mirrors the Customize selector — carousel sites see carousel skins;
                 // SMACKTALK sites see only skins declaring 'smacktalk' in modes[]
@@ -2161,7 +2170,36 @@ if (!empty($google_families)) {
 
                         <!-- Action buttons -->
                         <div class="skin-card-actions">
-                            <?php if ($skin['status'] === 'development'): ?>
+                            <?php if ($is_dev_track && !empty($skin['stable_offer']) && !empty($skin['dev_offer'])):
+                                $stable_offer = $skin['stable_offer'];
+                                $dev_offer    = $skin['dev_offer'];
+                                $offer_action = $skin['installed'] ? 'update' : 'install';
+                            ?>
+                                <?php if (!empty($stable_offer['download_url'])): ?>
+                                    <form method="POST" class="quota-skin-s02">
+                                        <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
+                                        <input type="hidden" name="gallery_action" value="<?php echo $offer_action; ?>">
+                                        <input type="hidden" name="skin_slug" value="<?php echo htmlspecialchars($slug); ?>">
+                                        <input type="hidden" name="download_url" value="<?php echo htmlspecialchars($stable_offer['download_url']); ?>">
+                                        <input type="hidden" name="signature" value="<?php echo htmlspecialchars($stable_offer['signature'] ?? ''); ?>">
+                                        <button type="submit" class="gallery-btn install">
+                                            STABLE v<?php echo strtoupper(htmlspecialchars((string)($stable_offer['version'] ?? '?'))); ?>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if (!empty($dev_offer['download_url'])): ?>
+                                    <form method="POST" class="quota-skin-s02">
+                                        <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
+                                        <input type="hidden" name="gallery_action" value="<?php echo $offer_action; ?>">
+                                        <input type="hidden" name="skin_slug" value="<?php echo htmlspecialchars($slug); ?>">
+                                        <input type="hidden" name="download_url" value="<?php echo htmlspecialchars($dev_offer['download_url']); ?>">
+                                        <input type="hidden" name="signature" value="<?php echo htmlspecialchars($dev_offer['signature'] ?? ''); ?>">
+                                        <button type="submit" class="gallery-btn update">
+                                            DEV v<?php echo strtoupper(htmlspecialchars((string)($dev_offer['version'] ?? '?'))); ?>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                            <?php elseif ($skin['status'] === 'development'): ?>
                                 <!-- Development skins: visible but not installable -->
                                 <button class="gallery-btn disabled" disabled title="This skin is under development and cannot be installed yet.">
                                     UNDER DEVELOPMENT
@@ -2249,8 +2287,9 @@ if (!empty($google_families)) {
                 if (defined('SNAPSMACK_MOBILE_SKIN') && SNAPSMACK_MOBILE_SKIN !== '' && $slug === SNAPSMACK_MOBILE_SKIN) continue;
                 // Mobile-only skins (e.g. photogram) are never shown in the gallery
                 if (!empty($skin['features']['mobile_only'])) continue;
-                // Development skins are not shown in the gallery
-                if (($skin['status'] ?? 'stable') === 'development') continue;
+                // Development skins are hidden on dev-track sites; on stable-track sites
+                // already-installed non-stable skins remain visible without update nags.
+                if ($is_dev_track && ($skin['status'] ?? 'stable') === 'development') continue;
                 $skin_carousel = !empty($skin['features']['carousel']);
                 if ($skin_carousel !== $is_carousel) continue;
             ?>
@@ -2274,6 +2313,9 @@ if (!empty($google_families)) {
                         </div>
                         <div class="skin-card-desc"><?php echo htmlspecialchars($skin['description']); ?></div>
                         <div class="skin-card-meta">BY <?php echo strtoupper(htmlspecialchars($skin['author'])); ?></div>
+                        <?php if (!$is_dev_track && !skin_registry_is_stable_entry($skin)): ?>
+                            <div class="skin-card-meta">No updates until a stable version is published.</div>
+                        <?php endif; ?>
                         <?php if ($current_db_active !== $slug && !in_array($slug, $protected_skins, true)): ?>
                             <div class="skin-card-actions">
                                 <form method="POST">
@@ -2307,7 +2349,7 @@ if (!empty($google_families)) {
             if (in_array($slug, $protected_skins, true)) continue;
             $carousel = !empty($skin['features']['carousel']);
             $hidden = !empty($skin['features']['mobile_only'])
-                   || (($skin['status'] ?? 'stable') === 'development')
+                   || ($is_dev_track && ($skin['status'] ?? 'stable') === 'development')
                    || ($carousel !== $is_carousel);
             if ($hidden) $cleanup_skins[$slug] = $skin;
         }

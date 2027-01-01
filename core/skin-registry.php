@@ -717,14 +717,26 @@ function skin_registry_is_custom_url(string $stored): bool {
  *
  * @return list<string>
  */
+function skin_registry_is_stable_entry(array $entry): bool {
+    if (strtolower(trim((string)($entry['status'] ?? ''))) !== 'stable') {
+        return false;
+    }
+    $version = trim((string)($entry['version'] ?? ''));
+    return $version !== '' && !preg_match('/D$/i', $version);
+}
+
+function skin_registry_filter_stable_skins(array $skins): array {
+    return array_filter($skins, static fn($entry): bool => is_array($entry) && skin_registry_is_stable_entry($entry));
+}
+
 function skin_registry_feed_urls(string $update_track, string $stored_url, bool $honour_custom = true): array {
+    if ($update_track !== 'dev') {
+        return [SKIN_REGISTRY_DEFAULT_URL];
+    }
     if ($honour_custom && skin_registry_is_custom_url($stored_url)) {
         return [trim($stored_url)];
     }
-    if ($update_track === 'dev') {
-        return [SKIN_REGISTRY_DEFAULT_URL, SKIN_REGISTRY_DEV_URL];
-    }
-    return [SKIN_REGISTRY_DEFAULT_URL];
+    return [SKIN_REGISTRY_DEFAULT_URL, SKIN_REGISTRY_DEV_URL];
 }
 
 /**
@@ -765,12 +777,22 @@ function skin_registry_merge_feeds(array $stable, array $dev, string $core_versi
     $skins = is_array($stable['skins'] ?? null) ? $stable['skins'] : [];
     foreach ((is_array($dev['skins'] ?? null) ? $dev['skins'] : []) as $slug => $entry) {
         if (!is_array($entry) || !skin_registry_dev_entry_usable($entry, $core_version)) continue;
+        $dev_offer = $entry + ['feed' => 'dev', 'track_label' => 'DEV'];
         $have = $skins[$slug] ?? null;
+        $stable_offer = is_array($have)
+            ? ($have['stable_offer'] ?? ($have + ['feed' => 'stable', 'track_label' => 'STABLE']))
+            : null;
         if (is_array($have) && !snap_compare_release_versions(
                 snap_release_version_with_epoch($entry), snap_release_version_with_epoch($have), '>')) {
+            $skins[$slug]['stable_offer'] = $stable_offer;
+            $skins[$slug]['dev_offer'] = $dev_offer;
             continue;
         }
-        $skins[$slug] = $entry + ['feed' => 'dev'];
+        $merged_entry = $entry + ['feed' => 'dev', 'dev_offer' => $dev_offer];
+        if ($stable_offer !== null) {
+            $merged_entry['stable_offer'] = $stable_offer;
+        }
+        $skins[$slug] = $merged_entry;
     }
     $merged['skins'] = $skins;
     return $merged;
@@ -818,9 +840,17 @@ function skin_registry_fetch_for_site(?PDO $pdo, bool $force_fresh = false, bool
 function skin_registry_fetch_for_track(string $update_track, string $stored_url, bool $force_fresh = false,
                                        bool $honour_custom = false, ?callable $fetch = null): array {
     $fetch ??= static fn(string $url, bool $fresh, bool $fallback): array => skin_registry_fetch($url, $fresh, $fallback);
-    $urls = skin_registry_feed_urls($update_track === 'dev' ? 'dev' : 'stable', $stored_url, $honour_custom);
+    $track = $update_track === 'dev' ? 'dev' : 'stable';
+    $urls = skin_registry_feed_urls($track, $stored_url, $honour_custom);
+    if ($track !== 'dev') {
+        // Stable track reads only the stable feed (no custom override, no dev fallback).
+        $res = $fetch($urls[0], $force_fresh, false);
+        if (isset($res['skins']) && is_array($res['skins'])) {
+            $res['skins'] = skin_registry_filter_stable_skins($res['skins']);
+        }
+        return $res;
+    }
     if (count($urls) === 1) {
-        // A custom URL keeps its fall-back to the default; the stable feed has nowhere else to go.
         return $fetch($urls[0], $force_fresh, true);
     }
     [$stable_url, $dev_url] = $urls;
@@ -918,13 +948,21 @@ function skin_registry_local(): array {
  * @param array $local      Output of skin_registry_local()
  * @return array  Enriched skin list keyed by slug
  */
-function skin_registry_compare(array $registry, array $local): array {
+function skin_registry_compare(array $registry, array $local, string $update_track = 'stable'): array {
     $result = [];
+    $skins = $registry['skins'] ?? [];
 
-    foreach (($registry['skins'] ?? []) as $slug => $remote) {
+    foreach ($skins as $slug => $remote) {
+        if (!is_array($remote)) continue;
+        $remote_ver = (string)($remote['version'] ?? '0.0');
+        if ($update_track !== 'dev') {
+            $status = strtolower(trim((string)($remote['status'] ?? 'stable')));
+            if ($status !== 'stable' || preg_match('/D$/i', trim($remote_ver))) {
+                continue;
+            }
+        }
         $is_installed = isset($local[$slug]);
         $local_ver    = $local[$slug]['version'] ?? null;
-        $remote_ver   = $remote['version'] ?? '0.0';
         // THE EPOCH, or a re-baselined skin never reaches a site that holds the
         // old bigger number. IMPACT PRINTER 2.1.30 -> 0.7.31 is NEWER only
         // because the remote entry declares version_epoch 1; compared as plain

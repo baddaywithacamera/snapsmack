@@ -1485,7 +1485,8 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             $skin_want = ['version' => $skin_version,
                           'version_epoch' => (int)($_POST['skin_version_epoch'] ?? 0)];
             if ($only_stale && $skin_version !== '' && $skin_want['version_epoch'] === 0) {
-                $stale_reg = skin_registry_fetch($settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
+                $stale_track = (($settings['update_track'] ?? '') === 'dev') ? 'dev' : 'stable';
+                $stale_reg = skin_registry_fetch_for_track($stale_track, (string)($settings['skin_registry_url'] ?? ''), false, true);
                 $stale_entry = $stale_reg['skins'][$skin_slug] ?? null;
                 if (is_array($stale_entry) && trim((string)($stale_entry['version'] ?? '')) === $skin_version) {
                     $skin_want['version_epoch'] = (int)($stale_entry['version_epoch'] ?? 0);
@@ -1894,8 +1895,7 @@ if ($multisite_role === 'hub') {
 // Fetch skin registry for push-skin UI (hub only; session-cached 10 min)
 $registry_skins = [];
 if ($multisite_role === 'hub') {
-    $registry_url   = $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL;
-    $reg            = skin_registry_fetch($registry_url);
+    $reg            = skin_registry_fetch_for_site($pdo, false, true);
     $registry_skins = $reg['skins'] ?? [];
 }
 

@@ -47,7 +47,7 @@ $expect(skin_registry_feed_urls('stable', 'https://snapsmack.ca/skins/registry.j
 $expect(skin_registry_feed_urls('dev', '') === [$STABLE, $DEV], 'a dev-track site reads stable, then dev');
 $expect(skin_registry_feed_urls('dev', $STABLE) === [$STABLE, $DEV], 'a dev-track site with the written default still reads both');
 $expect(skin_registry_feed_urls('dev', $CUSTOM, true) === [$CUSTOM], 'where a caller honours it, a custom feed wins over the dev track');
-$expect(skin_registry_feed_urls('stable', $CUSTOM, true) === [$CUSTOM], 'where a caller honours it, a custom feed is the only feed');
+$expect(skin_registry_feed_urls('stable', $CUSTOM, true) === [$STABLE], 'stable track never honours a custom feed override');
 $expect(skin_registry_feed_urls('stable', $CUSTOM, false) === [$STABLE], 'a caller that ignored custom feeds still ignores them (PM 20473)');
 $expect(skin_registry_feed_urls('dev', $CUSTOM, false) === [$STABLE, $DEV], '...and on a dev-track site it reads both official feeds');
 $expect(skin_registry_feed_urls('nonsense', '') === [$STABLE], 'an unknown track is stable');
@@ -55,7 +55,7 @@ $expect(skin_registry_feed_urls('nonsense', '') === [$STABLE], 'an unknown track
 // ── 2. The merge: whole entries, newer and installable only ─────────────────────
 $e = static fn(string $v, array $extra = []): array => $extra + [
     'version' => $v, 'download_url' => 'https://snapsmack.ca/releases/skins/x-' . $v . '.zip',
-    'signature' => 'sig-' . $v, 'status' => 'beta', 'name' => 'X ' . $v];
+    'signature' => 'sig-' . $v, 'status' => 'stable', 'name' => 'X ' . $v];
 $stable = ['registry_version' => 1, 'skins' => [
     'beatbox' => $e('0.1.27'), 'tilez' => $e('0.2.80'), 'onyx' => $e('0.3.1'),
     'glide' => $e('0.4.5'), 'scroll' => $e('0.5.5'), 'aurora' => $e('0.9.2'), 'old' => $e('2.1.30'),
@@ -74,8 +74,10 @@ $dev = ['skins' => [
 ]];
 $m = skin_registry_merge_feeds($stable, $dev, '0.7.1052D')['skins'];
 $expect(($m['beatbox']['version'] ?? '') === '0.1.28D' && ($m['beatbox']['signature'] ?? '') === 'dev-sig'
-    && ($m['beatbox']['download_url'] ?? '') === $devUrl('0.1.28D') && ($m['beatbox']['feed'] ?? '') === 'dev',
-    'a newer dev entry replaces the stable one WHOLE: version, package, signature');
+    && ($m['beatbox']['download_url'] ?? '') === $devUrl('0.1.28D') && ($m['beatbox']['feed'] ?? '') === 'dev'
+    && ($m['beatbox']['stable_offer']['version'] ?? '') === '0.1.27'
+    && ($m['beatbox']['dev_offer']['version'] ?? '') === '0.1.28D',
+    'a newer dev entry replaces the stable one WHOLE while preserving both stable_offer and dev_offer');
 $expect(($m['tilez']['version'] ?? '') === '0.2.80' && !isset($m['tilez']['feed']), 'an older dev entry does not replace stable');
 $expect(($m['onyx']['version'] ?? '') === '0.3.1', 'a dev entry with status development never hides an installable stable one');
 $expect(($m['glide']['version'] ?? '') === '0.4.5', 'a dev entry with an unreadable version keeps stable');
@@ -108,8 +110,14 @@ $feeds = [$STABLE => $stable, $DEV => $dev, $CUSTOM => ['skins' => ['mine' => $e
 $set(['update_track' => 'stable', 'skin_registry_url' => $STABLE]);
 $calls = [];
 $r = skin_registry_fetch_for_site($pdo, true, false, $fake);
-$expect($calls === [[$STABLE, true, true]], 'a BORING site makes exactly today\'s one fetch, with its fall-back: ' . json_encode($calls));
+$expect($calls === [[$STABLE, true, false]], 'a BORING site makes one fetch to stable with no fallback: ' . json_encode($calls));
 $expect($r === $stable, 'a BORING site gets the stable feed untouched');
+$feeds[$STABLE]['skins']['leak_beta'] = $e('0.1.0', ['status' => 'beta']);
+$feeds[$STABLE]['skins']['leak_d'] = $e('0.1.0D', ['status' => 'stable']);
+$r_filtered = skin_registry_fetch_for_site($pdo, true, true, $fake);
+$expect(!isset($r_filtered['skins']['leak_beta']) && !isset($r_filtered['skins']['leak_d']),
+    'a BORING site filters out beta and D-version entries even if present in the feed');
+unset($feeds[$STABLE]['skins']['leak_beta'], $feeds[$STABLE]['skins']['leak_d']);
 
 $set(['update_track' => 'dev', 'skin_registry_url' => $STABLE]);
 $calls = [];
@@ -142,10 +150,10 @@ $expect($calls === [[$STABLE, true, false], [$DEV, true, false]], 'a caller that
 $set([]);
 $calls = [];
 skin_registry_fetch_for_site($pdo, false, false, $fake);
-$expect($calls === [[$STABLE, false, true]], 'a site with no settings rows is BORING');
+$expect($calls === [[$STABLE, false, false]], 'a site with no settings rows is BORING');
 $calls = [];
 skin_registry_fetch_for_site(null, false, false, $fake);
-$expect($calls === [[$STABLE, false, true]], 'no database is BORING');
+$expect($calls === [[$STABLE, false, false]], 'no database is BORING');
 
 // ── 4. One cache per feed, and clear means all of them ────────────────────────────
 $expect(skin_registry_cache_key($STABLE) !== skin_registry_cache_key($DEV), 'the two feeds are cached under different keys');
