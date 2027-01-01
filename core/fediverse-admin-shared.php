@@ -729,10 +729,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'fleet
         $fj_note = '';
         $fj_host = strtolower((string)(parse_url((string)$fj_node['site_url'], PHP_URL_HOST) ?: ''));
         $fj_site = snap_site_list_entry((string)$fj_node['site_url']);   // this site only, not its neighbours
-        if ($fj_site !== '') {
-            $fj_keep = snap_site_list_stored($fj_site);
+        $fj_keep = snap_site_list_stored($fj_site);
+        if ($fj_keep !== '') {
             if ($sc_is_hub_install) {
-                if ($fj_keep !== '') try {
+                try {
                     $pdo->prepare("INSERT IGNORE INTO snap_relay_allowlist (domain, note) VALUES (?, 'fleet join')")
                         ->execute([$fj_keep]);
                 } catch (Throwable $e) { /* allowlist absent: admission stays pending */ }
