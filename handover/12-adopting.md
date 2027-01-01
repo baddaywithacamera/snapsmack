@@ -89,7 +89,8 @@ Every copy must change. A missed one leaves something trusting the old key.
 | `core/skin-registry.php`, `install.php` | The skin lists. `install.php` also saves the address into each new site's settings |
 | `core/asset-sync.php`, `core/site-files.php`, `core/font-provider.php` | Shared scripts, styles and fonts |
 | `core/smack-vax.php` | Signed repair files |
-| `core/network-alert.php` | Yellow Alert |
+| `core/network-alert.php`, `migrations/migrate-network-alert.sql` | Yellow Alert |
+| `assets/js/ss-engine-thomas.js` | The counter told when someone finds Thomas. Update its checksum in `assets/ASSET-INVENTORY.json` too |
 | `core/ste-client.php` | The shared list of abusive commenters |
 | `core/fediverse.php` | The relay a site joins by default, and the hub's curator account |
 | `core/photoblogs-directory.php`, `core/curator-directory.php` | The blog directory and its hub |
@@ -105,10 +106,33 @@ Every copy must change. A missed one leaves something trusting the old key.
 | `stats.php` | Which website may read a site's public numbers |
 | `smack-central/sc-update.php` | The website folder that SMACK CENTRAL writes to |
 | `projects/snapsmack-ca/`, `tools/_build/pages/wrangler.toml` | The website and its hosting |
-| `core/footer.php`, `core/skin-render-helpers.php`, `core/public-profile.php`, `error500.php`, `rss.php`, and some admin pages | Links, credits and wording only. Keep the credit the licence asks for |
+| `core/footer.php`, `core/skin-render-helpers.php`, `core/public-profile.php`, `error500.php`, `rss.php`, `pixelfed-api.php`, `photochallenge-hof.php`, the admin theme manifests in `assets/adminthemes/`, and some admin pages | Links, credits and wording only. Keep the credit the licence asks for |
 
-These lists came from searching the source at the commit in the README. Nobody
-has yet made a complete fork by following them, so step 6 matters.
+### One more change, so people can move to you
+
+A site that moves to you brings its saved settings, including the old project's
+skin list address. There is no box in the admin to change it, and your version
+would take it for the owner's own choice and read only that list.
+
+In `core/skin-registry.php`, find `skin_registry_is_custom_url()` and add the old
+addresses to its `$not_custom` list, beside yours:
+
+```
+'https://snapsmack.ca/releases/skins/registry.json',
+'https://snapsmack.ca/skins/registry.json',
+```
+
+Moved sites then use your list, and an owner who really chose their own feed keeps
+it. Some hub pages in `smack-multisite.php` read the saved address without that
+check; look at each place it names `skin_registry_url`.
+
+### How far this has been tried
+
+On 31 December 2026 a practice copy was renamed by changing only the files listed
+here, with throwaway keys. Its updater accepted a package signed with its own key
+and refused one signed with another key, and one that had been altered. The
+practice found two addresses missing from these lists, since added. It was not put
+on a web server, and its SMACK CENTRAL was not set up, so step 7 still matters.
 
 ## If you own a site and want to move to the new project
 
@@ -124,9 +148,10 @@ Keep the old site running until the new one is right.
 4. Put the photo files in the same folders they had before.
 5. Sign in, open Backup & Recovery, and import the kit. It asks for the new
    site's password, a two-factor code, and the site's address typed out.
-6. Your old settings come back with the kit, **including old addresses**. In
-   Settings, correct the site address and the skin list address. If you leave
-   the old skin list there, the new site keeps asking the old project for skins.
+6. Your old settings come back with the kit. In Settings, correct the site
+   address. Then open the skins page and check that the new project's skins are
+   offered. If the old project's are, tell the new project: the fix is theirs, in
+   "One more change" above.
 7. Type your mail and service keys in again; the kit leaves some blank.
 8. Compare the number of posts and photographs with the old site. Open a few old
    ones. Then point your domain at the new site.
@@ -135,10 +160,13 @@ If you take part in the Fediverse, your identity there is your web address. Keep
 the same domain and it carries on. With a new domain, followers do not come along
 by themselves.
 
-**What is proven.** Steps 1 to 5 were tested on 31 December 2026 between two
-copies of this same software: section 8. Moving to a *renamed* project was
-**NOT CHECKED**. Steps 6 and 7 were read in the source and not rehearsed. Try it
-on a spare site first.
+**What is proven.** On 31 December 2026 a small test blog was backed up on this
+software and restored into the renamed practice copy above. All posts, pages,
+comments and photographs came back, the photographs were served, and there were no
+errors. That was a test of the restore code, not of someone pressing the buttons
+in a browser, and the blog had four photographs. **NOT CHECKED:** a real, large
+site; steps 6 and 7 done by a person; Fediverse settings. Try it on a spare site
+first.
 
 ## What the licence asks of you
 
