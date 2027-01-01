@@ -169,7 +169,20 @@ try {
         $put->execute(['Shared.Example']);
         $check("{$table}: an older domain entry still means everybody there", sc_relay_list_covers($cms, $table, $Alice) && sc_relay_list_covers($cms, $table, $bob));
     }
-    $check('a site too long for the column is refused, not cut short', snap_site_list_typed('shared.example/' . str_repeat('A', 90)) === '' && snap_site_list_stored('shared.example/' . str_repeat('A', 90)) === '');
+    // The challenge's list tells entries apart by their first 190 characters.
+    $cms->exec('DELETE FROM pc_blocklist');
+    $long = static fn(string $end): string => str_pad('shared.example/', 190 - strlen($end), 'a') . $end;
+    $check('two addresses that differ at character 190 are both saved', pc_block($cms, [], 'domain', $long('b')) !== '' && pc_block($cms, [], 'domain', $long('c')) !== ''
+        && (int)$cms->query('SELECT COUNT(*) FROM pc_blocklist')->fetchColumn() === 2);
+    $check('one character more is refused, and nothing is saved', pc_block($cms, [], 'domain', $long('b') . 'x') === '' && pc_block($cms, [], 'domain', 'shared.example/' . str_repeat('A', 60)) === ''
+        && (int)$cms->query('SELECT COUNT(*) FROM pc_blocklist')->fetchColumn() === 2);
+    $cms->prepare("INSERT INTO pc_blocklist (kind, value) VALUES ('domain', ?)")->execute(['shared.example/' . str_repeat('z', 200)]);
+    $check('a longer entry saved before this still works', pc_is_blocked($cms, 'https://shared.example/' . str_repeat('z', 200) . '/ap/actor') && !pc_is_blocked($cms, $bob));
+    foreach (['block' => 'relay_blocklist', 'allow_add' => 'relay_allowlist'] as $do => $table) {
+        $count = static fn(): int => (int)$relay->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();
+        $before = $count();
+        $check("{$table}: the relay page refuses one too long and says so", str_contains($page(['do' => $do, 'domain' => $long('b') . 'x']), 'too long to save') && $count() === $before);
+    }
 } catch (Throwable $e) {
     $check('the test ran to the end', false, $e->getMessage() . ' line ' . $e->getLine());
 } finally {

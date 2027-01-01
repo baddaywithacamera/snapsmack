@@ -727,11 +727,11 @@ if ($resource === 'fediverse' && $sub_action === 'relay-admit' && $method === 'P
     // A current hub also names the one site it means. An older hub sends only the domain.
     $fa_site = trim((string)($_POST['site'] ?? ''));
     if ($fa_site !== '') {
-        $fa_entry = str_contains($fa_site, '/') ? snap_site_list_typed($fa_site) : '';
+        $fa_entry = str_contains($fa_site, '/') ? snap_site_list_stored(snap_site_list_typed($fa_site)) : '';
         if ($fa_entry === '' || (string)parse_url('https://' . $fa_entry, PHP_URL_HOST) !== $fa_domain) {
             ms_err('site must be the address of one site on that domain.');
         }
-        $fa_domain = snap_site_list_stored($fa_entry);
+        $fa_domain = $fa_entry;
     }
     try {
         $fa_ins = $pdo->prepare("INSERT IGNORE INTO snap_relay_allowlist (domain, note) VALUES (?, 'fleet join')");

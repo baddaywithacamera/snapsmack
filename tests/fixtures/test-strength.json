@@ -4468,9 +4468,11 @@
         ]
     },
     "site-lists-two-owners-mariadb-regression.php": {
-        "assertions": 25,
-        "predicates": 5,
+        "assertions": 28,
+        "predicates": 6,
         "thresholds": [
+            2,
+            2,
             3,
             3,
             60,

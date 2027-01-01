@@ -213,7 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {   // CSRF already enforced in auth-
         if (!$ra['ok']) $msg = 'Nothing blocked — ' . $ra['error'];
         else {
             $pc_blocked = pc_block($pdo,$settings,'domain',(string)($_POST['domain'] ?? ''),(string)($_POST['reason'] ?? ''));
-            if ($pc_blocked === '') $msg = 'Nothing blocked — that is not a web address.';
+            if ($pc_blocked === '') $msg = 'Nothing blocked — that is not a web address, or it is too long to save.';
             elseif (!str_contains($pc_blocked, '/')) $msg = "Blocked everything on {$pc_blocked}. Matching participants are withdrawn.";
             else $msg = 'Blocked only the site at ' . rtrim($pc_blocked, '/') . '. Its participants are withdrawn.';
         }

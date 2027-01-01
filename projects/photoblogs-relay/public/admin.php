@@ -50,10 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($do === 'block') {
         $domain = snap_site_list_typed((string)($_POST['domain'] ?? ''));
-        if ($domain === '') $msg = 'Nothing changed: that is not a web address.';
+        $keep = snap_site_list_stored($domain);
+        if ($keep === '') $msg = 'Nothing changed: that is not a web address, or it is too long to save.';
         else {
             relay_db()->prepare("INSERT INTO relay_blocklist (domain, reason) VALUES (?, ?) ON DUPLICATE KEY UPDATE reason=VALUES(reason)")
-                ->execute([snap_site_list_stored($domain), substr((string)($_POST['reason'] ?? ''), 0, 255)]);
+                ->execute([$keep, substr((string)($_POST['reason'] ?? ''), 0, 255)]);
             relay_set_state_for($domain, 'blocked');
             $msg = 'Blocked ' . htmlspecialchars($domain) . '.';
         }
@@ -63,10 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = 'Unblocked ' . htmlspecialchars(snap_site_list_shown($domain)) . '. (Re-approve the subscriber to re-activate.)';
     } elseif ($do === 'allow_add') {
         $domain = snap_site_list_typed((string)($_POST['domain'] ?? ''));
-        if ($domain === '') $msg = 'Nothing changed: that is not a web address.';
+        $keep = snap_site_list_stored($domain);
+        if ($keep === '') $msg = 'Nothing changed: that is not a web address, or it is too long to save.';
         else {
             relay_db()->prepare("INSERT INTO relay_allowlist (domain, note) VALUES (?, ?) ON DUPLICATE KEY UPDATE note=VALUES(note)")
-                ->execute([snap_site_list_stored($domain), substr((string)($_POST['note'] ?? ''), 0, 255)]);
+                ->execute([$keep, substr((string)($_POST['note'] ?? ''), 0, 255)]);
             // Auto-activate any pending subscriber now covered by the allowlist.
             relay_set_state_for($domain, 'active', 'pending');
             $msg = 'Allowlisted ' . htmlspecialchars($domain) . '.';
