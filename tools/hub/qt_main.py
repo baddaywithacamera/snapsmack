@@ -579,6 +579,11 @@ class PromptsDialog(QDialog):
         row = QHBoxLayout(); caption = QLabel("Blog"); caption.setMinimumWidth(60); row.addWidget(caption)
         self.site = QComboBox(); self.site.currentIndexChanged.connect(self._load); row.addWidget(self.site, 1)
         pull = QPushButton("PULL FROM BLOG"); pull.clicked.connect(self._pull); row.addWidget(pull); outer.addLayout(row)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        self.profile_warning.hide()
+        outer.addWidget(self.profile_warning)
         self.editor = QTextEdit(); self.editor.setPlaceholderText("Paste this blog's enrichment instructions."); outer.addWidget(self.editor, 1)
         self.status = QLabel(""); self.status.setObjectName("muted"); self.status.setWordWrap(True); outer.addWidget(self.status)
         actions = QHBoxLayout(); save = QPushButton("SAVE TO BLOG"); save.setObjectName("primary"); save.clicked.connect(self._save); actions.addWidget(save)
@@ -586,8 +591,13 @@ class PromptsDialog(QDialog):
         self._refresh()
 
     def _refresh(self):
-        try: self.profiles = [p for p in snap_profiles.list_profiles() if p.get("site_url")]
-        except Exception: self.profiles = []
+        try:
+            profiles, skipped = snap_profiles.profile_inventory()
+            self.profiles = [p for p in profiles if p.get("site_url")]
+        except Exception:
+            self.profiles, skipped = [], []
+        self.profile_warning.setText(snap_profiles.skipped_profile_message(skipped))
+        self.profile_warning.setVisible(bool(skipped))
         self.site.blockSignals(True); self.site.clear()
         for p in self.profiles:
             name = str(p.get("name", "") or "Untitled blog").strip(); url = str(p.get("site_url", "") or "").strip()

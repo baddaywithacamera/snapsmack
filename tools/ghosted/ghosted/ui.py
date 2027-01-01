@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 import snap_connections
 import snap_creds
 import snap_home
+import snap_profiles
 try:
     import snap_native_creds
 except Exception:
@@ -153,6 +154,10 @@ class Window(QMainWindow):
         self.profile = QComboBox()
         self.profile.currentIndexChanged.connect(self._profile_changed)
         rl.addWidget(self.profile)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        rl.addWidget(self.profile_warning)
         self.key = QLineEdit()
         self.key.setEchoMode(QLineEdit.Password)
         self.key.setPlaceholderText("BLOGGER FLOGGER / SMACKTALK migration key")
@@ -199,7 +204,9 @@ class Window(QMainWindow):
         self.setCentralWidget(root)
 
     def _load_profiles(self):
-        self.profiles = snap_connections.list_connections("bloggerflogger")
+        self.profiles, skipped = snap_connections.connection_inventory("bloggerflogger")
+        self.profile_warning.setText(snap_profiles.skipped_profile_message(skipped))
+        self.profile_warning.setVisible(bool(skipped))
         self.profile.clear()
         for profile in self.profiles:
             self.profile.addItem(profile["name"], profile)

@@ -85,6 +85,7 @@ function renderState(state) {
   }
   renderSessions(state.sessions, state.current_session);
   renderFleet(state.fleet);
+  renderProfileWarning(state.skipped_profiles || []);
   renderQueue(state.queue);
   if (state.note) setStatus(state.note, "");
 }
@@ -103,6 +104,12 @@ function renderSessions(sessions, currentId) {
 }
 
 /* ── fleet ───────────────────────────────────────────────────────────────── */
+function renderProfileWarning(skipped) {
+  const warning = document.getElementById("profile-warning");
+  warning.textContent = skipped.length ? "Could not load saved profiles: " + skipped.join(", ") : "";
+  warning.hidden = skipped.length === 0;
+}
+
 function renderFleet(fleet) {
   const wrap = $("#fleet-list");
   wrap.innerHTML = "";
@@ -283,6 +290,7 @@ function wireStaticControls() {
     try {
       const r = await call("refresh_fleet");
       renderFleet(r.fleet);
+      if (r.skipped_profiles) renderProfileWarning(r.skipped_profiles);
       if (r.note) setStatus(r.note, r.fleet.length ? "" : "warn");
     } catch (e) { setStatus("Refresh failed: " + e.message, "err"); }
   };

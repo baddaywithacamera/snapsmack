@@ -77,7 +77,7 @@ async function checkFrontend(directory) {
         return imports[specifier];
     });
     await entry.evaluate();
-    const { loadProfile, listProfiles, saveProfile, touchProfile } = entry.namespace;
+    const { loadProfile, listProfiles, profileInventory, saveProfile, touchProfile } = entry.namespace;
 
     await assert.rejects(loadProfile(legacy), /no GYSS key/);
     await touchProfile(legacy, '2027-01-01T00:00:00Z');
@@ -138,6 +138,10 @@ async function checkFrontend(directory) {
     assert.deepEqual(JSON.parse(files.get(legacy)).extras, {});
 
     files.set(bobPath, '{damaged');
+    files.set(folder + '/bad-address.json', JSON.stringify({name: 'Bad address', site_url: 42}));
+    const inventory = await profileInventory();
+    assert.deepEqual(Array.from(inventory.skipped), [keyBob + '.json', 'Bad address']);
+    assert.deepEqual(Array.from(inventory.profiles, profile => profile.name), ['Alice', 'Root']);
     await saveProfile({site_url: bob, name: 'Recovered', api_key: 'new-bob-key'});
     assert.equal(JSON.parse(files.get(bobPath)).name, 'Recovered');
 }

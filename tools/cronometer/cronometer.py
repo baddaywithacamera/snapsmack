@@ -284,6 +284,7 @@ class App(tk.Tk):
         self._status = tk.Label(status_bar, text="Ready", bg=BG_MID, fg=FG_MAIN,
                                 font=FONT_SMALL, anchor="w")
         self._status.pack(side="left", fill="x", expand=True, pady=7)
+        self._profile_warning = tk.Label(self, bg=BG_MID, fg=FG_MAIN, font=FONT_SMALL, anchor="w")
 
     def _make_button(self, parent, text, cmd, *, kind="normal"):
         fg = {"primary": BG_DEEP, "normal": FG_MAIN}.get(kind, FG_MAIN)
@@ -302,8 +303,9 @@ class App(tk.Tk):
         # empty but record the error so the screen says BLIND, not "no sites", and
         # we write the full cause to the debug log instead of discarding it.
         self._fleet_error = None
+        skipped = []
         try:
-            self._fleet = cfg_module.load_fleet()
+            self._fleet = cfg_module.load_fleet(skipped=skipped)
         except cfg_module.FleetLoadError as exc:
             self._fleet = []
             self._fleet_error = str(exc)
@@ -313,6 +315,11 @@ class App(tk.Tk):
                 "This is OPAUDIT 024's failure mode; do not read an empty board as "
                 "'nothing to do'.\n")
             traceback.print_exc()
+        if skipped:
+            self._profile_warning.configure(text="Could not load saved profiles: " + ", ".join(skipped))
+            self._profile_warning.pack(fill="x", side="bottom", padx=14, pady=4)
+        else:
+            self._profile_warning.pack_forget()
         self._rebuild_board()
 
     def _reload_fleet(self):

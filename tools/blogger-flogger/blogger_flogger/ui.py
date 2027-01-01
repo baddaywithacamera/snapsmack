@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog,
 import snap_connections
 import snap_creds
 import snap_home
+import snap_profiles
 try:
     import snap_native_creds
 except Exception:
@@ -101,6 +102,10 @@ class Window(QMainWindow):
         middle = QFrame(); ml = QVBoxLayout(middle); ml.setContentsMargins(9, 18, 9, 18); ml.addWidget(QLabel("SOURCE PREVIEW")); self.preview = QTextBrowser(); ml.addWidget(self.preview, 1); body.addWidget(middle)
         right = QFrame(); rl = QVBoxLayout(right); rl.setContentsMargins(9, 18, 18, 18)
         rl.addWidget(QLabel("DESTINATION")); self.profile = QComboBox(); self.profile.currentIndexChanged.connect(self._profile_changed); rl.addWidget(self.profile)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        rl.addWidget(self.profile_warning)
         self.key = QLineEdit(); self.key.setEchoMode(QLineEdit.Password); self.key.setPlaceholderText("BLOGGER FLOGGER key"); rl.addWidget(self.key)
         save_key = QPushButton("SAVE KEY SECURELY"); save_key.clicked.connect(self._save_key); rl.addWidget(save_key)
         self.preserve = QCheckBox("Preserve published state (default is drafts)"); rl.addWidget(self.preserve)
@@ -115,7 +120,9 @@ class Window(QMainWindow):
         self.setCentralWidget(root)
 
     def _load_profiles(self):
-        self.profiles = snap_connections.list_connections("bloggerflogger")
+        self.profiles, skipped = snap_connections.connection_inventory("bloggerflogger")
+        self.profile_warning.setText(snap_profiles.skipped_profile_message(skipped))
+        self.profile_warning.setVisible(bool(skipped))
         self.profile.clear()
         for profile in self.profiles: self.profile.addItem(profile["name"], profile)
         self._profile_changed()

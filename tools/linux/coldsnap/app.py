@@ -42,6 +42,7 @@ for _p in (os.path.abspath(SHARED), os.path.abspath(TOOL_ROOT)):
         sys.path.insert(0, _p)
 
 import snap_blink
+import snap_profiles
 
 # ── The original COLD SNAP logic, imported unchanged ─────────────────────────
 import config as cfg_module          # config load/save + gemini prompt presets
@@ -164,11 +165,13 @@ def _host_name(url):
 def load_state():
     """Everything the page needs on open."""
     cfg = _reload_config()
+    profiles, skipped = snap_profiles.inventory_from(profile_manager.list_profiles)
     return {
         "version": BUILD_VERSION,
         "post_available": _POST_OK,
         "post_error": _POST_ERR,
-        "profiles": profile_manager.list_profiles(),
+        "profiles": profiles,
+        "profile_warning": snap_profiles.skipped_profile_message(skipped),
         "config": {
             "url": cfg.get("url", ""),
             "api_key": cfg.get("api_key", ""),

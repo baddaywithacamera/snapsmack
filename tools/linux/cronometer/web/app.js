@@ -44,6 +44,10 @@ function renderLegend() {
 function cardId(url) { return "card-" + btoa(unescape(encodeURIComponent(url))).replace(/=/g, ""); }
 
 function renderBoard() {
+  const warning = document.getElementById("profile-warning");
+  const skipped = STATE.skipped_profiles || [];
+  warning.textContent = skipped.length ? "Could not load saved profiles: " + skipped.join(", ") : "";
+  warning.hidden = skipped.length === 0;
   const board = $("#board");
   board.innerHTML = "";
   if (!STATE.fleet.length) {
@@ -180,6 +184,7 @@ async function reloadFleet() {
   try {
     const res = await blink.call("reload_fleet");
     STATE.fleet = res.fleet || [];
+      STATE.skipped_profiles = res.skipped_profiles || [];
     renderBoard();
     await refreshAll();
   } catch (e) {

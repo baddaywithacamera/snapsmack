@@ -5,7 +5,7 @@
 import { SnapSmackGYSSAPI } from './api.js';
 import { invoke } from '@tauri-apps/api/core';
 import {
-    listProfiles, loadProfile, saveProfile, deleteProfile, touchProfile, cacheProfileSiteMode
+    profileInventory, loadProfile, saveProfile, deleteProfile, touchProfile, cacheProfileSiteMode
 } from './profiles.js';
 import {
     createSession, dirtyCount, markDirty, clearDirty,
@@ -96,8 +96,16 @@ document.addEventListener('click', e => {
 // ---------------------------------------------------------------------------
 // CONNECT TAB
 // ---------------------------------------------------------------------------
+async function scanProfiles() {
+    const { profiles, skipped } = await profileInventory();
+    state.profiles = profiles;
+    const warning = document.getElementById('profile-warning');
+    warning.textContent = skipped.length ? 'Could not load saved profiles: ' + skipped.join(', ') : '';
+    warning.hidden = skipped.length === 0;
+}
+
 async function refreshProfiles() {
-    state.profiles = await listProfiles();
+    await scanProfiles();
     renderProfileList();
     renderImagesBlogSelect();
     classifyUnknownProfiles(state.profiles.filter(p => !p.site_mode));
@@ -134,7 +142,7 @@ async function classifyUnknownProfiles(profiles) {
     });
     await Promise.all(workers);
     if (workers.length) {
-        state.profiles = await listProfiles();
+        await scanProfiles();
         renderProfileList();
     }
 }

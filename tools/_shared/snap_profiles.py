@@ -36,7 +36,9 @@ vault, and then atomically scrubbed from the profile.
 # Missing or different = truncated/corrupted. Restore before saving.
 """
 
+from contextvars import ContextVar
 import json
+import logging
 import os
 
 # snap_home is a sibling in tools/_shared; tools put _shared on sys.path before
@@ -47,6 +49,8 @@ import snap_site_settings
 
 
 SCHEMA = 2
+_log = logging.getLogger(__name__)
+_inventory_warnings = ContextVar("profile_inventory_warnings", default=None)
 
 # Keys that live at the top level of a canonical profile. Anything else a caller
 # hands us is preserved under "extras" so tool-specific fields travel with the
@@ -95,8 +99,8 @@ def _profile_is_untampered(path: str, data: dict) -> str:
     self-consistent, else a one-line reason it is refused. Enforced HERE, at the
     shared loader, so every reader inherits it instead of one remembered call site.
     """
-    site = (data.get("site_url") or "").strip()
-    if not site:
+    site = data.get("site_url")
+    if not isinstance(site, str) or not site.strip():
         return "profile has no site_url"
     stem = os.path.basename(path)
     if stem.endswith(".json"):
@@ -134,6 +138,10 @@ def _read_verified(path: str, requested_site: str | None = None):
     data = _read_metadata(path, requested_site)
     if not data:
         return None
+    return _prepare_profile(path, data)
+
+
+def _prepare_profile(path: str, data: dict):
     site = data["site_url"]
     if path == _path_for_site(site):
         return _migrate_secrets(path, data)
@@ -220,7 +228,7 @@ def _migrate_secrets(path: str, data: dict) -> dict:
     for field, value in candidates.items():
         snap_creds.set_site(site, field, value)
         if snap_creds.get_site(site, field) != value:
-            return data
+            raise RuntimeError("could not verify site credential vault write")
     cleaned = dict(data)
     cleaned.pop("api_key_enc", None)
     cleaned["schema"] = SCHEMA
@@ -299,17 +307,52 @@ def save(profile: dict) -> str:
     return path
 
 
-def list_profiles() -> list:
-    """Every stored site, preferring an exact-address record over a legacy copy."""
+def list_profiles(*, skipped: list[str] | None = None) -> list:
+    """Return readable sites and optionally collect the names of skipped records."""
+    if skipped is None:
+        skipped = _inventory_warnings.get()
     chosen = {}
     for path in _iter_files():
-        data = _read_verified(path)
-        if data:
-            identity = site_key(data["site_url"])
-            if identity not in chosen or path == _path_for_site(data["site_url"]):
-                chosen[identity] = data
-    return sorted((_from_disk(data) for data in chosen.values()),
-                  key=lambda profile: (profile.get("name") or "").lower())
+        data = _read(path, validate_key=False)
+        name = (data or {}).get("name")
+        label = name.strip() if isinstance(name, str) and name.strip() else os.path.basename(path)
+        try:
+            if not data or _profile_is_untampered(path, data):
+                raise ValueError("Invalid profile record")
+            if data.get("extras") is not None and not isinstance(data["extras"], dict):
+                raise ValueError("Invalid profile extras")
+            if name is not None and not isinstance(name, str):
+                raise ValueError("Invalid profile name")
+            site = data["site_url"]
+            identity = site_key(site)
+            if identity not in chosen or path == _path_for_site(site):
+                chosen[identity] = _from_disk(_prepare_profile(path, data))
+        except Exception:
+            _log.warning("Skipped unreadable saved site %r.", label)
+            if skipped is not None:
+                skipped.append(label)
+    return sorted(chosen.values(), key=lambda profile: (profile.get("name") or "").lower())
+
+
+def profile_inventory() -> tuple[list[dict], list[str]]:
+    """Return usable profiles and the names of unreadable profiles."""
+    skipped = []
+    return list_profiles(skipped=skipped), skipped
+
+
+def skipped_profile_message(skipped: list[str]) -> str:
+    return "Could not load saved profiles: " + ", ".join(skipped) if skipped else ""
+
+
+def inventory_from(loader):
+    """Collect profile warnings while an existing tool-specific loader runs."""
+    skipped = []
+    token = _inventory_warnings.set(skipped)
+    try:
+        profiles = loader()
+    finally:
+        _inventory_warnings.reset(token)
+    return profiles, list(dict.fromkeys(skipped))
 
 
 def load_by_site(site_url: str):

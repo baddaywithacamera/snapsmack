@@ -134,9 +134,15 @@ function saveProfiles(profiles) {
 async function renderProfiles() {
     const local = loadProfiles();
     let discovered = [];
+    let skipped = [];
     try {
-        discovered = (await window.__TAURI__.core.invoke('shared_profiles')).map(p => ({ ...p, shared: true }));
+        const inventory = await window.__TAURI__.core.invoke('shared_profiles');
+        discovered = inventory.profiles.map(p => ({ ...p, shared: true }));
+        skipped = inventory.skipped;
     } catch { /* standalone/web preview */ }
+    const warning = $('profile-warning');
+    warning.textContent = skipped.length ? 'Could not load saved profiles: ' + skipped.join(', ') : '';
+    warning.hidden = skipped.length === 0;
     const byUrl = new Map(discovered.map(p => [p.url.replace(/\/$/, '').toLowerCase(), p]));
     for (const p of local) byUrl.set(p.url.replace(/\/$/, '').toLowerCase(), p);
     const profiles = [...byUrl.values()];

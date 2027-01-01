@@ -65,14 +65,15 @@ def save_container_cache(cache: dict) -> None:
     path.write_text(json.dumps(cache, indent=2, sort_keys=True), encoding='utf-8')
 
 
-def load_site_catalog() -> tuple[list[dict], str]:
+def load_site_catalog(*, skipped: list[str] | None = None) -> tuple[list[dict], str]:
     """Return (sites, plain_error) known to SNAP HQ (snap_profiles) and SUYB."""
     by_domain: dict[str, dict] = {}
     errors: list[str] = []
     try:
         import snap_profiles
 
-        for prof in snap_profiles.list_profiles():
+        profiles = snap_profiles.list_profiles() if skipped is None else snap_profiles.list_profiles(skipped=skipped)
+        for prof in profiles:
             url = str(prof.get('site_url') or '').strip()
             domain = (urlparse(url).hostname or '').lower().rstrip('.')
             if not domain:

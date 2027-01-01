@@ -141,12 +141,14 @@ def load_state():
     """Everything the page needs on open: prefs, the fleet, the job catalogue and
     the legend. Mirrors __init__ + _load_fleet + the legend build."""
     prefs = cfg_module.load()
-    fleet = cfg_module.load_fleet()
+    skipped = []
+    fleet = cfg_module.load_fleet(skipped=skipped)
     return {
         "build": BUILD_VERSION,
         "timeout": int(prefs.get("poll_timeout", cfg_module.DEFAULT_POLL_TIMEOUT)),
         "prefs": prefs,
         "fleet": fleet,
+        "skipped_profiles": skipped,
         "job_specs": [{"key": s.key, "label": s.label} for s in hb.JOB_SPECS],
         "legend": [{"sev": s, "colour": _sev_style(s)[0], "word": _sev_style(s)[1]}
                    for s in _LEGEND_ORDER],
@@ -156,7 +158,8 @@ def load_state():
 @app.api
 def reload_fleet():
     """RELOAD FLEET — re-read the shared per-site profiles and return the fleet."""
-    return {"fleet": cfg_module.load_fleet()}
+    skipped = []
+    return {"fleet": cfg_module.load_fleet(skipped=skipped), "skipped_profiles": skipped}
 
 
 @app.api

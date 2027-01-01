@@ -74,15 +74,24 @@ function fromDisk(data, path, apiKey = '') {
 async function readProfile(path) {
     const raw = await invoke('read_file', { path });
     const data = JSON.parse(raw);
-    if (!data || typeof data !== 'object' || !String(data.site_url || '').trim()) {
-        throw new Error('not a profile');
+    const filename = profileFilename(path);
+    try {
+        if (!data || typeof data !== 'object' || typeof data.site_url !== 'string' || !data.site_url.trim()) {
+            throw new Error('Missing saved site address.');
+        }
+        if (data.name != null && typeof data.name !== 'string') throw new Error('Invalid saved profile name.');
+        if (data.extras != null && (typeof data.extras !== 'object' || Array.isArray(data.extras))) {
+            throw new Error('Invalid saved profile settings.');
+        }
+        const key = await siteKey(data.site_url);
+        if (filename !== `${key}.json` && filename !== `${legacySiteKey(data.site_url)}.json`) {
+            throw new Error('Profile address does not match its filename.');
+        }
+        return data;
+    } catch (error) {
+        const profileName = typeof data?.name === 'string' && data.name.trim() ? data.name.trim() : filename;
+        throw Object.assign(new Error(String(error?.message || error)), { profileName });
     }
-    const name = profileFilename(path);
-    const key = await siteKey(data.site_url);
-    if (name !== `${key}.json` && name !== `${legacySiteKey(data.site_url)}.json`) {
-        throw new Error('Profile address does not match its filename.');
-    }
-    return data;
 }
 
 function profileFilename(path) {
@@ -90,7 +99,7 @@ function profileFilename(path) {
 }
 
 /** List all saved profiles (no raw key). Runs the one-time legacy migration first. */
-export async function listProfiles() {
+export async function listProfiles(skipped = []) {
     await migrateLegacyOnce();
     let paths = [];
     try {
@@ -109,9 +118,16 @@ export async function listProfiles() {
                 site_url:       data.site_url || '',
                 last_connected: data.last_connected ?? null,
             });
-        } catch { /* skip malformed / non-profile json */ }
+        } catch (error) {
+            skipped.push(error?.profileName || profileFilename(p));
+        }
     }
     return [...profiles.values()].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export async function profileInventory() {
+    const skipped = [];
+    return { profiles: await listProfiles(skipped), skipped };
 }
 
 async function storeVerifiedKey(account, siteUrl, secret) {

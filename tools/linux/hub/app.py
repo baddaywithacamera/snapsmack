@@ -97,17 +97,18 @@ def load_state():
         "version": hub_core.BUILD_VERSION,
         "roster": hub_core.roster(),
         "creds": _read_creds(),
-        "profiles": _profiles_for_page(),
+        **_profiles_for_page(),
         "prompt_sites": _prompt_sites(),
         "pool": _pool(),
     }
 
 
 def _profiles_for_page():
+    profiles, skipped = snap_profiles.profile_inventory()
     out = []
-    for p in _list_profiles():
+    for p in profiles:
         out.append({"name": p.get("name", ""), "site_url": p.get("site_url", "")})
-    return out
+    return {"profiles": out, "skipped_profiles": skipped}
 
 
 # ── LAUNCH ───────────────────────────────────────────────────────────────────
@@ -158,7 +159,7 @@ def discover(creds):
         "sites": summary.get("sites", []),
         "vault_keys": summary.get("vault_keys", []),
         "creds": _read_creds(),
-        "profiles": _profiles_for_page(),
+        **_profiles_for_page(),
         "prompt_sites": _prompt_sites(),
         "pool": _pool(),
     }

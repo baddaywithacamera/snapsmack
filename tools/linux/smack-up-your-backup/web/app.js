@@ -114,6 +114,9 @@ function vaultUnlockGate() {
 
 /* ── header: profile selector ─────────────────────────────────────────────*/
 function renderProfileBar() {
+  const warning = $("#profile-warning");
+  warning.textContent = STATE.profile_warning || "";
+  warning.hidden = !STATE.profile_warning;
   const sel = $("#profile-select");
   sel.innerHTML = "";
   if (!STATE.profiles.length) {

@@ -30,6 +30,7 @@ import config
 from fleet import load_fleet
 from schedule_client import ApiStatus, list_scheduled, reschedule
 from snap_help import TOOL_HELP_TOPICS, bind_f1_qt
+import snap_profiles
 
 
 class ShotsWindow(QMainWindow):
@@ -108,8 +109,10 @@ class ShotsWindow(QMainWindow):
         self.run(lambda: self.load(days), self.render, "Loading scheduled posts…")
 
     def load(self, days):
-        sites = load_fleet()
+        sites, skipped = snap_profiles.inventory_from(load_fleet)
         posts, notes = [], []
+        if skipped:
+            notes.append(snap_profiles.skipped_profile_message(skipped))
         for site in sites:
             result = list_scheduled(site, lookahead_days=days)
             if result.status is ApiStatus.OK and result.posts:

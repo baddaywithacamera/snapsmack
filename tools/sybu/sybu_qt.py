@@ -20,6 +20,7 @@ import datetime
 import schedule_plan
 import sybu_core
 import snap_location  # sybu_core has put the shared folder on the path
+import snap_profiles
 
 # Kept explicit so the Qt shell never imports the legacy Tk entry point (which
 # redirects stdout/stderr and initializes Tk-only services at import time).
@@ -300,7 +301,12 @@ class Window(QMainWindow):
         self.progress=QProgressBar(); self.progress.setRange(0,100); self.progress.setFixedWidth(260); self.progress.setTextVisible(False); stl.addWidget(self.progress)
         self.progress_text=label("Ready when you are.","Muted"); self.progress_text.setWordWrap(False); stl.addWidget(self.progress_text,1)
         self.stop_btn=QPushButton("STOP"); self.stop_btn.setToolTip("Stop the running post or enrichment after the current image."); self.stop_btn.clicked.connect(self._stop); self.stop_btn.setEnabled(False); stl.addWidget(self.stop_btn)
-        ml.addWidget(head); ml.addWidget(self.pages,1); ml.addWidget(strip); shell.addWidget(main,1); self.setCentralWidget(root)
+        ml.addWidget(head)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        ml.addWidget(self.profile_warning)
+        ml.addWidget(self.pages,1); ml.addWidget(strip); shell.addWidget(main,1); self.setCentralWidget(root)
 
     def _open_help(self):
         self._help_opener()
@@ -395,7 +401,10 @@ class Window(QMainWindow):
         if n==1 and hasattr(self,'_row_fit'): self._row_fit.start()
 
     def _load(self):
-        names=self.engine.profiles_list(); self.profile.blockSignals(True); self.profile.clear(); self.profile.addItems(names); self.profile.blockSignals(False)
+        names, skipped = snap_profiles.inventory_from(self.engine.profiles_list)
+        self.profile_warning.setText(snap_profiles.skipped_profile_message(skipped))
+        self.profile_warning.setVisible(bool(skipped))
+        self.profile.blockSignals(True); self.profile.clear(); self.profile.addItems(names); self.profile.blockSignals(False)
         c=self.engine.config_fields(); self.url.setText(c['url']); self.key.setText(c['api_key']); self.folder.setText(c['last_image_folder']); self.manifest.setText(c['last_manifest_file']); self.gemini.setText(c['gemini_api_key']); self._gemini_manually_edited=False; self.gcreds.setText(c['google_credentials']); self.drive_folder.setText(c['drive_folder_id']); self.drive.setChecked(c['drive_enabled']); self.prompt.setText(c['gemini_last_prompt']); self.copyright_text.setText(c.get('copyright_text',''))
         if names: self._profile(names[0])
 

@@ -106,7 +106,7 @@ class FleetLoadError(Exception):
     pass
 
 
-def load_fleet() -> list:
+def load_fleet(*, skipped: list[str] | None = None) -> list:
     """Return the fleet as a list of dicts: {'name', 'url', 'api_key'}.
 
     Source is the ONE shared per-site profile store (snap_profiles) so a blog set
@@ -126,7 +126,7 @@ def load_fleet() -> list:
             "could not import the shared profile store (snap_profiles) — the "
             f"fleet cannot be read: {exc!r}") from exc
     try:
-        profiles = snap_profiles.list_profiles()
+        profiles = snap_profiles.list_profiles() if skipped is None else snap_profiles.list_profiles(skipped=skipped)
     except Exception as exc:
         raise FleetLoadError(
             f"snap_profiles.list_profiles() failed — the fleet cannot be read: "

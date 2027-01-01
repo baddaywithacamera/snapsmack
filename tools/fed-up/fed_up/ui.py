@@ -400,6 +400,10 @@ class RestoreTab(QWidget):
         self.copyright = QLineEdit(cfg.get("restore_copyright") or ""); self.copyright.setPlaceholderText("written into each photo's EXIF, optional"); grid.addWidget(self.copyright, 5, 1, 1, 2)
         self.include_replies = QCheckBox("Include my replies to other people's posts"); grid.addWidget(self.include_replies, 6, 1, 1, 2)
         lay.addLayout(grid)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        lay.addWidget(self.profile_warning)
 
         row = QHBoxLayout()
         self.preview = QPushButton("PREVIEW"); self.preview.clicked.connect(self._preview); row.addWidget(self.preview)
@@ -432,11 +436,14 @@ class RestoreTab(QWidget):
 
     def _load_sites(self):
         self.site.clear(); self.profiles = []
+        skipped = []
         try:
             import snap_profiles
-            self.profiles = snap_profiles.list_profiles()
+            self.profiles, skipped = snap_profiles.profile_inventory()
+            self.profile_warning.setText(snap_profiles.skipped_profile_message(skipped))
         except Exception as e:
             self.site_note.setText(f"Shared profiles unavailable: {e}")
+        self.profile_warning.setVisible(bool(skipped))
         for p in self.profiles:
             self.site.addItem(f"{p.get('name') or p.get('site_url')}  —  {p.get('site_url')}")
         want = self.cfg.get("restore_site") or ""

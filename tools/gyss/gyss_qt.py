@@ -174,7 +174,12 @@ class Window(QMainWindow):
         for i,(a,b,f) in enumerate(specs):
             n=QPushButton(a+"\n"+b); n.setObjectName("Nav"); n.setCheckable(True); n.clicked.connect(lambda _=False,x=i:self.show_page(x)); sl.addWidget(n); self.nav.append(n); self.pages.addWidget(f())
         self.nav[0].setChecked(True); sl.addStretch(); sl.addWidget(lbl(f"BUILD {BUILD_VERSION}\nLocal-first · deliberate publishing","Muted")); sh.addWidget(side)
-        main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(0,0,0,0); ml.setSpacing(0); head=QFrame(); head.setObjectName("Header"); hl=QHBoxLayout(head); hl.setContentsMargins(24,12,24,12); hl.addWidget(lbl("SITE","Eyebrow")); self.site=QComboBox(); self.site.setMinimumWidth(350); self.site.currentIndexChanged.connect(self.site_changed); hl.addWidget(self.site); hl.addStretch(); self.status=lbl("Choose a site","Good"); self.status.setWordWrap(False); hl.addWidget(self.status); help_btn=QPushButton("HELP · F1"); help_btn.clicked.connect(self.show_help); hl.addWidget(help_btn); test=QPushButton("Test connection"); test.clicked.connect(self.test); hl.addWidget(test); ml.addWidget(head); ml.addWidget(self.pages,1); sh.addWidget(main,1); self.setCentralWidget(root)
+        main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(0,0,0,0); ml.setSpacing(0); head=QFrame(); head.setObjectName("Header"); hl=QHBoxLayout(head); hl.setContentsMargins(24,12,24,12); hl.addWidget(lbl("SITE","Eyebrow")); self.site=QComboBox(); self.site.setMinimumWidth(350); self.site.currentIndexChanged.connect(self.site_changed); hl.addWidget(self.site); hl.addStretch(); self.status=lbl("Choose a site","Good"); self.status.setWordWrap(False); hl.addWidget(self.status); help_btn=QPushButton("HELP · F1"); help_btn.clicked.connect(self.show_help); hl.addWidget(help_btn); test=QPushButton("Test connection"); test.clicked.connect(self.test); hl.addWidget(test); ml.addWidget(head)
+        self.profile_warning = QLabel()
+        self.profile_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_warning.setWordWrap(True)
+        ml.addWidget(self.profile_warning)
+        ml.addWidget(self.pages,1); sh.addWidget(main,1); self.setCentralWidget(root)
     def page(self,title,sub):
         s=QScrollArea(); s.setWidgetResizable(True); h=QWidget(); l=QVBoxLayout(h); l.setContentsMargins(28,24,28,28); l.setSpacing(15); l.addWidget(lbl(title,"PageTitle")); l.addWidget(lbl(sub,"Muted")); s.setWidget(h); return s,l
     def library_page(self):
@@ -278,7 +283,11 @@ class Window(QMainWindow):
         bar=self.sort_progress if self.pages.currentIndex()==1 else self.progress
         bar.show(); bar.setRange(0,max(total,1)); bar.setValue(n); bar.setFormat(text+"  %p%")
     def load_profiles(self,keep=""):
-        old=keep or (self.profile or {}).get("site_url",""); self.profiles=list(snap_connections.list_connections("gyss")); self.site.blockSignals(True); self.site.clear(); self.site.addItem("Choose a site…",None)
+        old=keep or (self.profile or {}).get("site_url","")
+        self.profiles, skipped = snap_connections.connection_inventory("gyss")
+        self.profile_warning.setText(snap_profiles.skipped_profile_message(skipped))
+        self.profile_warning.setVisible(bool(skipped))
+        self.site.blockSignals(True); self.site.clear(); self.site.addItem("Choose a site…",None)
         for p in self.profiles:self.site.addItem(f"{p.get('name') or snap_home.site_key(p['site_url'])}  ·  {snap_home.site_key(p['site_url'])}",p)
         self.site.setCurrentIndex(next((i+1 for i,p in enumerate(self.profiles) if p.get("site_url")==old),0)); self.site.blockSignals(False); self.site_changed(self.site.currentIndex())
     def site_changed(self,i):

@@ -30,6 +30,7 @@ for p in (SHARED, TOOL_ROOT):
         sys.path.insert(0, ap)
 
 import snap_blink
+import snap_profiles
 import sybu_core
 from sybu_core import ENGINE
 
@@ -41,10 +42,12 @@ app = snap_blink.App(tool="sybu", title="SMACK YOUR BATCH UP",
 @app.api
 def load_state():
     """Everything the page needs on open."""
+    profiles, skipped = snap_profiles.inventory_from(ENGINE.profiles_list)
     return {
         "config": ENGINE.config_fields(),
         "connection": ENGINE.connection_state(),
-        "profiles": ENGINE.profiles_list(),
+        "profiles": profiles,
+        "profile_warning": snap_profiles.skipped_profile_message(skipped),
         "preset_names": ENGINE.preset_names(),
         "queue": ENGINE.serialize_queue(),
         "picker": _picker_available(),

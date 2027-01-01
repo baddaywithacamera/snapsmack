@@ -83,7 +83,7 @@ class SiteEntry:
         }
 
 
-def load_fleet() -> List[SiteEntry]:
+def load_fleet(*, skipped=None) -> List[SiteEntry]:
     """Every site in the shared profile store, as SiteEntry rows (no network).
     Empty list if the shared home is unreachable (single-site mode covers that)."""
     snap_home, snap_profiles, snap_creds = _shared_modules()
@@ -99,7 +99,7 @@ def load_fleet() -> List[SiteEntry]:
 
     entries: List[SiteEntry] = []
     try:
-        profiles = snap_profiles.list_profiles()
+        profiles = snap_profiles.list_profiles() if skipped is None else snap_profiles.list_profiles(skipped=skipped)
     except Exception:
         profiles = []
     for p in profiles:
