@@ -11,11 +11,14 @@
  *
  * HOW. A tool states which site it is talking to in a request header:
  *
- *     X-Snap-Site: pixhellated.ca        (host, or a full URL — host is taken)
+ *     X-Snap-Site: example.com/alice     the site in that folder
+ *     X-Snap-Site: example.com/          the site at the top
+ *     X-Snap-Site: example.com           an older tool: it names only the domain
  *
- * The server compares that with its own host (snap_settings.site_url, falling
- * back to HTTP_HOST). Mismatch on a WRITE (anything but GET/HEAD/OPTIONS) with a
- * Bearer key → 403 `wrong_site`, with the two hosts named so the operator can
+ * The server compares that with its own address (snap_settings.site_url, falling
+ * back to HTTP_HOST, which gives only a domain). A full URL is accepted too. A
+ * name without a slash is compared by domain, as it always was. Mismatch on a WRITE (anything but GET/HEAD/OPTIONS) with a
+ * Bearer key → 403 `wrong_site`, with the two sites named so the operator can
  * see exactly what happened. Reads are never refused: a read against the wrong
  * site leaks nothing the key could not read anyway, and refusing reads would
  * make discovery/heartbeat brittle for no gain.
@@ -27,7 +30,7 @@
  *                  (old tools keep working; new tools get the real check)
  *     'require'  — header absent on a Bearer write → 403 too
  *                  (only after every tool in the field sends it)
- *   Set it on ONE spoke first. The 403 body names both hosts.
+ *   Set it on ONE spoke first. The 403 body names both sites.
  *
  * Applies to the two API doors: core/api-auth.php (the classic tool endpoints)
  * and api.php (every routed API). Session/admin requests are untouched.
@@ -39,6 +42,8 @@
  * Last non-empty line of this file MUST match the line above.
  * Missing or different = truncated/corrupted. Restore before saving.
  */
+
+require_once __DIR__ . '/site-list.php';   // the one address rule
 
 if (!function_exists('snap_api_site_scope_host')) {
     /** Lower-case host with no port, from a host or a URL. '' if none. */
@@ -67,6 +72,32 @@ if (!function_exists('snap_api_site_scope_host')) {
         }
         if ($own === '') $own = snap_api_site_scope_host((string)($_SERVER['HTTP_HOST'] ?? ''));
         return $own;
+    }
+
+    /**
+     * One exact site, as "example.com/" or "example.com/alice". '' when the value
+     * names only a domain. The same rule as tools/_shared/snap_site_scope.py, and
+     * tools/_shared/tests/fixtures/site-addresses.json holds both to it. A name with
+     * no http:// or https:// comes from a tool that already dropped the usual port.
+     */
+    function snap_api_site_scope_site(string $v): string {
+        $v = preg_replace('/[?#].*$/s', '', trim($v));
+        $scheme = preg_match('#^([a-z][a-z0-9+.-]*)://#i', $v, $m) ? strtolower($m[1]) : '';
+        if ($scheme === '' && !str_contains($v, '/')) return '';
+        if (snap_api_site_scope_host($scheme === '' ? "https://{$v}" : $v) === '') return '';
+        return snap_site_list_entry($v);
+    }
+
+    /** This site's exact address from its site_url setting, or '' when that is not set. */
+    function snap_api_site_scope_self_site(PDO $pdo): string {
+        try {
+            $url = trim((string)($pdo->query(
+                "SELECT setting_val FROM snap_settings WHERE setting_key='site_url' LIMIT 1"
+            )->fetchColumn() ?: ''));
+        } catch (Throwable $e) {
+            return '';
+        }
+        return $url === '' ? '' : snap_api_site_scope_site(rtrim($url, '/') . '/');
     }
 
     /** Emit the 403 and stop. Tests define SNAP_SCOPE_THROW to get an exception instead of an exit. */
@@ -121,10 +152,23 @@ if (!function_exists('snap_api_site_scope_host')) {
                 'site'  => $own,
             ]);
         }
+        $same_domain = $declared_host === $own;
+        // Same domain: a tool that named one exact site must have reached that one.
+        if ($declared_host === $own) {
+            $declared_site = snap_api_site_scope_site($declared);
+            $own_site = $declared_site === '' ? '' : snap_api_site_scope_self_site($pdo);
+            if ($own_site !== '' && $declared_site !== $own_site) {
+                $declared_host = rtrim($declared_site, '/');
+                $own = rtrim($own_site, '/');
+            }
+        }
         if ($own !== '' && $declared_host !== $own) {
             snap_api_site_scope_refuse([
                 'ok'       => false,
-                'error'    => "Wrong site: this request was meant for {$declared_host} but reached {$own}. Refused.",
+                'error'    => "Wrong site: this request was meant for {$declared_host} but reached {$own}. Refused."
+                    // On one domain this can also be one site with two spellings of its address.
+                    . ($same_domain ? " If they are the same site, one address is wrong: correct the site's address saved in the tool, "
+                        . "or BASE SITE URL on this site's Configuration page." : ''),
                 'code'     => 'wrong_site',
                 'declared' => $declared_host,
                 'site'     => $own,
