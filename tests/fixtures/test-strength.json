@@ -3228,9 +3228,13 @@
         ]
     },
     "network-alert-registration-does-not-stall-admin-regression.php": {
-        "assertions": 11,
+        "assertions": 16,
         "predicates": 1,
-        "thresholds": []
+        "thresholds": [
+            2,
+            2,
+            2
+        ]
     },
     "new-horizon-about-two-column-regression.php": {
         "assertions": 5,

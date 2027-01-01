@@ -12,6 +12,7 @@
 
 ## 0.7.1056D - opened
 
+- **Admin pages no longer wait for SMACK CENTRAL when it does not answer.** With network alerts on and SMACK CENTRAL silent, every admin page waited about 5 seconds, and 8 to 10 seconds if push notices had just been switched off. Your site now tries each of these at most once per half hour, so one page may wait and the rest open at once. Buttons on the SMACKBACK page still contact it straight away.
 - **Signing in with a recovery code at the two-factor step asks for a new password again.** A change made on 31 December, never released, sent you straight to the dashboard instead. (SS-2225)
 - **Two Recovery Kit imports on the same server can no longer mix up their files.** Each import unpacks into a folder of its own and always removes it afterwards, including when the kit is refused. (SS-2224)
 - Archive Appearance: the Thumbnail Frame tip now lists HIP TO BE SQUARE, which the setting also reaches.

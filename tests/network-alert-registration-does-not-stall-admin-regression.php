@@ -10,36 +10,42 @@ declare(strict_types=1);
 // the function under test is the real one, with its network calls replaced.
 
 $source = (string)file_get_contents(dirname(__DIR__) . '/core/network-alert.php');
-if (!preg_match('/^function nalert_maybe_poll\(\): void \{.*?^\}/ms', $source, $found)) {
-    fwrite(STDERR, "nalert_maybe_poll() not found\n");
-    exit(1);
+$body = '';
+foreach (['nalert_claim_try', 'nalert_maybe_poll', 'nalert_maybe_retry_unregister'] as $name) {
+    if (!preg_match('/^function ' . $name . '\(.*?^\}/ms', $source, $found)) {
+        fwrite(STDERR, "{$name}() not found\n");
+        exit(1);
+    }
+    $body .= $found[0] . "\n";
 }
 
-/** MariaDB's upsert, in SQLite's words. Every other statement passes unchanged. */
-final class UpsertPdo extends PDO {
-    public function exec(string $statement): int|false {
-        $statement = str_replace('ON DUPLICATE KEY UPDATE setting_val = setting_val',
-            'ON CONFLICT(setting_key) DO NOTHING', $statement);
-        return parent::exec($statement);
+/** MariaDB's INSERT IGNORE, in SQLite's words. Every other statement passes unchanged. */
+final class SettingsPdo extends PDO {
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        return parent::prepare(str_replace('INSERT IGNORE', 'INSERT OR IGNORE', $query), $options);
     }
 }
 
 const NALERT_SC_URL = 'https://central.invalid';
 $calls = 0;
 $publicKey = 'key-one';
-$afterSettingsRead = null;
-function nalert_maybe_retry_unregister(string $url): void {
-    $afterSettingsRead = $GLOBALS['afterSettingsRead'];
-    $GLOBALS['afterSettingsRead'] = null;
-    if ($afterSettingsRead !== null) $afterSettingsRead();
+$polls = 0;
+$unregisters = 0;
+$duringContact = null;
+// A second page that loads while the first is still waiting for Central.
+function overlap(): void {
+    $page = $GLOBALS['duringContact'];
+    $GLOBALS['duringContact'] = null;
+    if ($page !== null) $page();
 }
+function nalert_unregister_push(string $url): void { $GLOBALS['unregisters']++; overlap(); }
 function nalert_ensure_reporting_key(PDO $db, string $url, string $wrapped): string { return $wrapped; }
-function nalert_poll_sc(string $url): ?string { return null; }
+function nalert_poll_sc(string $url): ?string { $GLOBALS['polls']++; overlap(); return null; }
 function nalert_reporting_public_key(string $url, string $wrapped): ?string { return $GLOBALS['publicKey']; }
-function nalert_register_push(string $url): void { $GLOBALS['calls']++; }
-eval($found[0]);
+function nalert_register_push(string $url): void { $GLOBALS['calls']++; overlap(); }
+eval($body);
 
-$pdo = new UpsertPdo('sqlite::memory:');
+$pdo = new SettingsPdo('sqlite::memory:');
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $pdo->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');
 $set = static function (string $key, string $value) use ($pdo): void {
@@ -80,12 +86,36 @@ $publicKey = 'key-two';
 $check('a changed key is registered again', $pages(20) === 1);
 
 $set('network_alert_push_attempt', (string)(time() - 1801));
-$afterSettingsRead = static fn() => nalert_maybe_poll();
+$duringContact = static fn() => nalert_maybe_poll();
 $check('two overlapping pages claim only one attempt', $pages(1) === 1);
 
 $pdo->exec("DELETE FROM snap_settings WHERE setting_key = 'network_alert_push_attempt'");
-$afterSettingsRead = static fn() => nalert_maybe_poll();
+$duringContact = static fn() => nalert_maybe_poll();
 $check('two overlapping first requests also claim only one attempt', $pages(1) === 1);
+
+// The status check, with a Central that never answers.
+$set('network_alert_push_enabled', '0');
+$set('network_alert_receive', '1');
+$polls = 0;
+$pages(20);
+$check('a silent Central is asked for its status once, not by every page', $polls === 1);
+$set('network_alert_poll_attempt', (string)(time() - 1801));
+$duringContact = static fn() => nalert_maybe_poll();
+$pages(20);
+$check('half an hour later it is asked once more, also by overlapping pages', $polls === 2);
+$set('network_alert_poll_attempt', (string)(time() - 1801));
+$set('network_alert_last_checked', date('Y-m-d H:i:s', time() - 60));
+$pages(20);
+$check('a fresh answer is not asked for again', $polls === 2);
+
+// Push notices switched off while Central was down.
+$set('network_alert_receive', '0');
+$set('network_alert_push_unregister_pending', '1');
+$pages(20);
+$check('a pending sign-off is tried once, not by every page', $unregisters === 1);
+$set('network_alert_push_unregister_attempt', (string)(time() - 1801));
+$pages(20);
+$check('half an hour later the sign-off is tried again', $unregisters === 2);
 
 echo $fails ? "\nFAIL: {$fails}\n" : "\nPASS\n";
 exit($fails ? 1 : 0);

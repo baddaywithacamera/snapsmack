@@ -154,6 +154,34 @@ function nalert_poll_sc(string $sc_url): ?string {
 }
 
 /**
+ * True for one caller per half hour, for one kind of background contact with
+ * Smack Central. The try is recorded before the contact starts, so pages that
+ * overlap cannot all wait, and a Smack Central that does not answer is not asked
+ * again by every admin page. Buttons on the SMACKBACK page do not come through
+ * here: they always contact it at once.
+ */
+function nalert_claim_try(PDO $pdo, string $key): bool {
+    try {
+        $now = time();
+        $claim = $pdo->prepare(
+            "UPDATE snap_settings SET setting_val = ?
+             WHERE setting_key = ? AND CAST(setting_val AS SIGNED) <= ?"
+        );
+        $claim->bindValue(1, $now, PDO::PARAM_INT);
+        $claim->bindValue(2, $key);
+        $claim->bindValue(3, $now - 1800, PDO::PARAM_INT);
+        $claim->execute();
+        if ($claim->rowCount() === 1) return true;
+        // No row yet: whoever adds it has the first try.
+        $first = $pdo->prepare('INSERT IGNORE INTO snap_settings (setting_key, setting_val) VALUES (?, ?)');
+        $first->execute([$key, (string)$now]);
+        return $first->rowCount() === 1;
+    } catch (PDOException $e) {
+        return false; // cannot record the try: leave it for the next page
+    }
+}
+
+/**
  * Poll SC if enough time has elapsed since last check (30-minute throttle).
  * Called once per authenticated page load from auth-smack.php.
  * Silently no-ops on any failure.
@@ -173,8 +201,7 @@ function nalert_maybe_poll(): void {
                  'network_alert_push_unregister_pending',
                  'network_alert_push_enabled',
                  'network_alert_push_registered',
-                 'network_alert_push_verified_key',
-                 'network_alert_push_attempt'
+                 'network_alert_push_verified_key'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) {
@@ -193,29 +220,8 @@ function nalert_maybe_poll(): void {
         || ($rows['network_alert_push_verified_key'] ?? '') !== nalert_reporting_public_key(
             $rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? ''
         ))
-     && time() - (int)($rows['network_alert_push_attempt'] ?? 0) >= 1800) {
-        // One try per half hour, recorded before it starts. Every site updated
-        // from a build without a verified key lands here, and without this each
-        // admin page waited out the full timeout while Smack Central was down.
-        // Saving the setting on the SMACKBACK page still registers at once.
-        try {
-            if (!isset($rows['network_alert_push_attempt'])) {
-                $pdo->exec(
-                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_attempt', '0')
-                     ON DUPLICATE KEY UPDATE setting_val = setting_val"
-                );
-            }
-            $now = time();
-            $claim = $pdo->prepare(
-                "UPDATE snap_settings SET setting_val = ?
-                 WHERE setting_key = 'network_alert_push_attempt'
-                   AND CAST(setting_val AS SIGNED) <= ?"
-            );
-            $claim->bindValue(1, $now, PDO::PARAM_INT);
-            $claim->bindValue(2, $now - 1800, PDO::PARAM_INT);
-            $claim->execute();
-            if ($claim->rowCount() === 1) nalert_register_push($sc_url);
-        } catch (PDOException $e) { /* cannot record the try: leave it for the next page */ }
+     && nalert_claim_try($pdo, 'network_alert_push_attempt')) {
+        nalert_register_push($sc_url);
     }
 
     if (($rows['network_alert_send'] ?? '0') === '1') {
@@ -234,7 +240,11 @@ function nalert_maybe_poll(): void {
         return;
     }
 
-    nalert_poll_sc($sc_url);
+    // network_alert_last_checked records answers only. Without this, a silent
+    // Smack Central was asked again by every admin page.
+    if (nalert_claim_try($pdo, 'network_alert_poll_attempt')) {
+        nalert_poll_sc($sc_url);
+    }
 }
 
 
@@ -638,7 +648,7 @@ function nalert_unregister_push(string $sc_url): void {
             _nalert_clear_push_state($pdo);
         }
     }
-    // On failure: pending flag stays set; retry fires on next admin load
+    // On failure: pending flag stays set; an admin page retries, once per half hour
 }
 
 /** @internal Clear all push state after successful unregister. */
@@ -670,7 +680,7 @@ function nalert_maybe_retry_unregister(string $sc_url): void {
         )->fetchColumn();
     } catch (PDOException $e) { return; }
 
-    if ($pending === '1') {
+    if ($pending === '1' && nalert_claim_try($pdo, 'network_alert_push_unregister_attempt')) {
         nalert_unregister_push($sc_url);
     }
 }
