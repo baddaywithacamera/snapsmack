@@ -679,7 +679,8 @@ class Window(QMainWindow):
             self.launch_sections.append(section)
             self.body.addWidget(section)
         self.body.setAlignment(Qt.AlignTop); scroll.setWidget(content); shell.addWidget(scroll, 1); self.setCentralWidget(root)
-        self._scale = 1.0; self._apply_settings(); self._fit_to_screen()
+        self._scale = 1.0; self._apply_settings()
+        self._design_height = self._full_size_height(); self._fit_to_screen()
         self._device_check = None; self._show_device_status()
         QTimer.singleShot(0, self._check_in_device)
         self._restore_saved_geometry()
@@ -732,6 +733,12 @@ class Window(QMainWindow):
         if not restored or not _frame_intersects_any_screen(
                 self.frameGeometry(), QGuiApplication.screens()):
             self._fit_to_screen()
+
+    def _full_size_height(self):
+        """Height of the whole three-column launcher at 1:1, measured not assumed."""
+        self._reflow(1280)
+        self.body.activate()
+        return self.header.sizeHint().height() + self.content.sizeHint().height()
 
     def _fit_to_screen(self):
         available = QGuiApplication.primaryScreen().availableGeometry()
@@ -814,11 +821,14 @@ class Window(QMainWindow):
     def _apply_scale(self):
         width = max(680, self.centralWidget().width())
         height = max(460, self.centralWidget().height())
-        # The normal 1320×704 window is 1:1. Maximising to a larger display grows
+        # The normal 1320-wide window is 1:1. Maximising to a larger display grows
         # the complete composition by the smaller axis, preserving its proportions
-        # instead of merely creating wider empty panels.
-        scale = max(1.0, min(1.5, min(width / 1320.0, height / 704.0)))
-        if abs(scale - self._scale) < .025: return
+        # instead of merely creating wider empty panels. The height is what the tiles
+        # really need: a fixed 704 outlived the layout it was measured from, so a
+        # maximised window grew too far and scrolled. The 12 absorbs each tile
+        # rounding up on its own.
+        scale = max(1.0, min(1.5, min(width / 1320.0, height / (self._design_height + 12.0))))
+        if 0 <= scale - self._scale < .025: return  # shrinking always applies, or it scrolls
         self._scale = scale; px = lambda value: max(1, round(value * scale))
         app = QApplication.instance()
         if app:
