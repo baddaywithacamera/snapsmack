@@ -64,6 +64,23 @@ def test_probe_refetches_heartbeat_after_running_crons():
     assert res.online is True
 
 
+def test_probe_keeps_both_requests_inside_the_sites_folder():
+    calls = []
+    for folder in ("first", "nested/second"):
+        observed, _ = _install_fake([{"ok": True}])
+        url = f"https://example.test/{folder}/?unused=1#fragment"
+        assert hb.probe({"url": url, "api_key": "fixture-key"}).online
+        calls.extend(observed)
+    assert calls == [
+        "https://example.test/first/api.php?route=multisite/heartbeat",
+        "https://example.test/first/api.php?route=multisite/run-crons",
+        "https://example.test/first/api.php?route=multisite/heartbeat",
+        "https://example.test/nested/second/api.php?route=multisite/heartbeat",
+        "https://example.test/nested/second/api.php?route=multisite/run-crons",
+        "https://example.test/nested/second/api.php?route=multisite/heartbeat",
+    ]
+
+
 def test_probe_keeps_original_heartbeat_when_run_crons_fails():
     hb1 = {"ok": True, "version": "1", "jobs": {"rss_fetch": {"overdue": True}}}
     calls, seq = _install_fake([hb1], run_crons_status=500)
@@ -123,6 +140,7 @@ def test_pre_712d_site_still_judged_on_last_run():
 
 if __name__ == "__main__":
     test_probe_refetches_heartbeat_after_running_crons()
+    test_probe_keeps_both_requests_inside_the_sites_folder()
     test_probe_keeps_original_heartbeat_when_run_crons_fails()
     test_fresh_last_run_but_scheduler_stale_is_not_green()
     test_scheduler_firing_is_green()

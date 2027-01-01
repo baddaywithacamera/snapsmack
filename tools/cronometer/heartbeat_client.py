@@ -252,12 +252,10 @@ def _insecure_reason(base_url: str) -> str:
 
 
 def _api_url(site_url: str, route: str) -> str:
-    """Build {site}/api.php?route=<route>, preserving scheme+host and dropping any
-    path/query the profile carried."""
+    """Build the API URL at the root of this installation, including its folder."""
     parts = urlsplit(site_url if '://' in site_url else 'https://' + site_url)
-    scheme = parts.scheme or 'https'
-    netloc = parts.netloc or parts.path   # bare-host inputs land in .path
-    return urlunsplit((scheme, netloc, '/api.php', 'route=' + route, ''))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip('/') + '/api.php',
+                       'route=' + route, ''))
 
 
 def _heartbeat_url(site_url: str) -> str:
