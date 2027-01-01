@@ -19,6 +19,7 @@ for sub in ("tools/coldsnap", "tools/_shared"):
 
 os.environ["SNAPSMACK_HOME"] = tempfile.mkdtemp(prefix="cs_mosaic_")
 
+import sumna_offline as O         # noqa: E402
 import sumna_post as P            # noqa: E402
 import snap_library as L          # noqa: E402
 
@@ -65,14 +66,10 @@ class _Img:
         self.alt = "alt"
 
 
-class _Draft:
-    def __init__(self, imgs, caption):
-        self.title = "Essay"
-        self.caption = caption
-        self.tags = "#x #y"
-        self.images = imgs
-        self.img_status = "published"
-        self.post_date = ""
+def _Draft(imgs, caption):
+    # The real class, so a field COLD SNAP adds later is here too.
+    return O.Draft(draft_id="d", kind=O.KIND_SMACKTALK, mode=O.MODE_SMACKTALK,
+                   title="Essay", caption=caption, tags="#x #y", images=imgs)
 
 
 def _poster():
@@ -152,7 +149,7 @@ def test_sync_smacktalk_resolves_mosaic_and_records_to_library():
     draft = _Draft([_Img(p1, cover=True)], "Story.\n\n[mosaic]\n\nEnd.")
 
     po = _poster()
-    po._upload_one = lambda im: 1          # skip PIL/network image processing
+    po._upload_one = lambda im, **_options: 1          # skip PIL/network image processing
     res = po.sync_smacktalk(draft)
     assert res.ok and res.remote_post_id == 900, res.message
 

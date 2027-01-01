@@ -22,9 +22,8 @@ import urllib.response
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# found_textures.py is covered by its own tests: its credentialed call (search)
-# refuses redirects; its media fetch carries no credential and MAY follow one
-# (Google Drive downloads redirect legitimately).
+# found_textures.py is not here: since SNAP SLAPPER 0.7.62 it sends no credential
+# at all, and its downloads may follow a redirect (Google Drive does that).
 CREDENTIALED_URLLIB_CALLERS = [
     "tools/hub/lewk_again.py",
     "tools/smackpress/smackpress/wp_client.py",
@@ -49,7 +48,7 @@ class BehaviourTests(unittest.TestCase):
     def test_refusing_opener_raises_on_302(self):
         sys.path.insert(0, os.path.join(ROOT, "tools", "hub"))
         sys.path.insert(0, os.path.join(ROOT, "tools", "_shared"))
-        import found_textures
+        import lewk_again
 
         class _FakeHTTPS(urllib.request.HTTPSHandler):
             def https_open(self, req):
@@ -60,8 +59,8 @@ class BehaviourTests(unittest.TestCase):
                 resp.msg = "Found"
                 return resp
 
-        opener = urllib.request.build_opener(found_textures._RefuseRedirect, _FakeHTTPS)
-        req = urllib.request.Request("https://foundtextures.ca/api.php",
+        opener = urllib.request.build_opener(lewk_again._RefuseRedirect, _FakeHTTPS)
+        req = urllib.request.Request("https://api.example/v1/messages",
                                      headers={"Authorization": "Bearer k"})
         with self.assertRaises((ValueError, urllib.error.HTTPError)):
             opener.open(req, timeout=5)

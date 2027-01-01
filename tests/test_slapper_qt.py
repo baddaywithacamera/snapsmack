@@ -45,6 +45,16 @@ from slapper_qt.output_tools import create_contact_sheet, SlideshowDialog  # noq
 from slapper_qt.source_colour import inspect_source, workspace_label       # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="slapper_qt_test_")
+# The library opens the person's own Pictures folder when it has no other. A
+# test must never read it, and its photographs would change what is tested.
+PICTURES = tempfile.mkdtemp(prefix="pictures_", dir=TMP)
+LibraryWindow._pictures_dir = lambda self: PICTURES
+# A message box waits for a click that never comes. Record it instead, so the
+# test fails on its own check and says what the box said.
+MESSAGES = []
+for _kind in ("critical", "warning", "information"):
+    setattr(QMessageBox, _kind, staticmethod(
+        lambda _parent, title, text="", *_rest: MESSAGES.append((title, text))))
 APP = QApplication.instance() or QApplication([])
 APP.setStyleSheet(theme.stylesheet())
 
@@ -74,7 +84,15 @@ def _wait_for(predicate, timeout=5.0):
             return True
         time.sleep(0.01)
     APP.processEvents()
-    return bool(predicate())
+    done = bool(predicate())
+    if not done and MESSAGES:
+        print("message boxes shown:", MESSAGES[-5:])
+    return done
+
+
+def _wait_for_recovery(win):
+    """Autosave writes in the background; wait for that one to finish."""
+    return _wait_for(lambda: not win._recovery_job_active)
 
 
 def test_thumbnail_worker_ignores_signal_teardown_during_shutdown():
@@ -223,6 +241,10 @@ def test_layers_isolation_and_ops():
     lp = win.layers_panel
     lp._add_adjustment()
     assert win.active_target != BASE
+    # Selecting a layer does not move the sliders onto it: the button does.
+    assert win.active_adjustments() is win.doc.adjustments
+    lp.edit_adjustments_btn.click()
+    assert win.active_adjustments() is lp._selected_layer()["adjustments"]
     base_before = win.doc.adjustments["exposure"]
     win.rows["exposure"]._on_slider(win.rows["exposure"]._to_step(2.0))
     win._on_commit("exposure")
@@ -265,6 +287,8 @@ def test_adjustment_layer_reveals_masks_and_history_is_clickable():
     win = _editor(_image("discoverable-mask-history.jpg", (400, 300)))
     win.layers_panel._add_adjustment()
     assert not win.mask_section.isHidden()
+    assert not win.mask_section.header.isChecked()
+    assert win.open_mask_panel()
     assert win.mask_section.header.isChecked()
     assert not win._mask_type_buttons["colour"].isHidden()
     assert win.history_list.count() == len(win.doc.history)
@@ -478,7 +502,7 @@ def test_normal_advanced_mode():
                       if not action.isSeparator()]
     assert "AI Heal…" in normal_retouch
     assert "Generative Fill…" in normal_retouch
-    assert "Generative Expand…" in normal_retouch
+    assert "Generative Expand…" not in normal_retouch   # withdrawn in 0.7.56
     # back to advanced restores everything
     win.apply_mode("advanced")
     assert win.mode == "advanced"
@@ -489,40 +513,7 @@ def test_normal_advanced_mode():
                         if not action.isSeparator()]
     assert "AI Heal…" in advanced_retouch
     assert "Generative Fill…" in advanced_retouch
-    assert "Generative Expand…" in advanced_retouch
-
-
-def test_generative_expand_uses_active_history_and_starts_with_no_border():
-    from slapper_qt.ai_expand_dialog import AIExpandDialog
-    win = _editor(_image("expand-budget.jpg", (100, 50)))
-    dialog = AIExpandDialog(win)
-    assert all(value == 0 for value in dialog.edges.values())
-    assert not dialog.go.isEnabled()
-    dialog._edges_changed({"left": 0, "top": 0, "right": 15, "bottom": 0})
-    assert dialog.go.isEnabled()
-    assert "15.0% of original this time" in dialog.measure.text()
-
-    win.doc.layers.append({
-        "id": "prior-expand", "name": "Generative Expand",
-        "type": "generative_expand", "generated_area_pixels": 750,
-        "expanded_edges": {"left": 0, "top": 0, "right": 15, "bottom": 0},
-        "visible": False,
-    })
-    win.doc.record("Generative Expand")
-    _original, _current, used, remaining = win.generative_expand_budget()
-    assert used == 750 and remaining == 250
-    win.doc.undo()
-    _original, _current, used, remaining = win.generative_expand_budget()
-    assert used == 0 and remaining == 1000
-    dialog.close(); win.close()
-
-
-def test_expand_corner_cursors_follow_the_drag_direction():
-    from slapper_qt.expand_canvas import ExpandCanvas
-    assert ExpandCanvas._cursor_for_edges(("left", "top")) == Qt.SizeFDiagCursor
-    assert ExpandCanvas._cursor_for_edges(("right", "bottom")) == Qt.SizeFDiagCursor
-    assert ExpandCanvas._cursor_for_edges(("right", "top")) == Qt.SizeBDiagCursor
-    assert ExpandCanvas._cursor_for_edges(("left", "bottom")) == Qt.SizeBDiagCursor
+    assert "Generative Expand…" not in advanced_retouch
 
 
 def test_context_sensitive_toolbars():
@@ -539,17 +530,17 @@ def test_context_sensitive_toolbars():
     assert visible_tools() == ["Crop", "Reset All", "Before/After"]
     win._context_selectors["retouch"].trigger()
     assert visible_tools() == ["Spot Heal", "Red-Eye", "Clone Stamp", "Patch", "AI Heal…",
-                               "Generative Fill…", "Generative Expand…",
+                               "Generative Fill…",
                                "Mask Brush", "Mask Gradient", "Colour Range"]
     win._context_selectors["looks"].trigger()
     assert visible_tools() == [
         "LEWKS…", "LEWK AGAIN…", "Filters…", "Textures…", "Save Recipe", "Apply Recipe"]
     win._context_selectors["output"].trigger()
-    assert visible_tools() == ["Save Project", "Export…", "Copy Flattened JPEG",
+    assert visible_tools() == ["Save Project", "Export…", "Copy Flattened JPEG", "Print…", "Email…",
                                "Blog Copy…", "HDR…", "External Edit…"]
     win._context_selectors["view"].trigger()
     assert visible_tools() == [
-        "Fit", "100%", "−", "+", "Filmstrip", "Preferences", "Help"]
+        "Fit", "100%", "−", "+", "Filmstrip", "Help"]
 
     # Normal mode keeps the chosen workspace but removes Advanced-only tools.
     win._context_selectors["looks"].trigger()
@@ -563,6 +554,7 @@ def test_autosave_recovery():
     win.rows["contrast"]._on_slider(win.rows["contrast"]._to_step(30))
     win._on_commit("contrast")
     win._write_recovery()
+    assert _wait_for_recovery(win)
     recpath = win._recovery_path()
     assert recpath and os.path.isfile(recpath)
     # the recovery reproduces the edit
@@ -588,6 +580,7 @@ def test_raw_autosave_does_not_copy_the_live_editor_window():
     win.doc.record("RAW lens correction")
 
     win._write_recovery()
+    assert _wait_for_recovery(win)
 
     recovery = win._recovery_path()
     assert recovery and os.path.isfile(recovery)
@@ -777,59 +770,24 @@ def test_texture_layer():
         os.environ["SNAPSMACK_HOME"] = old_home
 
 
-def test_found_textures_rights_metadata_and_filter():
+def test_found_textures_attribution_and_full_size_link():
+    # Search and the rights filter are covered by
+    # tools/hub/tests/test_found_textures_credentials.py.
     import found_textures
-    url = found_textures.search_url(
-        "https://foundtextures.ca", "rust", rights="clear")
-    assert "rights=clear" in url
-    textures, total = found_textures.parse_response({"photos": [{
+    textures, _next = found_textures.parse_response({"photos": [{
         "id": 9, "title": "Rust", "thumb_url": "/thumbs/a_rust.jpg",
         "licence": "Free for commercial use", "rights_status": "clear",
         "source_page_url": "https://foundtextures.ca/rust",
+        "full_url": "/img_uploads/rust.jpg",
         "highres_download_url": "https://drive.google.com/file/d/abc_123/view",
     }]}, "https://foundtextures.ca")
-    assert total == 1
+    assert len(textures) == 1
     assert textures[0]["rights_status"] == "clear"
     prov = found_textures.provenance(textures[0])
     assert prov["rights_status"] == "clear"
     assert prov["source_page_url"].endswith("/rust")
     assert found_textures.highres_fetch_url(
         textures[0]["highres_download_url"]).endswith("id=abc_123")
-
-
-def test_found_textures_keyword_search_is_local_to_slapper(monkeypatch):
-    import found_textures
-    catalogue = [
-        {"title": "Rust wall", "description": "orange metal", "filename": "r.jpg",
-         "category": "Metal"},
-        {"title": "Paper grain", "description": "warm fibre", "filename": "p.jpg",
-         "category": "Paper"},
-    ]
-
-    def fake_search(_site, _key, **kwargs):
-        assert kwargs.get("query", "") == ""
-        return (catalogue if kwargs["page"] == 1 else []), len(catalogue)
-
-    monkeypatch.setattr(found_textures, "search", fake_search)
-    matches, total = found_textures.search_catalog(
-        "https://foundtextures.ca", "key", query="#orange, #metal")
-    assert total == 1 and matches[0]["title"] == "Rust wall"
-
-
-def test_found_textures_rights_hashtags_drive_rights_filter(monkeypatch):
-    import found_textures
-    seen = []
-
-    def fake_search(_site, _key, **kwargs):
-        seen.append(kwargs["rights"])
-        return ([{"title": "Licensed paper", "description": "", "filename": "p.jpg",
-                  "category": "Paper"}], 1)
-
-    monkeypatch.setattr(found_textures, "search", fake_search)
-    matches, total = found_textures.search_catalog(
-        "https://foundtextures.ca", "key", query="#unclearrights")
-    assert seen == ["unclear"]
-    assert total == 1 and matches[0]["title"] == "Licensed paper"
 
 
 def test_texture_fit_modes():
@@ -891,7 +849,8 @@ def test_mask_edits_show_the_photo_without_a_colour_overlay():
     layer = win.layers_panel._selected_layer()
     assert layer.get("mask")
     assert not hasattr(win, "mask_preview")
-    assert not hasattr(win.view, "_mask_overlay")
+    # The red wash belongs to painting on the photo, not to a finished mask.
+    assert win.view._mask_overlay is None
     assert not hasattr(win.layers_panel, "mask_overlay")
     win.view.set_mask_paint_mode(True)
     assert layer.get("visible", True) and layer.get("mask_enabled", True)
@@ -1015,16 +974,18 @@ def test_raw_open_develops_in_rawtherapee_and_enters_editor():
                  "producer": "RawTherapee-test"}
     with open(artifacts["profile"], "w", encoding="utf-8") as handle:
         handle.write("[Version]\n")
-    with patch("raw_preview.development_artifacts", return_value=artifacts) as develop_artifacts:
+    # RawTherapee itself must not run: the RAW file here is not a photograph.
+    with patch("raw_preview.development_artifacts", return_value=artifacts) as develop_artifacts, \
+         patch("raw_preview.cached_master", return_value=artifacts["master"]), \
+         patch("raw_preview.develop", side_effect=AssertionError("RawTherapee was started")):
         assert win.open_path(raw)
         assert _wait_for(lambda: win.doc is not None and win._last_rendered is not None)
     assert develop_artifacts.call_args_list[0].args == (os.path.abspath(raw),)
-    assert any(call.args[0] == os.path.abspath(raw) and len(call.args) == 2
-               for call in develop_artifacts.call_args_list)
+    # Showing the photo must not develop a second full-size copy.
+    assert develop_artifacts.call_count == 1
     assert win.doc.source_path == os.path.abspath(developed)
     assert win.doc.recorded_source_path == os.path.abspath(raw)
     assert win.doc.browse_source_path == os.path.abspath(raw)
-    assert "RAW via RawTherapee" in win.target_label.text()
     assert "[RAW · RawTherapee]" in win.windowTitle()
     assert "RAW: 16-bit RawTherapee development" in win.colour_status.text()
     assert "Working: float32 compositor" in win.colour_status.text()
@@ -1738,7 +1699,7 @@ def test_library_serializes_raw_thumbnails_and_retries_once(monkeypatch):
     monkeypatch.setattr(lib, "_start_thumbnail",
                         lambda path, attempt=0: started.append((path, attempt)))
     lib._on_thumb_failed(raw, True, 0, "temporary failure")
-    assert _wait_for(lambda: started == [(raw, 1)])
+    assert _wait_for(lambda: [job for job in started if job[0] == raw] == [(raw, 1)])
 
     lib._on_thumb_failed(raw, True, 1, "permanent failure")
     QTest.qWait(300)
@@ -1821,12 +1782,17 @@ def test_fit_preview_refreshes_after_window_layout():
     win.resize(480, 320)
     assert win.open_path(path)
     assert _wait_for(lambda: win.doc is not None and win._last_rendered is not None)
-    first_width = win.view._item.pixmap().width()
     win.resize(1600, 1000)
     win.show()
-    assert _wait_for(lambda: win.view._item.pixmap().width() > first_width)
-    refreshed_width = win.view._item.pixmap().width()
-    assert refreshed_width > first_width
+
+    def fitted():
+        # As sharp as the window needs: one side of the preview matches the
+        # viewport, and neither side is larger than it.
+        shown, room = win.view._item.pixmap(), win.view.viewport()
+        spare = (room.width() - shown.width(), room.height() - shown.height())
+        return min(spare) >= 0 and min(spare) <= 24 and shown.width() > 1000
+
+    assert _wait_for(fitted)
     assert not win._zoom_actual and win.view._fitting
     win.close()
 
@@ -2164,7 +2130,8 @@ def test_vignette_feather_and_grain_darken():
     assert list(soft.getdata()) != list(hard.getdata())
     default = editor_engine.apply_adjustments(base, {"vignette": -60})
     assert default.getpixel((60, 45)) == (128, 128, 128)
-    assert default.getpixel((0, 0))[0] < 70
+    # Darkened in linear light since 0.7.938D: 60 per cent of the light is gone.
+    assert 80 <= default.getpixel((0, 0))[0] <= 86
     tight = editor_engine.apply_adjustments(
         base, {"vignette": -60, "vignette_size": 15, "vignette_feather": 50})
     wide = editor_engine.apply_adjustments(

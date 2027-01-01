@@ -14,7 +14,7 @@ class SiteSettingsTests(unittest.TestCase):
     def test_portable_defaults_and_validation(self):
         value = settings.validate_portable({})
         self.assertEqual(value["max_width_landscape"], 3840)
-        self.assertEqual(value["max_height_portrait"], 2160)
+        self.assertEqual(value["max_height_portrait"], 3840)  # both follow the long edge
         self.assertEqual(value["jpeg_quality"], 85)
         with self.assertRaises(ValueError):
             settings.validate_portable({"jpeg_quality": 101})
@@ -32,7 +32,7 @@ class SiteSettingsTests(unittest.TestCase):
                 self.assertNotEqual(paths["upload"], paths["completed"])
                 self.assertTrue(os.path.isdir(paths["upload"]))
                 self.assertTrue(os.path.isdir(paths["completed"]))
-                self.assertEqual(paths["done"], paths["completed"])
+                self.assertNotIn("done", paths)
                 data = json.load(open(store, encoding="utf-8"))
                 self.assertNotIn("portable", json.dumps(data))
 

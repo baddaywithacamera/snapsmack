@@ -90,6 +90,8 @@ class ImmutableOriginalTests(unittest.TestCase):
         target = os.path.join(self.temporary.name, "broken.jpg")
 
         class BrokenOutput:
+            mode = "RGB"
+
             @staticmethod
             def save(_path, **_options):
                 raise OSError("simulated encoder failure")

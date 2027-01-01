@@ -21,20 +21,28 @@ class SessionGateTests(unittest.TestCase):
         self.patch.start()
         self.addCleanup(self.patch.stop)
 
-    def test_fresh_session_allows_online(self):
-        gate.save(gate.SessionState(login_at=100, totp_at=100, totp_window_days=30))
-        decision = gate.evaluate(online=True, now=200)
-        self.assertTrue(decision.allow_online)
+    def test_fresh_session_allows_online_on_its_own_device_only(self):
+        gate.save(gate.SessionState(login_at=100, totp_at=100, totp_window_days=30,
+                                    device_id=gate.current_device_id()))
+        self.assertTrue(gate.evaluate(online=True, now=200).allow_online)
+        for device in ("another-computer", ""):
+            gate.save(gate.SessionState(login_at=100, totp_at=100, totp_window_days=30,
+                                        device_id=device))
+            decision = gate.evaluate(online=True, now=200)
+            self.assertFalse(decision.allow_online)
+            self.assertTrue(decision.require_login and decision.require_totp)
 
     def test_login_expires_after_24_hours(self):
-        gate.save(gate.SessionState(login_at=100, totp_at=100, totp_window_days=30))
+        gate.save(gate.SessionState(login_at=100, totp_at=100, totp_window_days=30,
+                                    device_id=gate.current_device_id()))
         decision = gate.evaluate(online=True, now=100 + gate.LOGIN_SECONDS)
         self.assertTrue(decision.require_login)
         self.assertFalse(decision.allow_online)
 
     def test_expired_totp_offline_sets_reconnect_latch(self):
         gate.save(gate.SessionState(login_at=4_000_000, totp_at=1,
-                                    totp_window_days=30))
+                                    totp_window_days=30,
+                                    device_id=gate.current_device_id()))
         offline = gate.evaluate(online=False, now=4_000_100)
         self.assertTrue(offline.allow_local)
         self.assertFalse(offline.allow_online)
