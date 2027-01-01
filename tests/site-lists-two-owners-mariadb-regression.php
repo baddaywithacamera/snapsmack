@@ -171,13 +171,22 @@ try {
     }
     // The challenge's list tells entries apart by their first 190 characters.
     $cms->exec('DELETE FROM pc_blocklist');
-    $long = static fn(string $end): string => str_pad('shared.example/', 190 - strlen($end), 'a') . $end;
-    $check('two addresses that differ at character 190 are both saved', pc_block($cms, [], 'domain', $long('b')) !== '' && pc_block($cms, [], 'domain', $long('c')) !== ''
+    $long = static fn(string $end): string => str_pad('shared.example/', 189 - strlen($end), 'a') . $end;
+    $check('two addresses that differ at character 189 are both saved', pc_block($cms, [], 'domain', $long('b')) !== '' && pc_block($cms, [], 'domain', $long('c')) !== ''
         && (int)$cms->query('SELECT COUNT(*) FROM pc_blocklist')->fetchColumn() === 2);
     $check('one character more is refused, and nothing is saved', pc_block($cms, [], 'domain', $long('b') . 'x') === '' && pc_block($cms, [], 'domain', 'shared.example/' . str_repeat('A', 60)) === ''
         && (int)$cms->query('SELECT COUNT(*) FROM pc_blocklist')->fetchColumn() === 2);
     $cms->prepare("INSERT INTO pc_blocklist (kind, value) VALUES ('domain', ?)")->execute(['shared.example/' . str_repeat('z', 200)]);
     $check('a longer entry saved before this still works', pc_is_blocked($cms, 'https://shared.example/' . str_repeat('z', 200) . '/ap/actor') && !pc_is_blocked($cms, $bob));
+    // An older, longer entry, and then a new one that is the start of it.
+    $cms->exec('DELETE FROM pc_blocklist');
+    $older = $long('b') . 'bbbbbbbb';
+    $cms->prepare("INSERT INTO pc_blocklist (kind, value, reason) VALUES ('domain', ?, 'older')")->execute([$older]);
+    $check('the first 190 characters of an older entry are refused', pc_block($cms, [], 'domain', substr($older, 0, 190), 'new') === '');
+    $check('the first 189 are saved and block their own site', pc_block($cms, [], 'domain', substr($older, 0, 189), 'new') !== ''
+        && pc_is_blocked($cms, 'https://' . substr($older, 0, 189) . '/ap/actor'));
+    $check('the older entry keeps its note and still blocks', $cms->query('SELECT reason FROM pc_blocklist ORDER BY LENGTH(value) DESC')->fetchAll(PDO::FETCH_COLUMN) === ['older', 'new']
+        && pc_is_blocked($cms, "https://{$older}/ap/actor"));
     foreach (['block' => 'relay_blocklist', 'allow_add' => 'relay_allowlist'] as $do => $table) {
         $count = static fn(): int => (int)$relay->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();
         $before = $count();

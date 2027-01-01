@@ -109,15 +109,15 @@ function snap_site_list_typed(string $typed): string {
  * An entry as the database keeps it. Its columns ignore capitals, but /Alice and /alice
  * can be two owners, so a folder's capitals are kept as %41 to %5A, which every reader
  * here already takes as the letter. '' when it is too long to save: the block lists
- * tell entries apart by their first 190 characters (uq_pc_block, uq_ap_block). Entries
- * already saved are read at any length.
+ * tell entries apart by their first 190 characters (uq_pc_block, uq_ap_block), so a new
+ * one is always shorter than that. Entries already saved are read at any length.
  */
 function snap_site_list_stored(string $entry): string {
     [$at, $path] = explode('/', $entry, 2) + ['', null];
     if ($path !== null) {
         $at .= '/' . preg_replace_callback('/%[0-9A-F]{2}|[A-Z]/', static fn(array $m): string => $m[0][0] === '%' ? $m[0] : sprintf('%%%02X', ord($m[0])), $path);
     }
-    return strlen($at) > 190 ? '' : $at;
+    return strlen($at) > 189 ? '' : $at;
 }
 
 /** A stored entry as an owner reads it. */
