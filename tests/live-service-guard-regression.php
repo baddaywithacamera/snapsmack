@@ -59,7 +59,7 @@ try {
     file_put_contents($guard['dir'] . '/tls.pem', $certPem . $keyPem);
     file_put_contents($guard['dir'] . '/tls.php', '<?php $s = stream_socket_server("ssl://127.0.0.1:' . $port . '", $n, $e, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN,'
         . ' stream_context_create(["ssl" => ["local_cert" => __DIR__ . "/tls.pem"]])); while (true) { $c = @stream_socket_accept($s, 30); if (!$c) continue;'
-        . ' $l = fgets($c); while (trim((string)fgets($c)) !== ""); fwrite($c, "HTTP/1.0 200 OK\r\n\r\nsecure " . $l); fclose($c); }');
+        . ' $l = fgets($c); while (trim((string)fgets($c)) !== ""); fwrite($c, str_contains($l, "/away") ? "HTTP/1.0 302 Found\r\nLocation: https://127.0.0.1:' . $port . '/followed\r\n\r\nstayed" : "HTTP/1.0 200 OK\r\n\r\nsecure " . $l); fclose($c); }');
     $web = proc_open([PHP_BINARY, $guard['dir'] . '/tls.php'], [['pipe', 'r'], ['file', $guard['dir'] . '/w2', 'w'], ['file', $guard['dir'] . '/w2', 'a']], $pipes);
     for ($i = 0; $i < 60; $i++) { if ($s = @fsockopen('127.0.0.1', $port, $n, $e, 0.2)) { fclose($s); break; } usleep(100000); }
     $trust = "['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]";
@@ -67,6 +67,8 @@ try {
     $check('a secure site on this computer answers a PHP read with its own settings', $asked === [] && str_starts_with($out, 'secure GET /own'), $out);
     [$out, $asked] = $run("stream_context_set_default({$trust}); echo file_get_contents('https://127.0.0.1:{$port}/default');");
     $check('and one with the usual settings', $asked === [] && str_starts_with($out, 'secure GET /default'), $out);
+    [$out, $asked] = $run("echo file_get_contents('https://127.0.0.1:{$port}/away', false, stream_context_create(['http' => ['follow_location' => 1]] + {$trust}));");
+    $check('a redirect from it is not followed, even when the test asks for that', $asked === [] && $out === 'stayed', $out);
     [$out, $asked] = $run("\$c = curl_init('https://127.0.0.1:{$port}/tunnel'); curl_setopt_array(\$c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0, CURLOPT_NOPROXY => '', CURLOPT_TIMEOUT => 10]); echo curl_exec(\$c);");
     $check('and a tool that goes through the guard for everything', $asked === [] && str_starts_with($out, 'secure GET /tunnel'), $out);
     proc_terminate($web); proc_close($web);

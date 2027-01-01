@@ -17,7 +17,8 @@ declare(strict_types=1);
  * starts. DOES NOT COVER: a test started by hand without a runner, a child PHP
  * started with -n, a plain http:// read by PHP with its own settings, or code
  * that opens a raw socket or names its own proxy. A secure PHP read from this
- * computer works, but $http_response_header is not filled in for it.
+ * computer works, but it does not follow redirects and $http_response_header is
+ * not filled in for it.
  */
 
 /** Start the guard for this process and everything it starts afterwards. */
@@ -47,6 +48,7 @@ if (!class_exists('SnapTestGuardHttps', false) && in_array('https', stream_get_w
             if (in_array(strtolower((string)parse_url(\$path, PHP_URL_HOST)), ['127.0.0.1', 'localhost', '[::1]'], true)) {
                 \$options = stream_context_get_options(\$this->context ?? stream_context_get_default());
                 unset(\$options['http']['proxy'], \$options['http']['request_fulluri']);
+                \$options['http']['follow_location'] = 0;   // a redirect could lead off this computer
                 stream_wrapper_restore('https');
                 try { \$this->real = fopen(\$path, \$mode, false, stream_context_create(\$options)); }
                 finally { stream_wrapper_unregister('https'); stream_wrapper_register('https', self::class, STREAM_IS_URL); }

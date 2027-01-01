@@ -2571,8 +2571,8 @@
         "thresholds": []
     },
     "live-service-guard-regression.php": {
-        "assertions": 22,
-        "predicates": 16,
+        "assertions": 23,
+        "predicates": 17,
         "thresholds": [
             3,
             60,
