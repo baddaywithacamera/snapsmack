@@ -9,7 +9,8 @@ declare(strict_types=1);
  *
  * The real function is run here with rename() made to refuse. Whatever fails,
  * the destination must hold either the old bytes or the new ones, and no
- * temporary copy may be left behind.
+ * temporary copy may be left behind. If the host refuses even to put the old
+ * file back, the caller is told where it is.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -22,6 +23,10 @@ if (!preg_match('/^function updater_replace_file\(.*?^\}/ms', str_replace("\r\n"
     exit(1);
 }
 $GLOBALS['refuse'] = static fn(string $from, string $to): bool => false;
+$GLOBALS['copies'] = true;
+function copy(string $from, string $to): bool {
+    return $GLOBALS['copies'] && \copy($from, $to);
+}
 /** Stands in for PHP's rename() inside the function under test. */
 function rename(string $from, string $to): bool {
     return ($GLOBALS['refuse'])($from, $to) ? false : \rename($from, $to);
@@ -53,6 +58,21 @@ $try('a host that will not rename over a file still gets the new one',
 $try('when the new file can never take the place, the old one stays',
     static fn(string $from, string $to): bool => $onto($to) && !str_ends_with($from, '.old'), false, 'old');
 $try('when nothing can be renamed, the old one stays', static fn() => true, false, 'old');
+$try('when it may be moved aside but not renamed back, it is copied back',
+    static fn(string $from, string $to): bool => $onto($to), false, 'old');
+
+foreach (glob($dir . '/{,.}[!.]*', GLOB_BRACE) ?: [] as $f) @unlink($f);
+file_put_contents($page, 'old');
+$GLOBALS['copies'] = false;
+unset($kept); // the real callers pass a name that was never set
+$got  = updater_replace_file($page, 'new', $kept);
+$told = $got === false && $kept !== '' && @file_get_contents($kept) === 'old'
+    && count(array_diff(scandir($dir), ['.', '..'])) === 1;
+if (!$told) $bad++;
+echo ($told ? 'PASS ' : 'FAIL ') . "when nothing can put it back, the caller gets the one saved copy\n";
+$callers = substr_count($source, 'updater_replace_file($dest, $content, $kept)');
+if ($callers !== 2) $bad++;
+echo ($callers === 2 ? 'PASS ' : 'FAIL ') . "both update paths pass that name on to the owner\n";
 
 foreach (glob($dir . '/{,.}[!.]*', GLOB_BRACE) ?: [] as $f) @unlink($f);
 @rmdir($dir);

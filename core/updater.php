@@ -1198,8 +1198,12 @@ function updater_create_backup(string &$error = ''): string|false {
  * account even though its containing directory remains writable by PHP. A
  * direct write then fails forever. Staging the signed replacement beside the
  * target and renaming it into place repairs that mismatch through the updater.
+ *
+ * $kept names the only copy of the old file when the host refused every way of
+ * putting it back; it is '' whenever the page itself is still in place.
  */
-function updater_replace_file(string $dest, string $content): bool {
+function updater_replace_file(string $dest, string $content, ?string &$kept = null): bool {
+    $kept = '';
     $dir = dirname($dest);
     $tmp = @tempnam($dir, '.snap-update-');
     if ($tmp === false) return false;
@@ -1230,7 +1234,14 @@ function updater_replace_file(string $dest, string $content): bool {
             }
             return true;
         }
-        @rename($aside, $dest);
+        // Some hosts refuse every rename onto this name. Copying needs none.
+        if (!@rename($aside, $dest)) {
+            if (@copy($aside, $dest) && @hash_file('sha256', $dest) === hash_file('sha256', $aside)) {
+                @unlink($aside);
+            } else {
+                $kept = $aside;
+            }
+        }
     }
 
     @unlink($tmp);
@@ -1315,8 +1326,10 @@ function updater_extract(string $zip_path): array {
             continue;
         }
 
-        if (!updater_replace_file($dest, $content)) {
-            $result['errors'][] = "Failed to write: {$relative}";
+        if (!updater_replace_file($dest, $content, $kept)) {
+            $result['errors'][] = "Failed to write: {$relative}"
+                . ($kept === '' ? '' : ". The old file could not be put back. It is saved beside it as "
+                    . basename($kept) . '; rename that back to ' . basename($relative) . '.');
             $result['success'] = false;
             continue;
         }
@@ -1457,8 +1470,10 @@ function updater_extract_chunk(string $zip_path, int $offset, int $time_limit_se
             $result['errors'][] = "Failed to read: {$relative}";
             continue;
         }
-        if (!updater_replace_file($dest, $content)) {
-            $result['errors'][] = "Failed to write: {$relative}";
+        if (!updater_replace_file($dest, $content, $kept)) {
+            $result['errors'][] = "Failed to write: {$relative}"
+                . ($kept === '' ? '' : ". The old file could not be put back. It is saved beside it as "
+                    . basename($kept) . '; rename that back to ' . basename($relative) . '.');
             $result['success']  = false;
             continue;
         }

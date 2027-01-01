@@ -6102,8 +6102,11 @@
     },
     "updater-replace-never-loses-the-old-file-regression.php": {
         "assertions": 1,
-        "predicates": 2,
-        "thresholds": []
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2
+        ]
     },
     "updater-rollback-is-honest-regression.php": {
         "assertions": 27,
