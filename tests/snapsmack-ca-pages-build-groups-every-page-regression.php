@@ -84,7 +84,7 @@ $check('the source folder is never written to', str_contains($script, "rs_copy_t
 // address; only the origin addresses may run code, and nothing else.
 $routes = $list('ORIGIN_ROUTES');
 $check('the router covers exactly the addresses that stay on the server',
-    $routes === ['/releases/*', '/smack-central/*', '/api/*', '/install-manifest.php', '/sc-network-api.php', '/sc-subscribe-redirect.php']);
+    $routes === ['/releases/*', '/sc-assets/*', '/smack-central/*', '/api/*', '/install-manifest.php', '/sc-network-api.php', '/sc-subscribe-redirect.php']);
 $check('the build writes _routes.json from that list and copies the router',
     str_contains($script, "'include' => ORIGIN_ROUTES") && str_contains($script, "copy(\$worker, \"\$out/_worker.js\")"));
 $worker = (string)@file_get_contents($root . '/tools/_build/pages/_worker.js');
