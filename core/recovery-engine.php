@@ -1006,6 +1006,18 @@ class SnapSmackRecovery {
      * @return array{sql_imported: int, files_restored: int, checksum_ok: int, checksum_fail: int, missing: int, not_bundled: int, errors: string[]}
      */
     public function importRecoveryKit(string $archivePath): array {
+        // SS-2224: the unpacked kit is removed on every way out, a refusal and
+        // an exception included.
+        $extractDir = null;
+        try {
+            return $this->applyRecoveryKit($archivePath, $extractDir);
+        } finally {
+            if ($extractDir !== null) $this->recursiveDelete($extractDir);
+        }
+    }
+
+    /** The import itself. $ownDir is set to the folder a packed kit was unpacked into. */
+    private function applyRecoveryKit(string $archivePath, ?string &$ownDir): array {
         $result = [
             'sql_imported'   => 0,
             'files_restored' => 0,
@@ -1043,18 +1055,22 @@ class SnapSmackRecovery {
 
         // If it's a .tar.gz, extract it first
         $extractDir = $archivePath;
-        $needsCleanup = false;
 
         if (is_file($archivePath)) {
-            $extractDir = sys_get_temp_dir() . '/snapsmack_recovery_' . time();
-            if (!is_dir($extractDir)) {
-                mkdir($extractDir, 0755, true);
+            // SS-2224: a folder of its own. It used to be named by the second
+            // and reused if it was there, so two imports could mix their files.
+            // mkdir() fails on a name that exists, so a folder is never shared.
+            $extractDir = sys_get_temp_dir() . '/snapsmack_recovery_' . bin2hex(random_bytes(16));
+            if (!@mkdir($extractDir, 0700)) {
+                $result['errors'][] = 'Could not make a temporary folder to unpack the kit in. '
+                    . 'Nothing was changed.';
+                return $result;
             }
+            $ownDir = $extractDir;
 
             try {
                 $phar = new PharData($archivePath);
                 $phar->extractTo($extractDir, null, true);
-                $needsCleanup = true;
                 $this->streamProgress("Archive extracted to temp directory.", 'ok');
             } catch (Exception $e) {
                 $result['errors'][] = 'Failed to extract archive: ' . $e->getMessage();
@@ -1094,7 +1110,6 @@ class SnapSmackRecovery {
             // so rather than treating unknown as compatible.
             $result['errors'][] = 'Could not read this site settings to check kit '
                 . 'compatibility: ' . $e->getMessage();
-            if ($needsCleanup) $this->recursiveDelete($extractDir);
             return $result;
         }
 
@@ -1109,7 +1124,6 @@ class SnapSmackRecovery {
                 $this->streamProgress($r, 'error');
             }
             $this->streamProgress('NOTHING WAS CHANGED. The kit was not applied.', 'error');
-            if ($needsCleanup) $this->recursiveDelete($extractDir);
             return $result;
         }
 
@@ -1126,7 +1140,6 @@ class SnapSmackRecovery {
             $result['errors'][] = $snapshot['error'];
             $this->streamProgress($snapshot['error'], 'error');
             $this->streamProgress('NOTHING WAS CHANGED. The kit was not applied.', 'error');
-            if ($needsCleanup) $this->recursiveDelete($extractDir);
             return $result;
         }
         $kb = (int)round($snapshot['bytes'] / 1024);
@@ -1444,11 +1457,6 @@ class SnapSmackRecovery {
                 ((int)($r['missing'] ?? 0) > 0) ? 'warn' : 'ok');
         }
         $result['media'] = $media;
-
-        // --- 4. CLEANUP ---
-        if ($needsCleanup) {
-            $this->recursiveDelete($extractDir);
-        }
 
         $this->streamProgress("Recovery complete. Files: {$result['files_restored']} restored, "
             . "{$result['checksum_ok']} verified, {$result['checksum_fail']} checksum failures, "

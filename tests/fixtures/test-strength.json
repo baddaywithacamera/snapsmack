@@ -2469,6 +2469,11 @@
             100
         ]
     },
+    "kit-import-uses-its-own-temp-folder-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": []
+    },
     "kit-manifest-cannot-escape-the-site-regression.php": {
         "assertions": 21,
         "predicates": 11,
