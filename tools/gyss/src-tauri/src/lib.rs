@@ -181,6 +181,7 @@ fn shared_site_credential(site_url: String, key_type: String) -> Result<String, 
     shared_credentials::read(&shared_root(), &site_url, &key_type)
 }
 
+#[cfg(windows)]
 #[tauri::command]
 fn gyss_preserve_legacy_site_keys(
     site_url: String, primary: Option<String>, local: Option<String>,
@@ -203,6 +204,15 @@ fn gyss_preserve_legacy_site_keys(
         }
     }
     Ok(())
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+fn gyss_preserve_legacy_site_keys(
+    site_url: String, primary: Option<String>, local: Option<String>,
+) -> Result<(), String> {
+    let _ = (site_url, primary, local);
+    Err("No protected credential service is available".into())
 }
 
 #[cfg(windows)]

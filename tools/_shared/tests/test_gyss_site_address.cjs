@@ -94,7 +94,7 @@ async function checkFrontend(directory) {
     assert.equal(files.get(legacy), legacyBytes);
     assert.equal(vault.get(keyRoot), 'fixture-old-key-with-no-proven-owner');
 
-    const oldRoot = {schema: 1, site_url: root, api_key_enc: btoa('old-key'),
+    const oldRoot = {schema: 1, site_url: root, name: 'Root', api_key_enc: btoa('old-key'),
                      extras: {api_key_gyss: 'old-gyss', api_key_local: 'other-tool-key'}};
     const oldRootBytes = JSON.stringify(oldRoot);
     files.set(legacy, oldRootBytes);
