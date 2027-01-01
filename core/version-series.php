@@ -222,6 +222,43 @@ function snap_skin_publish_step_problem(array $candidate, ?array $published): st
         . $expected . '. Package that version first, from the commit of the release that carries it.';
 }
 
+/**
+ * The next number within a skin track. The first dev build uses the current
+ * stable publication or current manifest as its starting point.
+ */
+function snap_skin_next_track_version(string $previous, string $track): ?string
+{
+    $parts = snap_version_parts($previous);
+    if ($parts === null || !in_array($track, ['stable', 'dev'], true)) {
+        return null;
+    }
+    [$major, $minor, $patch] = $parts;
+    return $major . '.' . $minor . '.' . ($patch + 1) . ($track === 'dev' ? 'D' : '');
+}
+
+/** Publication rules for the selected feed, independent of the other feed. */
+function snap_skin_track_publish_problem(array $candidate, string $track): string
+{
+    $version = (string)($candidate['version'] ?? '');
+    $series = snap_version_series_problem($version);
+    if ($series !== '') {
+        return $series;
+    }
+    if ($track === 'stable') {
+        if (snap_version_build_letter($version) !== '') {
+            return 'The stable feed requires a version without D.';
+        }
+        if (($candidate['status'] ?? 'stable') !== 'stable') {
+            return 'Only skins marked stable can be published on the stable feed.';
+        }
+        return '';
+    }
+    if ($track === 'dev') {
+        return str_ends_with($version, 'D') ? '' : 'The dev feed requires a version ending in D.';
+    }
+    return 'Choose the stable or dev skin feed.';
+}
+
 /** The build letter of a version ('D' for a dev release), or '' if it has none. */
 function snap_version_build_letter(string $version): string
 {

@@ -4579,7 +4579,7 @@
         ]
     },
     "skin-publish-one-step-at-a-time-regression.php": {
-        "assertions": 28,
+        "assertions": 48,
         "predicates": 7,
         "thresholds": []
     },

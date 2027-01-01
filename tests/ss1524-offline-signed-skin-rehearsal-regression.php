@@ -68,7 +68,7 @@ require_once $root . '/core/version-series.php';
 require_once $root . '/core/skin-version-digest.php';
 require_once $root . '/smack-central/sc-skins-signed.php';
 
-$slug = 'glide';   // has screenshots, so the screenshot copy is really exercised
+$slug = 'the-grid';   // has screenshots, so the screenshot copy is really exercised
 $manifest = json_decode((string)file_get_contents("$root/skins/$slug/manifest.json"), true);
 $version = (string)$manifest['version'];
 $parts = explode('.', $version);
@@ -221,6 +221,7 @@ PY);
     $check('publish: the registry entry carries the version, commit, size, this server\'s URL and the verified signature',
         ($placedEntry['version'] ?? '') === $version && ($placedEntry['source_commit'] ?? '') === $commit
         && ($placedEntry['download_size'] ?? 0) === filesize($zip)
+        && ($placedEntry['package_sha256'] ?? '') === hash_file('sha256', $zip)
         && ($placedEntry['download_url'] ?? '') === "https://releases.invalid/releases/skins/{$slug}-{$version}.zip"
         && ($placedEntry['signature'] ?? '') === strtolower((string)$entry['signature']), json_encode($placedEntry));
     $shotsPlanned = snapsmack_skin_screenshot_package_plan("$src/skins/$slug");
