@@ -254,7 +254,10 @@ def _insecure_reason(base_url: str) -> str:
 def _api_url(site_url: str, route: str) -> str:
     """Build the API URL at the root of this installation, including its folder."""
     parts = urlsplit(site_url if '://' in site_url else 'https://' + site_url)
-    return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip('/') + '/api.php',
+    install_path = parts.path.rstrip('/')
+    if install_path.rsplit('/', 1)[-1].lower().endswith('.php'):
+        install_path = install_path.rpartition('/')[0]
+    return urlunsplit((parts.scheme, parts.netloc, install_path + '/api.php',
                        'route=' + route, ''))
 
 

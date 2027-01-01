@@ -66,9 +66,9 @@ def test_probe_refetches_heartbeat_after_running_crons():
 
 def test_probe_keeps_both_requests_inside_the_sites_folder():
     calls = []
-    for folder in ("first", "nested/second"):
+    for address in ("first/", "nested/second/smack-admin.php", "smack-admin.php"):
         observed, _ = _install_fake([{"ok": True}])
-        url = f"https://example.test/{folder}/?unused=1#fragment"
+        url = f"https://example.test/{address}?unused=1#fragment"
         assert hb.probe({"url": url, "api_key": "fixture-key"}).online
         calls.extend(observed)
     assert calls == [
@@ -78,6 +78,9 @@ def test_probe_keeps_both_requests_inside_the_sites_folder():
         "https://example.test/nested/second/api.php?route=multisite/heartbeat",
         "https://example.test/nested/second/api.php?route=multisite/run-crons",
         "https://example.test/nested/second/api.php?route=multisite/heartbeat",
+        "https://example.test/api.php?route=multisite/heartbeat",
+        "https://example.test/api.php?route=multisite/run-crons",
+        "https://example.test/api.php?route=multisite/heartbeat",
     ]
 
 
