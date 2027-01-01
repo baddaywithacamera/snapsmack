@@ -3221,6 +3221,13 @@
         "predicates": 17,
         "thresholds": []
     },
+    "ohsnap-private-effect-staging-mariadb-regression.php": {
+        "assertions": 10,
+        "predicates": 1,
+        "thresholds": [
+            80
+        ]
+    },
     "ohsnap-regression.php": {
         "assertions": 26,
         "predicates": 10,
