@@ -201,7 +201,7 @@
         ]
     },
     "api-site-scope-regression.php": {
-        "assertions": 20,
+        "assertions": 28,
         "predicates": 5,
         "thresholds": []
     },

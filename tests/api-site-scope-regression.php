@@ -72,6 +72,26 @@ st(run(['api_site_scope' => 'enforce'], 'POST', $B, 'fallback.example') === null
 st(run($own + ['api_site_scope' => 'enforce'], 'DELETE', $B, 'foundtextures.ca') !== null,
    'enforce: DELETE counts as a write');
 
+// Two sites in folders of one domain, and one at the top, may share a key.
+$at = static fn(string $url): array => ['site_url' => $url, 'api_site_scope' => 'enforce'];
+$alice = $at('https://shared.example/alice/');
+$top = $at('https://shared.example');
+foreach (['shared.example/alice', 'https://Shared.example/alice/', 'shared.example/%61lice', 'https://shared.example/alice/api.php?route=x', 'shared.example:443/alice'] as $v) {
+    st(run($alice, 'POST', $B, $v) === null, "one domain: '{$v}' reaches the site in that folder");
+}
+foreach (['shared.example/bob', 'shared.example/', 'shared.example/alice/more', 'shared.example/Alice', 'shared.example:8443/alice'] as $v) {
+    st((run($alice, 'POST', $B, $v)['code'] ?? '') === 'wrong_site', "one domain: '{$v}' is refused by the site in /alice");
+}
+$r = run($alice, 'POST', $B, 'shared.example/bob');
+st($r['declared'] === 'shared.example/bob' && $r['site'] === 'shared.example/alice', 'the refusal names both exact sites');
+st(run($top, 'POST', $B, 'shared.example/') === null && (run($top, 'POST', $B, 'shared.example/alice')['code'] ?? '') === 'wrong_site', 'the site at the top takes its own writes and not a folder\'s');
+st(run($alice, 'POST', $B, 'shared.example') === null && run($top, 'POST', $B, 'shared.example') === null, 'an older tool, which names only the domain, still works on both');
+st(run($alice, 'GET', $B, 'shared.example/bob') === null, 'a read is still never refused');
+st(run(['api_site_scope' => 'enforce'], 'POST', $B, 'fallback.example/alice') === null, 'a site with no address saved compares only the domain');
+
+// What a new tool sends to a site on the version before this one, which cut everything after the domain.
+st(snap_api_site_scope_host('shared.example/alice') === 'shared.example' && snap_api_site_scope_host('shared.example:8443/') === 'shared.example', 'the domain is still read from an exact name');
+
 // wiring: both API doors include the module and call the check
 $auth = file_get_contents($root . '/core/api-auth.php');
 $api  = file_get_contents($root . '/api.php');

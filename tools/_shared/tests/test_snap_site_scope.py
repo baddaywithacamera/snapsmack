@@ -50,8 +50,23 @@ class HeaderTests(unittest.TestCase):
             with self.subTest(v=v):
                 self.assertEqual(S.host_of(v), want)
 
+    def test_exact_site(self):
+        for v, want in {
+            "https://Example.com": "example.com/",
+            "example.com/Alice/": "example.com/Alice",
+            "https://example.com/a//b/?x=1#y": "example.com/a/b",
+            "https://example.com/alice/api.php": "example.com/alice",
+            "https://example.com:443/alice": "example.com/alice",
+            "http://localhost:8080/bob": "localhost:8080/bob",
+            "https://example.com/caf\u00e9": "example.com/caf%C3%A9",
+            "https://example.com:bad/alice": "example.com/alice",
+            "": "", None: "",
+        }.items():
+            with self.subTest(v=v):
+                self.assertEqual(S.site_of(v), want)
+
     def test_header_dict(self):
-        self.assertEqual(S.header("https://foundtextures.ca"), {"X-Snap-Site": "foundtextures.ca"})
+        self.assertEqual(S.header("https://foundtextures.ca"), {"X-Snap-Site": "foundtextures.ca/"})
         self.assertEqual(S.header(""), {})
 
 
@@ -65,7 +80,7 @@ class WiringTests(unittest.TestCase):
 
     def test_gyss_rust_sends_the_header(self):
         src = open(os.path.join(ROOT, "tools/gyss/src-tauri/src/lib.rs"), encoding="utf-8").read()
-        self.assertIn('.header("X-Snap-Site", site_host)', src)
+        self.assertIn('.header("X-Snap-Site", site_name)', src)
 
 
 if __name__ == "__main__":
