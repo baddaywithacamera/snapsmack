@@ -19,9 +19,11 @@ import win32job
 import win32process
 
 
-def run(executable, output, timeout=90, *, source=None):
+def run(executable, output, timeout=90, *, source=None, self_check=False):
     executable = Path(executable).resolve(strict=True)
     output = Path(output).resolve()
+    if self_check and output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError("The self-check output directory must be empty.")
     output.mkdir(parents=True, exist_ok=True)
     cleanup_path = output / "process-cleanup.json"
     mutex = win32event.CreateMutex(None, False, "Local\\SnapSmackColdSnapParity")
@@ -43,6 +45,7 @@ def run(executable, output, timeout=90, *, source=None):
         scratch = tempfile.TemporaryDirectory(prefix="coldsnap-parity-job-")
         environment = dict(os.environ)
         environment.update(
+            SNAPSMACK_HOME=str(output / "home") if self_check else str(Path(scratch.name) / "home"),
             SNAPSMACK_PARITY_RUNNER="1",
             QT_QPA_PLATFORM="offscreen",
             QTWEBENGINE_DISABLE_SANDBOX="1",
@@ -52,7 +55,8 @@ def run(executable, output, timeout=90, *, source=None):
             TMPDIR=scratch.name,
         )
         entry = [str(Path(source).resolve(strict=True))] if source else []
-        command = subprocess.list2cmdline([str(executable), *entry, "--parity-capture", str(output)])
+        mode = "--self-check" if self_check else "--parity-capture"
+        command = subprocess.list2cmdline([str(executable), *entry, mode, str(output)])
         startup = win32process.STARTUPINFO()
         process, thread, pid, _ = win32process.CreateProcess(
             str(executable), command, None, None, False,
@@ -80,6 +84,14 @@ def run(executable, output, timeout=90, *, source=None):
         if active:
             win32job.TerminateJobObject(job, 1)
         cleanup["pass"] = cleanup.get("root_exit") == 0 and active == 0
+        if self_check and cleanup["pass"]:
+            try:
+                proof = json.loads((output / "parity.json").read_text(encoding="utf-8"))
+                cleanup["fixture_pass"] = isinstance(proof, dict) and proof.get("pass") is True
+            except (OSError, ValueError) as error:
+                cleanup["fixture_pass"] = False
+                cleanup["fixture_error"] = str(error)
+            cleanup["pass"] = cleanup["fixture_pass"]
         return 0 if cleanup["pass"] else 1
     finally:
         if process is not None and not assigned:
@@ -107,7 +119,8 @@ if __name__ == "__main__":
     parser.add_argument("executable")
     parser.add_argument("output")
     parser.add_argument('--source', help='Run a source launcher with the supplied Python executable')
+    parser.add_argument('--self-check', action='store_true', help='Require a fresh directory and run the built-in fixture')
     args = parser.parse_args()
-    raise SystemExit(run(args.executable, args.output, source=args.source))
+    raise SystemExit(run(args.executable, args.output, source=args.source, self_check=args.self_check))
 
 # ===== SNAPSMACK EOF =====

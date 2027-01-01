@@ -25,16 +25,25 @@ if "--cli" in _cli_sys.argv:
     _cli_sys.path.insert(0, _cli_os.path.abspath(_cli_os.path.join(_cli_os.path.dirname(__file__), "..", "_shared")))
     import app_cli as _desktop_cli
     raise SystemExit(_desktop_cli.main(_cli_sys.argv[_cli_sys.argv.index("--cli") + 1:]))
-if "--parity-capture" in _cli_sys.argv:
+_capture_option = next((option for option in ("--self-check", "--parity-capture")
+                        if option in _cli_sys.argv), "")
+if _capture_option:
     if _cli_os.name == "nt" and _cli_os.environ.get("SNAPSMACK_PARITY_RUNNER") != "1":
         raise SystemExit("Run Windows parity through parity_run_windows.py.")
-    _capture_index = _cli_sys.argv.index("--parity-capture")
+    _capture_index = _cli_sys.argv.index(_capture_option)
     if _capture_index + 1 >= len(_cli_sys.argv):
-        raise SystemExit("--parity-capture requires an output directory")
+        raise SystemExit(f"{_capture_option} requires an output directory")
     _capture_dir = _cli_sys.argv[_capture_index + 1]
     try:
         import parity_capture as _parity_capture
-        _capture_status = _parity_capture.run(_capture_dir)
+        if _capture_option == "--self-check":
+            try:
+                _parity_capture.check_private_self_check_home(_capture_dir)
+            except (OSError, ValueError) as _check_error:
+                raise SystemExit(str(_check_error)) from None
+            _capture_status = _parity_capture.run_self_check(_capture_dir)
+        else:
+            _capture_status = _parity_capture.run(_capture_dir)
     except Exception:
         from pathlib import Path
         import traceback

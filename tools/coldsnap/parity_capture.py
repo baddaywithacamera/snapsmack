@@ -497,6 +497,30 @@ def take_composer_checks(mode, files, *, check_renderer=False):
 
     return results
 
+def check_private_self_check_home(output_dir: str) -> None:
+    """Require a fresh output directory and an explicit profile for the self-check."""
+    configured = os.environ.get("SNAPSMACK_HOME", "").strip()
+    if not configured:
+        raise ValueError("The self-check requires an explicit private SNAPSMACK_HOME.")
+    output = Path(output_dir).resolve()
+    requested_home = Path(configured).expanduser().resolve()
+    if requested_home != output / "home" or requested_home == Path(r"C:\snapsmack").resolve():
+        raise ValueError("Set SNAPSMACK_HOME to the self-check output directory's home subfolder.")
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError("The self-check output directory must be empty.")
+
+
+def run_self_check(output_dir: str) -> int:
+    """Run the release parity checks with the built-in fixtures only."""
+    check_private_self_check_home(output_dir)
+    override = os.environ.pop("COLD_SNAP_PARITY_PUBLISHED_BODY", None)
+    try:
+        return run(output_dir)
+    finally:
+        if override is not None:
+            os.environ["COLD_SNAP_PARITY_PUBLISHED_BODY"] = override
+
+
 def run(output_dir: str) -> int:
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
