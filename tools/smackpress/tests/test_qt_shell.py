@@ -16,6 +16,8 @@ from pathlib import Path
 from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Without real fonts the hidden display measures every word too wide.
+os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", ""), "Fonts"))
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
@@ -135,6 +137,52 @@ class ShellTests(unittest.TestCase):
         d.remote_post_id = 777
         batch.save_draft(d)
         self.assertEqual(w._posted_lookup(d.draft_id), (777, "https://pixhellated.ca/post/rust-and-chrome"))
+
+    def _shown(self):
+        """The window with the program's own theme: its sizes decide what fits."""
+        from coldsnap_qt import theme
+        before = self.app.styleSheet()
+        self.addCleanup(self.app.setStyleSheet, before)
+        self.app.setStyleSheet(theme.stylesheet())
+        w = self._window()
+        self.addCleanup(w.close)
+        w.show()
+        return w
+
+    def _settled(self, w, width, blocks, photos):
+        w.resize(width, 700)
+        w.take.set_blocks_open(blocks)
+        w.take.set_photos_open(photos)
+        until = time.monotonic() + 0.4
+        while time.monotonic() < until:
+            self.app.processEvents()
+            time.sleep(0.01)
+
+    def test_the_photos_and_the_editor_fit_at_the_smallest_size(self):
+        from PySide6.QtCore import QPoint
+        w = self._shown()
+        strip, tray = w.take.body.format_strip, w.take.photos_tray
+        for width in (1180, 1480):
+            for blocks, photos in ((False, False), (True, False), (False, True), (True, True)):
+                with self.subTest(width=width, blocks=blocks, photos=photos):
+                    self._settled(w, width, blocks, photos)
+                    self.assertLessEqual(tray.mapTo(w, QPoint(tray.width(), 0)).x(), w.width())
+                    self.assertGreaterEqual(strip.width(), strip.minimumSizeHint().width())
+                    self.assertEqual(w.source.isVisible(), not (width == 1180 and photos))
+        self._settled(w, 1180, False, True)
+        w.source_fold.label.click()
+        self.assertTrue(w.source.isVisible())
+        self.assertFalse(w.take.photos_open())
+
+    def test_a_pull_that_fails_is_still_seen(self):
+        w = self._shown()
+        self._settled(w, 1180, False, False)
+        w.source._busy = True
+        self._settled(w, 1180, False, True)
+        self.assertTrue(w.source.isVisible(), "a pull is running")
+        w.source._on_pulled(RuntimeError("no picture"), 1)
+        self.app.processEvents()
+        self.assertTrue(w.source.isVisible(), "the reason is written there")
 
 
 if __name__ == "__main__":
