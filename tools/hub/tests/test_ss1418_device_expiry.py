@@ -160,6 +160,22 @@ class _Response:
         return self._body
 
 
+@pytest.fixture(autouse=True)
+def key_store(monkeypatch):
+    """A private stand-in for the computer's key store, on every system."""
+    store = {"key": base64.b64encode(b"k" * 32).decode("ascii"), "writes": 0}
+
+    def save(_site, _kind, value):
+        store["writes"] += 1
+        store["key"] = value
+        return True
+
+    monkeypatch.setattr(snap_device_auth.snap_native_creds, "get_site",
+                        lambda *_a: store["key"])
+    monkeypatch.setattr(snap_device_auth.snap_native_creds, "set_site", save)
+    return store
+
+
 def _prime(auth_home, server_key, monkeypatch):
     state = _signed_state(server_key, expires_at=NOW + 30 * DAY,
                           grace_ends_at=NOW + 44 * DAY,
@@ -176,13 +192,33 @@ def test_a_403_drops_the_cached_entitlement(auth_home, server_key, monkeypatch):
     monkeypatch.setattr(snap_device_auth.requests, "post",
                         lambda *a, **k: _Response(403, {"ok": False,
                                                         "error": "This device is blocked."}))
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="This device is blocked"):
         snap_device_auth.refresh("test")
 
     after = snap_device_auth._read_state()
     assert "entitlement" not in after, "a revoked device kept its cached entitlement"
     assert after.get("revoked_at") == NOW
     assert snap_device_auth.decision(after)["authorized"] is False
+
+
+@pytest.mark.parametrize("status_code, kept, says", [
+    (403, False, "This device is blocked"),
+    (401, True, "could not read this computer's device key"),
+    (500, True, "This device is blocked"),
+])
+def test_an_unreadable_device_key_does_not_hide_a_refusal(
+        auth_home, server_key, monkeypatch, key_store, status_code, kept, says):
+    """No key service, or a key that cannot be read just now. The site is still
+    asked, a refusal is honoured, and the saved key is never replaced."""
+    _prime(auth_home, server_key, monkeypatch)
+    key_store["key"] = ""
+    monkeypatch.setattr(snap_device_auth.requests, "post",
+                        lambda *a, **k: _Response(status_code, {
+                            "ok": False, "error": "This device is blocked."}))
+    with pytest.raises(RuntimeError, match=says):
+        snap_device_auth.refresh("test")
+    assert ("entitlement" in snap_device_auth._read_state()) is kept
+    assert key_store["writes"] == 0
 
 
 @pytest.mark.parametrize("status_code", [500, 502, 404, 429])
