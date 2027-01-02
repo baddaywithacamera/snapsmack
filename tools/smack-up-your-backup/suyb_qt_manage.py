@@ -254,6 +254,7 @@ class ManagePage(QWidget):
         self._sources = []
         self._busy = False
         self._loaded = False
+        self._listed_from = None
         self._closing = False
         self._date_from = ""      # the APPLIED date range (Apply dates)
         self._date_to = ""
@@ -425,14 +426,33 @@ class ManagePage(QWidget):
                        if source.get("kind") == "b2"
                        else "No cloud storage is set up — choose one in Settings.", "bad")
             return
+        self._listed_from = self._shown_source()
         self._set_busy(True)
         set_status(self.status_lbl, f"Loading backups from {source.get('label', 'the cloud')}…", "warn")
         run_in_thread(self.relay, lambda: list_backups(client), self._loaded_ok, self._loaded_fail)
+
+    def _shown_source(self):
+        """Where the list should come from: a bucket, or the selected site's cloud."""
+        source = self.selected_source()
+        if source.get("kind") == "profile":
+            return source.get("label"), (self.window.current_profile or {}).get("name", "")
+        return source.get("label"), ""
+
+    def _reload_if_site_changed(self):
+        """The site can be changed while this page is busy. Its list is then old."""
+        if self._listed_from == self._shown_source():
+            return False
+        self._all = []; self._loaded = False
+        self._render()
+        self._load()
+        return True
 
     def _loaded_ok(self, items):
         if self._closing:
             return
         self._set_busy(False)
+        if self._reload_if_site_changed():
+            return
         self._all = list(items); self._loaded = True
         self._render()
 
@@ -440,6 +460,8 @@ class ManagePage(QWidget):
         if self._closing:
             return
         self._set_busy(False)
+        if self._reload_if_site_changed():
+            return
         self._all = []; self._loaded = False
         self._render()
         set_status(self.status_lbl, f"Could not read the cloud: {exc}", "bad")
@@ -714,12 +736,14 @@ class ManagePage(QWidget):
                 else:
                     QMessageBox.information(self, "Open Restore yourself",
                                             f"Downloaded to:\n{done[0]}\n\nOpen the Restore page and choose this file.")
+            self._reload_if_site_changed()
 
         def failed(exc):
             if self._closing:
                 return
             self._set_busy(False)
             set_status(self.status_lbl, f"Download failed: {exc}", "bad")
+            self._reload_if_site_changed()
 
         run_in_thread(self.relay, work, finished, failed)
 

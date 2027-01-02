@@ -632,6 +632,10 @@ class SettingsPage(QWidget):
         for widget in (self.site_card, self.method_card):
             widget.setEnabled(has)
         self.pull_btn.setEnabled(has)
+        if (profile or {}).get("name", "") != self._profile_name:
+            # These lines are about the site that was shown before.
+            self.conn_status.setText("")
+            self.disc_status.setText("")
         if not has:
             self._profile_name = ""
             for edit in self._edits.values():
@@ -764,6 +768,15 @@ class SettingsPage(QWidget):
         base.update(self.collect_profile_fields())
         return base
 
+    def _reporter(self, status):
+        """Write a late answer only while the site it is about is still shown."""
+        name = self._profile_name
+
+        def report(text):
+            if self._profile_name == name:
+                _status(status, text)
+        return report
+
     def _test_login(self):
         profile = self._live_profile()
         url = str(profile.get("site_url", "")).strip().rstrip("/")
@@ -775,6 +788,7 @@ class SettingsPage(QWidget):
             _status(self.conn_status, "Fill in the site URL (Connection page), and a backup key or admin username and password first")
             return
         _status(self.conn_status, "Testing login…")
+        report = self._reporter(self.conn_status)
 
         def work():
             import backup_engine
@@ -794,9 +808,7 @@ class SettingsPage(QWidget):
             sess.login(user, pw)   # raises on bad credentials
             return "✓ Login successful"
 
-        run_in_thread(self._relay, work,
-                      lambda msg: _status(self.conn_status, msg),
-                      lambda exc: _status(self.conn_status, f"✗ {exc}"))
+        run_in_thread(self._relay, work, report, lambda exc: report(f"✗ {exc}"))
 
     def _test_ftp(self):
         profile = self._live_profile()
@@ -812,6 +824,7 @@ class SettingsPage(QWidget):
             _status(self.conn_status, "✗ The port must be a number")
             return
         _status(self.conn_status, f"Connecting to {host}:{port} ({proto})…")
+        report = self._reporter(self.conn_status)
 
         def work():
             import transport
@@ -820,9 +833,8 @@ class SettingsPage(QWidget):
             client.disconnect()
             return f"✓ Connected to {host} ({proto})"
 
-        run_in_thread(self._relay, work,
-                      lambda msg: _status(self.conn_status, msg),
-                      lambda exc: _status(self.conn_status, f"✗ {host}:{port} — {exc}"))
+        run_in_thread(self._relay, work, report,
+                      lambda exc: report(f"✗ {host}:{port} — {exc}"))
 
     # ── Credentials files (per site) ────────────────────────────────────
     def _on_profile_cred_selected(self, _index=None):
@@ -869,7 +881,8 @@ class SettingsPage(QWidget):
     def _authenticate_oauth_profile(self):
         self._run_oauth(self._edits["cloud_credentials_file"].text().strip(),
                         self.profile_creds_status, self.profile_auth_btn,
-                        self._validate_profile_creds, self.profile_creds_combo)
+                        self._validate_profile_creds, self.profile_creds_combo,
+                        lambda: self._edits["cloud_credentials_file"].text().strip())
 
     # ── Credentials files (every site) ──────────────────────────────────
     def _on_gc_cred_selected(self, _index=None):
@@ -902,7 +915,8 @@ class SettingsPage(QWidget):
 
     def _authenticate_oauth(self):
         self._run_oauth(self.gc_creds_edit.text().strip(), self.gc_key_status,
-                        self.auth_btn, self._validate_global_key, self.gc_creds_combo)
+                        self.auth_btn, self._validate_global_key, self.gc_creds_combo,
+                        lambda: self.gc_creds_edit.text().strip())
 
     # ── Shared credential checks ────────────────────────────────────────
     def _validate_creds(self, path, status, auth_btn, current_path):
@@ -935,7 +949,7 @@ class SettingsPage(QWidget):
             _status(status, "File not found")
             auth_btn.setVisible(False)
 
-    def _run_oauth(self, path, status, auth_btn, revalidate, combo):
+    def _run_oauth(self, path, status, auth_btn, revalidate, combo, current_path):
         """Google consent flow on a worker thread (it opens a browser — expected)."""
         import cloud_client as cc
         if not path:
@@ -945,16 +959,20 @@ class SettingsPage(QWidget):
 
         def done(result):
             success, msg = result
-            _status(status, msg)
+            # Another site, or another file, can be showing by now.
+            if current_path() == path:
+                _status(status, msg)
             if success:
-                revalidate()
+                if current_path() == path:
+                    revalidate()
                 self.cloudSettingsChanged.emit()
                 _offer_save_to_library(self, path)
-                _refresh_cred_combo(combo, path)
+                _refresh_cred_combo(combo, current_path())
             auth_btn.setEnabled(True)
 
         def failed(exc):
-            _status(status, f"Authentication failed: {exc}")
+            if current_path() == path:
+                _status(status, f"Authentication failed: {exc}")
             auth_btn.setEnabled(True)
 
         run_in_thread(self._relay, lambda: cc.authenticate_oauth(path), done, failed)
@@ -966,6 +984,7 @@ class SettingsPage(QWidget):
             return
         gc["cloud_provider"] = self.gc_provider_combo.currentData()
         _status(self.gc_test_status, "Testing…")
+        asked = self.global_cloud_config()
 
         def work():
             import cloud_client as _cc
@@ -985,6 +1004,10 @@ class SettingsPage(QWidget):
 
         def done(result):
             msg, folder = result
+            if self.global_cloud_config() != asked:
+                # Its folder belongs to the account that was tested.
+                _status(self.gc_test_status, "The settings changed during the test. Test again.")
+                return
             _status(self.gc_test_status, msg)
             if folder:
                 self.gc_folder_edit.setText(folder)   # Save defaults keeps it
@@ -1315,8 +1338,14 @@ class SettingsPage(QWidget):
             finally:
                 disc.close()
 
-        run_in_thread(self._relay, work, self._apply_cloud_config,
-                      lambda exc: _status(self.disc_status, f"Error: {exc}"))
+        def done(data):
+            # The answer fills this page's fields, and Save would store them under
+            # whichever site is shown.
+            if self._profile_name == name:
+                self._apply_cloud_config(data)
+
+        report = self._reporter(self.disc_status)
+        run_in_thread(self._relay, work, done, lambda exc: report(f"Error: {exc}"))
 
     def _apply_cloud_config(self, data):
         cloud = (data or {}).get("cloud_config", {}) or {}

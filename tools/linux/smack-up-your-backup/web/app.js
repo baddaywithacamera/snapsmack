@@ -64,7 +64,7 @@ function startJob(jobId, cb = {}) {
     setTimeout(tick, 400);
   }
   tick();
-  return { stop() { stopped = true; } };
+  return { stop() { stopped = true; }, cancel() { return api("cancel_job", jobId); } };
 }
 
 /* ── boot ─────────────────────────────────────────────────────────────────*/
@@ -247,67 +247,87 @@ function renderBackup() {
     el("div", { class: "row" },
       el("button", { class: "primary", id: "bk-start", onclick: onStartBackup }, "▶  START BACKUP"),
       el("button", { class: "ghost", id: "bk-all", onclick: onBackupAll }, "▶  BACKUP ALL BLOGS"),
-      el("button", { class: "ghost", id: "bk-cancel", disabled: "", onclick: () => currentJob && currentJob.cancel() }, "Cancel")));
+      el("button", { class: "ghost", id: "bk-cancel", disabled: "", onclick: () => cancelJob("bk") }, "Cancel")));
 
   const logbox = el("div", { class: "card" }, el("div", { class: "sub" }, "Live log"), el("div", { id: "bk-log", class: "log", style: "max-height:34vh;position:static;" }));
   setMain(status, opts, logbox);
+  showRunning();
   if (ACTIVE_PROFILE) {
-    api("get_profile", ACTIVE_PROFILE).then((p) => {
+    const name = ACTIVE_PROFILE;
+    api("get_profile", name).then((p) => {
+      if (name !== ACTIVE_PROFILE || !$("#bk-last")) return;
       $("#bk-last").textContent = `Last backup: ${p.last_backup_date || "Never"} · ${p.site_url || ""}`;
     }).catch(() => {});
   }
 }
 
-let currentJob = null;
-function backupBusy(busy) {
-  ["bk-start", "bk-all"].forEach((id) => { const b = $("#" + id); if (b) b.disabled = busy; });
-  const c = $("#bk-cancel"); if (c) c.disabled = !busy;
+// What is running, and for which site. The buttons are drawn again when a tab or
+// a site is picked, so they are set from this and not from the last click.
+// A backup and a restore never run together; a cloud sync runs beside either.
+const running = {};
+function siteJob() { return running.bk || running.rs; }
+function jobStarted(kind, name) { running[kind] = { name }; showRunning(); }
+function jobEnded(kind) { delete running[kind]; showRunning(); }
+function cancelJob(kind) { const r = running[kind]; if (r && r.job) r.job.cancel(); }
+function showRunning() {
+  const site = !!siteJob();
+  [["bk-start", site], ["bk-all", site], ["rs-start", site], ["cs-start", !!running.cs]].forEach(
+    ([id, busy]) => { const b = $("#" + id); if (b) b.disabled = busy; });
+  ["bk", "rs", "cs"].forEach((kind) => {
+    const r = running[kind];
+    const c = $("#" + kind + "-cancel"); if (c) c.disabled = !r;
+    const st = $("#" + kind + "-stage");
+    if (st && r && !st.textContent) st.textContent = "Running: " + r.name;
+  });
 }
 
 async function onStartBackup() {
   if (!ACTIVE_PROFILE) return alert("Select or create a blog profile first.");
+  if (siteJob()) return;
+  const name = ACTIVE_PROFILE;  // the picker can change while the checks below run
   const mode = ($("input[name=bkmode]:checked") || {}).value || "differential";
   const includeSettings = $("#bk-include").checked;
+  jobStarted("bk", name);
   try {
-    const pre = await api("precheck_backup", ACTIVE_PROFILE);
-    if (!pre.ok) return alert(pre.warning);
-    if (pre.warning && !confirm(pre.warning)) return;
-    const res = await api("check_resume", ACTIVE_PROFILE);
+    const pre = await api("precheck_backup", name);
+    if (!pre.ok) { jobEnded("bk"); return alert(pre.warning); }
+    if (pre.warning && !confirm(pre.warning)) return jobEnded("bk");
+    const res = await api("check_resume", name);
     let resume = false;
     if (res.found) {
       const ans = confirm(`An interrupted backup was found (started ${res.created_at}, ${res.files_downloaded} downloaded, ${res.files_skipped} skipped).\n\nOK = Resume from where it stopped\nCancel = Start fresh (deletes the checkpoint)`);
-      if (ans) resume = true; else await api("clear_resume", ACTIVE_PROFILE);
+      if (ans) resume = true; else await api("clear_resume", name);
     }
-    backupBusy(true);
-    $("#bk-log").innerHTML = "";
-    const r = await api("start_backup", ACTIVE_PROFILE, mode, includeSettings, resume);
-    runBackupJob(r.job_id);
-  } catch (e) { alert("Could not start: " + e.message); backupBusy(false); }
+    if ($("#bk-log")) $("#bk-log").innerHTML = "";
+    const r = await api("start_backup", name, mode, includeSettings, resume);
+    runBackupJob(r.job_id, name);
+  } catch (e) { alert("Could not start: " + e.message); jobEnded("bk"); }
 }
 
 async function onBackupAll() {
+  if (siteJob()) return;
   const mode = ($("input[name=bkmode]:checked") || {}).value || "differential";
   const includeSettings = $("#bk-include").checked;
-  backupBusy(true); $("#bk-log").innerHTML = "";
+  jobStarted("bk", "every blog"); $("#bk-log").innerHTML = "";
   try {
     const r = await api("start_backup_all", mode, includeSettings);
-    runBackupJob(r.job_id, true);
-  } catch (e) { alert("Could not start: " + e.message); backupBusy(false); }
+    runBackupJob(r.job_id, "every blog", true);
+  } catch (e) { alert("Could not start: " + e.message); jobEnded("bk"); }
 }
 
-function runBackupJob(jobId, isAll) {
-  currentJob = startJob(jobId, {
+function runBackupJob(jobId, name, isAll) {
+  running.bk.job = startJob(jobId, {
     onLog: (m) => tabLog("bk", m),
     onProgress: (s, p, st) => setProgress("bk", s, p, st),
     onAsk: askHandler("bk"),
     onDone: (res) => {
-      backupBusy(false); setProgress("bk", "Done.", 1);
+      jobEnded("bk"); setProgress("bk", isAll ? "Done." : "Done: " + name, 1);
       if (isAll) tabLog("bk", `Finished: ${res.ok} ok, ${res.failed} failed, ${res.skipped} skipped`, res.failed ? "err" : "ok");
-      else tabLog("bk", res.success ? `✓ ${res.files_downloaded} downloaded, ${res.files_skipped} skipped, ${res.files_failed} failed` : "✗ Backup failed", res.success ? "ok" : "err");
+      else tabLog("bk", res.success ? `✓ ${name}: ${res.files_downloaded} downloaded, ${res.files_skipped} skipped, ${res.files_failed} failed` : `✗ ${name}: backup failed`, res.success ? "ok" : "err");
       if (res.errors) res.errors.slice(0, 10).forEach((er) => tabLog("bk", "✗ " + er, "err"));
       renderProfileBar();
     },
-    onError: (m) => { backupBusy(false); tabLog("bk", "✗ " + m, "err"); },
+    onError: (m) => { jobEnded("bk"); tabLog("bk", `✗ ${name}: ${m}`, "err"); },
   });
 }
 
@@ -325,9 +345,10 @@ function renderRestore() {
     progressBlock("rs"),
     el("div", { class: "row" },
       el("button", { class: "primary", id: "rs-start", onclick: onStartRestore }, "▶  START RESTORE"),
-      el("button", { class: "ghost", id: "rs-cancel", disabled: "", onclick: () => currentJob && currentJob.cancel() }, "Cancel")),
+      el("button", { class: "ghost", id: "rs-cancel", disabled: "", onclick: () => cancelJob("rs") }, "Cancel")),
     el("div", { id: "rs-log", class: "log", style: "max-height:28vh;position:static;margin-top:10px;" }));
   setMain(src, actions);
+  showRunning();
   $("#rs-source").addEventListener("change", renderRestoreFields);
   renderRestoreFields();
 }
@@ -349,8 +370,11 @@ function renderRestoreFields() {
 async function onBrowseCloud() {
   if (!ACTIVE_PROFILE) return alert("Select a blog profile first.");
   let backups;
-  try { backups = await api("list_cloud_backups", ACTIVE_PROFILE); }
+  const name = ACTIVE_PROFILE;
+  const label = $("#rs-cloud-sel");  // drawn again when the site or tab changes
+  try { backups = await api("list_cloud_backups", name); }
   catch (e) { return alert(e.message); }
+  if (name !== ACTIVE_PROFILE || label !== $("#rs-cloud-sel")) return;
   if (!backups.length) return alert("No backup ZIPs found in the configured cloud folder.");
   const list = el("div", {});
   backups.forEach((b) => {
@@ -362,25 +386,27 @@ async function onBrowseCloud() {
 }
 async function onStartRestore() {
   if (!ACTIVE_PROFILE) return alert("Select a blog profile first.");
+  if (siteJob()) return;
+  const name = ACTIVE_PROFILE;
   const source = $("#rs-source").value;
   const args = { zip_path: "", file_id: "", kit_path: "", media_dir: "" };
   if (source === "local") args.zip_path = $("#rs-zip").value.trim();
   else if (source === "cloud") { if (!restoreCloudId) return alert("Browse cloud and select a package."); args.file_id = restoreCloudId; }
   else { args.kit_path = $("#rs-kit").value.trim(); args.media_dir = $("#rs-media").value.trim(); }
-  $("#rs-start").disabled = true; $("#rs-cancel").disabled = false; $("#rs-log").innerHTML = "";
+  jobStarted("rs", name); $("#rs-log").innerHTML = "";
   try {
-    const r = await api("start_restore", ACTIVE_PROFILE, source, args.zip_path, args.file_id, args.kit_path, args.media_dir);
-    currentJob = startJob(r.job_id, {
+    const r = await api("start_restore", name, source, args.zip_path, args.file_id, args.kit_path, args.media_dir);
+    running.rs.job = startJob(r.job_id, {
       onLog: (m) => tabLog("rs", m),
       onProgress: (s, p) => setProgress("rs", s, p),
       onDone: (res) => {
-        $("#rs-start").disabled = false; $("#rs-cancel").disabled = true; setProgress("rs", "Done.", 1);
-        if (res.success) tabLog("rs", `✓ ${res.uploaded} uploaded, ${res.skipped} skipped, ${res.failed} failed`, "ok");
-        else { tabLog("rs", "✗ Restore failed", "err"); (res.errors || []).slice(0, 10).forEach((e) => tabLog("rs", "✗ " + e, "err")); }
+        jobEnded("rs"); setProgress("rs", "Done: " + name, 1);
+        if (res.success) tabLog("rs", `✓ ${name}: ${res.uploaded} uploaded, ${res.skipped} skipped, ${res.failed} failed`, "ok");
+        else { tabLog("rs", `✗ ${name}: restore failed`, "err"); (res.errors || []).slice(0, 10).forEach((e) => tabLog("rs", "✗ " + e, "err")); }
       },
-      onError: (m) => { $("#rs-start").disabled = false; $("#rs-cancel").disabled = true; tabLog("rs", "✗ " + m, "err"); },
+      onError: (m) => { jobEnded("rs"); tabLog("rs", `✗ ${name}: ${m}`, "err"); },
     });
-  } catch (e) { $("#rs-start").disabled = false; $("#rs-cancel").disabled = true; alert(e.message); }
+  } catch (e) { jobEnded("rs"); alert(e.message); }
 }
 
 /* ── AUDIT TAB ────────────────────────────────────────────────────────────*/
@@ -486,10 +512,13 @@ async function renderScheduler() {
   });
 }
 async function runNow(name) {
-  const r = await api("start_backup", name, "differential", true, false);
-  switchTab("backup");
-  setTimeout(() => runBackupJob(r.job_id), 50);
-  backupBusy(true);
+  if (siteJob()) return alert(`Wait for the running job to finish: ${siteJob().name}`);
+  jobStarted("bk", name);
+  try {
+    const r = await api("start_backup", name, "differential", true, false);
+    switchTab("backup");
+    runBackupJob(r.job_id, name);
+  } catch (e) { jobEnded("bk"); alert("Could not start: " + e.message); }
 }
 
 /* ── CLOUD SYNC TAB ───────────────────────────────────────────────────────*/
@@ -511,9 +540,10 @@ async function renderCloudSync() {
     progressBlock("cs"),
     el("div", { class: "row" },
       el("button", { class: "primary", id: "cs-start", onclick: onStartSync }, "▶  RUN SYNC"),
-      el("button", { class: "ghost", id: "cs-cancel", disabled: "", onclick: () => currentJob && currentJob.cancel() }, "Cancel")),
+      el("button", { class: "ghost", id: "cs-cancel", disabled: "", onclick: () => cancelJob("cs") }, "Cancel")),
     el("div", { id: "cs-log", class: "log", style: "max-height:28vh;position:static;margin-top:10px;" }));
   setMain(bar, run);
+  showRunning();
 }
 async function onEditSyncJob() { if (!syncSelected) return; const j = await api("get_sync_job", syncSelected); syncJobDialog(j); }
 async function onDeleteSyncJob() {
@@ -523,17 +553,18 @@ async function onDeleteSyncJob() {
 }
 async function onStartSync() {
   if (!syncSelected) return alert("Select or create a sync job first.");
-  $("#cs-start").disabled = true; $("#cs-cancel").disabled = false; $("#cs-log").innerHTML = "";
+  if (running.cs) return;
+  jobStarted("cs", syncSelected); $("#cs-log").innerHTML = "";
   try {
     const r = await api("start_sync", syncSelected);
-    currentJob = startJob(r.job_id, {
+    running.cs.job = startJob(r.job_id, {
       onLog: (m) => tabLog("cs", m),
       onProgress: (s, p, st) => setProgress("cs", s, p, st),
       onAsk: askHandler("cs"),
-      onDone: (res) => { $("#cs-start").disabled = false; $("#cs-cancel").disabled = true; setProgress("cs", "Sync complete.", 1); tabLog("cs", "✓ Sync finished.", "ok"); },
-      onError: (m) => { $("#cs-start").disabled = false; $("#cs-cancel").disabled = true; tabLog("cs", "✗ " + m, "err"); },
+      onDone: (res) => { jobEnded("cs"); setProgress("cs", "Sync complete.", 1); tabLog("cs", "✓ Sync finished.", "ok"); },
+      onError: (m) => { jobEnded("cs"); tabLog("cs", "✗ " + m, "err"); },
     });
-  } catch (e) { $("#cs-start").disabled = false; $("#cs-cancel").disabled = true; alert(e.message); }
+  } catch (e) { jobEnded("cs"); alert(e.message); }
 }
 
 /* ── SETTINGS TAB ─────────────────────────────────────────────────────────*/
@@ -603,9 +634,10 @@ async function onAuthKey() {
 }
 async function onPullCloud() {
   if (!ACTIVE_PROFILE) return alert("Select a profile first.");
-  $("#hub-status").textContent = "Connecting to blog…";
+  const name = ACTIVE_PROFILE;
+  $("#hub-status").textContent = `Connecting to ${name}…`;
   try {
-    const p = await api("get_profile", ACTIVE_PROFILE);
+    const p = await api("get_profile", name);
     const data = await api("pull_cloud_config", p);
     const c = data.cloud_config || {};
     $("#hub-status").textContent = `Pulled: provider=${c.provider || "none"}, folder=${c.folder_id || "—"}, site=${data.site_name || ""}`;
@@ -814,7 +846,7 @@ function openModal(title, bodyNodes, actions, opts = {}) {
 }
 function closeModal() { $("#modal-root").innerHTML = ""; }
 function confirmBox(title, msg, actions) {
-  openModal(title, [el("p", { style: "white-space:pre-wrap;" }, msg)], actions.map((a) => ({ ...a, keep: false })), { noCancel: false });
+  openModal(title, [el("p", { style: "white-space:pre-wrap;" }, msg)], actions.map((a) => ({ ...a, keep: false })), { noCancel: true });
 }
 
 /* ── utils ────────────────────────────────────────────────────────────────*/
