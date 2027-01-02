@@ -122,7 +122,7 @@
     },
     "ai-vision-filename-regression.php": {
         "assertions": 11,
-        "predicates": 7,
+        "predicates": 8,
         "thresholds": []
     },
     "album-slug-and-backfill-regression.php": {
@@ -1267,9 +1267,10 @@
         ]
     },
     "edit-post-keeps-its-cover-real-install-regression.php": {
-        "assertions": 26,
-        "predicates": 6,
+        "assertions": 29,
+        "predicates": 7,
         "thresholds": [
+            2,
             2,
             2,
             2,
