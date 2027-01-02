@@ -28,22 +28,17 @@ DESIGN NOTES (forgiving-controls)
 """
 from __future__ import annotations
 
-from urllib.parse import urlparse
 from tkinter import messagebox
+
+import snap_home
 
 
 def site_netloc(base_url, fallback: str = "your site") -> str:
-    """The bare host of a site URL, for naming a destination in a dialog.
+    """The domain, plus the folder when the site is in one, for a dialog.
 
-    'https://foundtextures.ca/x' -> 'foundtextures.ca'; blank/garbage -> fallback.
+    'https://example.com/Alice/' -> 'example.com/Alice'; blank -> fallback.
     """
-    try:
-        b = str(base_url or "").strip()
-        if not b:
-            return fallback
-        return urlparse(b if "://" in b else "https://" + b).netloc or b or fallback
-    except Exception:
-        return fallback
+    return snap_home.site_name(base_url, fallback)
 
 
 def _plural(n, one: str, many: str | None = None) -> str:

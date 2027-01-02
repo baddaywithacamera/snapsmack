@@ -4846,9 +4846,9 @@ class App(tk.Tk):
         # Name the ACTUAL destination site in the dialog, not a generic
         # "SnapSmack" — so you always see which site a batch is about to hit.
         try:
-            from urllib.parse import urlparse
+            import snap_home
             _base = getattr(getattr(self, '_client', None), 'base_url', '') or self._url_var.get().strip()
-            _dest = urlparse(_base if '://' in _base else 'https://' + _base).netloc or _base
+            _dest = snap_home.site_name(_base, '')
         except Exception:
             _dest = ''
         _dest = _dest or 'your site'

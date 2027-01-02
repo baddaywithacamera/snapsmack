@@ -7,7 +7,8 @@
 """
 
 import os
-from urllib.parse import urlparse
+
+import snap_home
 
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QPixmap, QIntValidator, QImageReader
@@ -277,7 +278,10 @@ def confirm_post(parent, url: str, count: int, item: str = "post", sizes=(), siz
     """Never publish to a live site without a confirm that NAMES the site
     (the forgiving-controls guard, ARCH-03 — same wording contract as the
     Tk shell). Default button is Cancel so a stray double-click cannot send."""
-    dest = urlparse(url if "://" in url else "https://" + url).netloc or url or "your site"
+    dest = snap_home.site_name(url)
+    # The domain in capitals as before; a folder's own capitals are part of its name.
+    host, slash, folder = dest.partition("/")
+    button_dest = (host.upper() + slash + folder).replace("&", "&&")
     plural = "" if count == 1 else "s"
     box = QMessageBox(parent)
     box.setWindowTitle("Send to the site?")
@@ -292,7 +296,7 @@ def confirm_post(parent, url: str, count: int, item: str = "post", sizes=(), siz
             box.setDetailedText("\n".join(sizes))
         said += "\n\n" + size_source
     box.setInformativeText(said)
-    send = box.addButton(f"SEND TO {dest.upper()}", QMessageBox.AcceptRole)
+    send = box.addButton(f"SEND TO {button_dest}", QMessageBox.AcceptRole)
     box.addButton("Cancel", QMessageBox.RejectRole)
     box.setDefaultButton(box.buttons()[1])
     box.exec()

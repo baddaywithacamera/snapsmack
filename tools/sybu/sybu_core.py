@@ -921,14 +921,10 @@ class Engine:
             if key in self.enrichment_warnings:
                 blocked.append(f"{self.entries[i].file}: {self.enrichment_warnings[key]}")
 
-        # Destination host for the confirm text.
-        from urllib.parse import urlparse
+        # Destination site for the confirm text: domain, plus any folder.
+        import snap_home
         base = getattr(self.client, 'base_url', '') or self.config.get('url', '')
-        try:
-            dest = urlparse(base if '://' in base else 'https://' + base).netloc or base
-        except Exception:
-            dest = base
-        dest = dest or 'your site'
+        dest = snap_home.site_name(base)
 
         want_mode = 'carousel' if as_grams else 'photoblog'
         site_mode = (getattr(self.site_data, 'site_mode', '') or '').strip().lower()
