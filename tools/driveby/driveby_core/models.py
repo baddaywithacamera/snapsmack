@@ -5,9 +5,12 @@ import re
 from typing import Dict, List, Optional
 
 
+# The names SMACK UP YOUR BACKUP writes: <site>_backup_<date>_<time>.zip,
+# _recovery_kit_, _full_ and _schema_. The keep rules work per site and type, so
+# a name read wrongly puts two sites in one group and protects only one of them.
 _SUYB_NAME_RX = re.compile(
-    r"^(?P<blog>.+?)[_-](?P<btype>full|db|database|media|files|inc|incremental)"
-    r"[_-](?P<date>\d{4}-\d{2}-\d{2})(?:[_-](?P<time>\d{4,6}))?",
+    r"^(?P<blog>.+?)[_-](?P<btype>recovery_kit|backup|schema|full|db|database|media|files|inc|incremental)"
+    r"[_-](?P<date>\d{4}-\d{2}-\d{2})",
     re.IGNORECASE,
 )
 

@@ -44,11 +44,15 @@ class DriveAuthState:
         return self.state == "connected" and not self.revoke_pending
 
 
+def _suyb_token_file(credentials_path: str) -> str:
+    return credentials_path.replace(".json", "_token.json")
+
+
 def _read_suyb_plain_token(credentials_path: str) -> str:
     """Best-effort read of SUYB's unsealed _token.json if SYBU's vault key is absent."""
     if not credentials_path or not os.path.isfile(credentials_path):
         return ""
-    token_file = credentials_path.replace(".json", "_token.json")
+    token_file = _suyb_token_file(credentials_path)
     if not os.path.isfile(token_file):
         return ""
     try:
@@ -165,6 +169,16 @@ def _extract_revoke_token(saved_json: str) -> str:
     return ""
 
 
+def _already_revoked(resp) -> bool:
+    """Google answers 400 invalid_token for a grant that is already gone."""
+    if getattr(resp, "status_code", 0) != 400:
+        return False
+    try:
+        return resp.json().get("error") == "invalid_token"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def revoke_drive_grant(store, post_fn: Optional[Callable] = None) -> tuple[bool, str]:
     """Revoke at Google FIRST, THEN purge local shared token.
 
@@ -175,7 +189,10 @@ def revoke_drive_grant(store, post_fn: Optional[Callable] = None) -> tuple[bool,
         return False, "Protected credential vault is unavailable; cannot revoke."
 
     saved = str(store.get(SYBU_DRIVE_TOKEN_KEY, "") or "").strip()
-    token = _extract_revoke_token(saved)
+    # The same place get_drive_auth_state looks when the vault holds none.
+    credentials_path = str(store.get(SHARED_GOOGLE_CREDS_KEY, "") or "").strip()
+    plain = _read_suyb_plain_token(credentials_path)
+    token = _extract_revoke_token(saved or plain)
     if not token:
         store.set(SYBU_DRIVE_TOKEN_KEY, "")
         store.set(CRED_DRIVE_REVOKE_PENDING, "")
@@ -184,7 +201,7 @@ def revoke_drive_grant(store, post_fn: Optional[Callable] = None) -> tuple[bool,
     poster = post_fn or requests.post
     try:
         resp = poster(GOOGLE_REVOKE_URL, data={"token": token}, timeout=15)
-        ok = getattr(resp, "status_code", 0) == 200
+        ok = getattr(resp, "status_code", 0) == 200 or _already_revoked(resp)
     except Exception as exc:  # noqa: BLE001
         store.set(CRED_DRIVE_REVOKE_PENDING, "1")
         return False, f"Provider revoke failed ({exc}); local token retained and deletes locked."
@@ -199,6 +216,11 @@ def revoke_drive_grant(store, post_fn: Optional[Callable] = None) -> tuple[bool,
 
     store.set(SYBU_DRIVE_TOKEN_KEY, "")
     store.set(CRED_DRIVE_REVOKE_PENDING, "")
+    if plain:
+        try:
+            os.remove(_suyb_token_file(credentials_path))
+        except OSError as exc:
+            return True, f"Drive grant revoked at Google, but its saved copy could not be removed: {exc}"
     return True, "Drive grant revoked at Google and purged from shared vault."
 
 

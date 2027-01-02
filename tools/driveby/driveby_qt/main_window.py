@@ -331,9 +331,12 @@ class MainWindow(QMainWindow):
         self.keep_n_spin = QSpinBox()
         self.keep_n_spin.setRange(1, 30)
         self.keep_n_spin.setValue(2)
+        # The list on screen must always follow the rule on screen.
+        self.keep_n_spin.valueChanged.connect(self.preview_prune)
         ctrl.addWidget(self.keep_n_spin)
         self.keep_monthly_cb = QCheckBox("Plus 1 per month")
         self.keep_monthly_cb.setChecked(True)
+        self.keep_monthly_cb.toggled.connect(self.preview_prune)
         ctrl.addWidget(self.keep_monthly_cb)
         self.preview_btn = QPushButton("Preview prune")
         self.preview_btn.setObjectName("Primary")
