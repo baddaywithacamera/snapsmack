@@ -140,6 +140,8 @@ class Window(QMainWindow):
         else:
             snap_creds.set_site(profile["site_url"], "api_key_bloggerflogger", key)
             self.status.setText("Key saved in the shared encrypted credential vault.")
+        # Otherwise choosing another site and coming back shows the old key.
+        self.profile.setItemData(self.profile.currentIndex(), {**profile, "api_key": key})
 
     def _choose(self):
         path, _ = QFileDialog.getOpenFileName(self, "Choose Blogger Takeout", "", "Blogger archive (*.zip *.atom *.xml);;All files (*)")
@@ -160,16 +162,19 @@ class Window(QMainWindow):
 
     def _feed_changed(self, index=0):
         if index < 0 or index >= len(self.candidates): return
+        # If this one cannot be read, the one before it must not be imported instead.
+        self.blog = None; self.entries = {}; self.list.clear(); self.preview.clear()
         try:
             self.blog = parse_feed(read_candidate(self.candidates[index])); self.entries = {e.source_id: e for e in self.blog.entries}
-            self.list.clear()
             for entry in self.blog.entries:
                 if entry.kind not in {"post", "page", "comment"}: continue
                 item = QListWidgetItem(f"{entry.kind.upper()}  ·  {entry.title or entry.author_name or entry.source_id}")
                 item.setData(Qt.UserRole, entry.source_id); item.setFlags(item.flags() | Qt.ItemIsUserCheckable); item.setCheckState(Qt.Checked); self.list.addItem(item)
             counts = self.blog.counts(); self.source_info.setText(f"{self.blog.title}\n{counts['post']} posts · {counts['page']} pages · {counts['comment']} comments")
             if self.list.count(): self.list.setCurrentRow(0)
-        except Exception as exc: QMessageBox.critical(self, "Could not read feed", str(exc))
+        except Exception as exc:
+            self.source_info.setText("This feed could not be read."); self.run_btn.setEnabled(False)
+            QMessageBox.critical(self, "Could not read feed", str(exc))
 
     def _preview(self, item, _old):
         if not item: return
@@ -184,20 +189,23 @@ class Window(QMainWindow):
         try:
             result = self._client().preflight(); compatible = result.get("compatible")
             self.status.setText(f"Mode: {result.get('site_mode')} · Content: {result.get('content_count')} · " + ("Ready." if result.get("import_authorized") else "Import authorization required."))
-            self.run_btn.setEnabled(bool(compatible and result.get("import_authorized") and self.blog))
+            self.run_btn.setEnabled(bool(compatible and result.get("import_authorized") and self.blog and not self.engine))
         except Exception as exc: self.status.setText(str(exc)); self.run_btn.setEnabled(False)
 
     def _run(self):
+        if self.engine or not self.blog: return
         selected = {self.list.item(i).data(Qt.UserRole) for i in range(self.list.count()) if self.list.item(i).checkState() == Qt.Checked}
         if not selected: QMessageBox.warning(self, "Nothing selected", "Select at least one post, page, or comment."); return
         profile = self.profile.currentData(); token = hashlib.sha256((self.blog.source_id + profile["site_url"]).encode()).hexdigest()[:20]
         job_dir = Path(snap_home.config_dir("blogger-flogger"), "jobs", token); job_dir.mkdir(parents=True, exist_ok=True)
-        self.store = JobStore(job_dir / "job.sqlite"); self.engine = ImportEngine(self.blog, self._client(), self.store,
+        # The owner may open another feed or pick another site meanwhile.
+        blog = self.blog; self._run_site = profile["site_url"]
+        self.store = JobStore(job_dir / "job.sqlite"); self.engine = engine = ImportEngine(blog, self._client(), self.store,
             preserve_published=self.preserve.isChecked(), fetch_media=self.media.isChecked(),
             on_progress=lambda d, t, m: self.bridge.progress.emit(d, t, m), on_log=self.bridge.log.emit)
         self.run_btn.setEnabled(False); self.activity.append("Import started.")
         def work():
-            try: self.bridge.finished.emit((self.engine.run(selected), job_dir))
+            try: self.bridge.finished.emit((engine.run(selected), job_dir, blog))
             except Exception as exc: self.bridge.failed.emit(str(exc))
         threading.Thread(target=work, daemon=True).start()
 
@@ -205,13 +213,17 @@ class Window(QMainWindow):
         self.progress.setValue(int(done * 100 / max(1, total))); self.activity.append(f"{done}/{total} — {message}")
 
     def _finished(self, payload):
-        result, job_dir = payload; self.engine = None; self.run_btn.setEnabled(True)
-        _manifest, report = write_report(job_dir, self.blog, result["summary"], self.blog.warnings)
+        result, job_dir, blog = payload; self.engine = None; self.run_btn.setEnabled(self._still_the_tested_site())
+        _manifest, report = write_report(job_dir, blog, result["summary"], [*result["not_imported"], *blog.warnings])
         self.activity.append(f"Finished. Report: {report}"); QMessageBox.information(self, "Flogging complete", f"Reconciliation: {result['summary']}\n\nReport:\n{report}")
         if self.store: self.store.close(); self.store = None
 
+    def _still_the_tested_site(self):
+        profile = self.profile.currentData() or {}
+        return bool(self.blog) and profile.get("site_url") == self._run_site
+
     def _failed(self, message):
-        self.engine = None; self.run_btn.setEnabled(True); self.activity.append("STOPPED — " + message); QMessageBox.critical(self, "Import stopped safely", message)
+        self.engine = None; self.run_btn.setEnabled(self._still_the_tested_site()); self.activity.append("STOPPED — " + message); QMessageBox.critical(self, "Import stopped safely", message)
         if self.store: self.store.close(); self.store = None
 
     def closeEvent(self, event):

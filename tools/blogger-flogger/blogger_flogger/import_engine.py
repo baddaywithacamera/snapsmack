@@ -16,6 +16,36 @@ from urllib.parse import urlparse
 from . import media_resolver
 
 
+class _Stopped(Exception):
+    """The owner stopped the import part way through one item."""
+
+
+class PictureUnavailable(RuntimeError):
+    """One picture could not be read, so its post must wait."""
+
+
+def _about_one_item(exc: Exception) -> bool:
+    return isinstance(exc, PictureUnavailable) or bool(getattr(exc, "item_only", False))
+
+
+def _replace_image(content: str, url: str, code: str, *, every: bool) -> tuple[str, int]:
+    """Put the site's picture code where the export has this picture.
+
+    Compares the decoded address: in HTML an "&" is written "&amp;".
+    """
+    done = 0
+
+    def swap(match):
+        nonlocal done
+        if (done and not every) or html.unescape(match.group(2)).strip() != url.strip():
+            return match.group(0)
+        done += 1
+        return code
+
+    content = re.sub(r"<img\b[^>]*?\bsrc\s*=\s*(['\"])(.*?)\1[^>]*>", swap, content, flags=re.I | re.S)
+    return content, done
+
+
 def _mysql_date(value: str) -> str:
     if not value:
         return ""
@@ -70,21 +100,22 @@ class ImportEngine:
             return content, ids
         for index, ref in enumerate(entry.media):
             if self.cancelled.is_set():
-                break
+                raise _Stopped()
             media_source = f"{entry.source_id}:media:{index}"
             remote = self.client.lookup(self.blog.source_id, "media", media_source)
             if remote.get("found"):
                 image_id = int(remote["mapping"]["destination_id"])
             else:
-                path, checksum, _mime = media_resolver.download(ref.url, tempdir)
+                try:
+                    path, checksum, _mime = media_resolver.download(ref.url, tempdir)
+                except Exception as exc:
+                    raise PictureUnavailable(f"picture {ref.url}: {exc}") from exc
                 result = self.client.upload_media(path, self.blog.source_id, media_source,
                                                   alt=ref.alt, source_checksum=checksum)
                 image_id = int(result.get("image_id") or result.get("asset_id"))
                 self.client.verify("media", image_id)
             ids.append(image_id)
-            pattern = re.compile(r"<img\b[^>]*\bsrc\s*=\s*(['\"])" + re.escape(ref.url)
-                                 + r"\1[^>]*>", re.I)
-            content, count = pattern.subn(f"[img:g{image_id}]", content, count=1)
+            content, count = _replace_image(content, ref.url, f"[img:g{image_id}]", every=False)
             if not count:
                 content += f"\n[img:g{image_id}]"
         return content, ids
@@ -100,6 +131,7 @@ class ImportEngine:
         parents = [e for e in chosen if e.kind in {"post", "page"}]
         comments = [e for e in chosen if e.kind == "comment"]
         total = len(parents) + len(comments); done = 0
+        not_imported = []
         with tempfile.TemporaryDirectory(prefix="blogger-flogger-") as tempdir:
             for entry in parents:
                 if self.cancelled.is_set():
@@ -112,15 +144,35 @@ class ImportEngine:
                                     destination_id=dest_id, message="Already imported")
                 else:
                     self.store.mark(entry.source_id, "running")
-                    content, image_ids = self._media_content(entry, tempdir)
+                    try:
+                        content, image_ids = self._media_content(entry, tempdir)
+                    except _Stopped:
+                        # Sent without the rest of its pictures it would count as
+                        # finished, and they would never follow.
+                        self.store.mark(entry.source_id, "pending", message="Stopped")
+                        break
+                    except Exception as exc:
+                        if not _about_one_item(exc):
+                            raise
+                        self._leave_out(entry, exc, not_imported)
+                        done += 1; self.on_progress(done, total, entry.title or entry.source_id)
+                        continue
                     body = {"source_site_id": self.blog.source_id, "source_type": entry.kind,
                             "source_id": entry.source_id, "source_checksum": entry.source_sha256,
                             "title": entry.title or "Untitled", "content": content,
                             "created_at": _mysql_date(entry.published), "slug": _slug(entry),
-                            "status": self._publication(entry), "tags": " ".join(entry.labels),
+                            "status": self._publication(entry),
+                            "tags": " ".join(entry.labels),
                             "bucket_image_ids": image_ids,
                             "featured_image_id": image_ids[0] if image_ids else None}
-                    result = self.client.create_post(body) if entry.kind == "post" else self.client.create_page(body)
+                    try:
+                        result = self.client.create_post(body) if entry.kind == "post" else self.client.create_page(body)
+                    except Exception as exc:
+                        if not _about_one_item(exc):
+                            raise
+                        self._leave_out(entry, exc, not_imported)
+                        done += 1; self.on_progress(done, total, entry.title or entry.source_id)
+                        continue
                     dtype = entry.kind; dest_id = int(result[f"{dtype}_id"])
                     self.client.verify(dtype, dest_id)
                     self._destinations[entry.source_id] = (dtype, dest_id)
@@ -131,7 +183,7 @@ class ImportEngine:
                 if self.cancelled.is_set():
                     break
                 prior = self._prior(entry)
-                parent = self._destinations.get(entry.parent_id)
+                parent = self._destinations.get(entry.parent_id) or self._earlier_parent(entry.parent_id)
                 if prior:
                     dtype, dest_id = prior
                     self.store.mark(entry.source_id, "verified", destination_type=dtype,
@@ -146,11 +198,34 @@ class ImportEngine:
                             "content": _comment_text(entry.content_html),
                             "created_at": _mysql_date(entry.published), "is_approved": 1,
                             "is_spam": 0}
-                    result = self.client.create_comment(body); dest_id = int(result["comment_id"])
+                    try:
+                        result = self.client.create_comment(body)
+                    except Exception as exc:
+                        if not _about_one_item(exc):
+                            raise
+                        self._leave_out(entry, exc, not_imported)
+                        done += 1; self.on_progress(done, total, entry.author_name or "Comment")
+                        continue
+                    dest_id = int(result["comment_id"])
                     self.client.verify("comment", dest_id)
                     self.store.mark(entry.source_id, "verified", destination_type="comment",
                                     destination_id=dest_id)
                 done += 1; self.on_progress(done, total, entry.author_name or "Comment")
-        return {"cancelled": self.cancelled.is_set(), "summary": self.store.summary()}
+        return {"cancelled": self.cancelled.is_set(), "summary": self.store.summary(),
+                "not_imported": not_imported}
+
+    def _earlier_parent(self, parent_id):
+        """The post a comment belongs to, when an earlier run brought it across."""
+        parent = next((e for e in self.blog.entries
+                       if e.source_id == parent_id and e.kind in {"post", "page"}), None)
+        return self._prior(parent) if parent else None
+
+    def _leave_out(self, entry, exc, not_imported):
+        """One item that cannot come across must not hold back the rest."""
+        name = entry.title or entry.author_name or entry.source_id
+        line = f"NOT IMPORTED: {entry.kind} '{name}': {exc}"
+        self.store.mark(entry.source_id, "failed", message=str(exc))
+        not_imported.append(line)
+        self.on_log(line)
 
 # ===== SNAPSMACK EOF =====

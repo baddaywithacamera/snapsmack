@@ -21,7 +21,8 @@ def execute(args):
         candidates = archive_reader.discover_archives(args.input)
         exports = []
         for cand in candidates:
-            raw, source_name, _media_root = archive_reader.read_candidate(cand)
+            raw, _media_root, _zip_path = archive_reader.read_candidate(cand)
+            source_name = cand.label
             blog = ghost_parser.parse_ghost_json(raw, source_name=source_name)
             entries = getattr(blog, "entries", []) or []
             exports.append({
@@ -32,8 +33,8 @@ def execute(args):
         return {"archives": exports, "count": len(exports)}
 
     if args.command == "jobs":
-        store = job_store.JobStore()
-        jobs = store.list_jobs() if hasattr(store, "list_jobs") else []
+        import snap_home
+        jobs = job_store.list_jobs(Path(snap_home.config_dir("ghosted"), "jobs"))
         return {"jobs": jobs, "count": len(jobs)}
 
     raise ValueError(f"Unknown command: {args.command}")

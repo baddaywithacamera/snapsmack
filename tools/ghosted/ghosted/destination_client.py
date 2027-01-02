@@ -35,7 +35,11 @@ def _site_scope(site_url):
 
 
 class DestinationError(RuntimeError):
-    pass
+    """`item_only`: the site is fine and refused this one thing."""
+
+    def __init__(self, message, *, item_only=False):
+        super().__init__(message)
+        self.item_only = item_only
 
 
 class DestinationClient:
@@ -48,7 +52,7 @@ class DestinationClient:
         self.api_key = api_key.strip()
         self.session = session or requests.Session()
         self.timeout = timeout
-        self._page_slug_cache: dict[str, int] | None = None
+        self._page_slug_cache: dict[str, dict] | None = None
 
     def _request(self, method, path, *, json_body=None, params=None, files=None, data=None):
         query = {"route": "bloggerflogger" + path, **(params or {})}
@@ -72,7 +76,9 @@ class DestinationClient:
         except ValueError as exc:
             raise DestinationError(f"Destination returned HTTP {response.status_code}, not JSON.") from exc
         if response.status_code >= 400 or payload.get("status") != "ok":
-            raise DestinationError(payload.get("message") or f"Destination returned HTTP {response.status_code}.")
+            raise DestinationError(
+                payload.get("message") or f"Destination returned HTTP {response.status_code}.",
+                item_only=response.status_code in {413, 415, 422})
         return payload
 
     def preflight(self):
@@ -83,7 +89,8 @@ class DestinationClient:
             "source_site_id": source_site_id, "source_type": source_type, "source_id": source_id,
         })
 
-    def find_by_slug(self, kind: str, slug: str) -> int | None:
+    def find_by_slug(self, kind: str, slug: str) -> dict | None:
+        """The post or page holding this address: its id, title and date."""
         if not slug:
             return None
         if kind == "post":
@@ -91,13 +98,13 @@ class DestinationClient:
             posts = res.get("posts") or []
             for p in posts:
                 if str(p.get("slug") or "").lower() == slug.lower():
-                    return int(p["id"])
+                    return p
             return None
         if kind == "page":
             if self._page_slug_cache is None:
                 res = self._request("GET", "/pages")
                 self._page_slug_cache = {
-                    str(pg.get("slug") or "").lower(): int(pg["id"])
+                    str(pg.get("slug") or "").lower(): pg
                     for pg in (res.get("pages") or []) if pg.get("slug") and pg.get("id")
                 }
             return self._page_slug_cache.get(slug.lower())

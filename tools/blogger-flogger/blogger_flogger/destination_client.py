@@ -39,7 +39,11 @@ def _site_scope(site_url):
 
 
 class DestinationError(RuntimeError):
-    pass
+    """`item_only`: the site is fine and refused this one thing."""
+
+    def __init__(self, message, *, item_only=False):
+        super().__init__(message)
+        self.item_only = item_only
 
 
 class DestinationClient:
@@ -71,7 +75,9 @@ class DestinationClient:
         except ValueError as exc:
             raise DestinationError(f"Destination returned HTTP {response.status_code}, not JSON.") from exc
         if response.status_code >= 400 or payload.get("status") != "ok":
-            raise DestinationError(payload.get("message") or f"Destination returned HTTP {response.status_code}.")
+            raise DestinationError(
+                payload.get("message") or f"Destination returned HTTP {response.status_code}.",
+                item_only=response.status_code in {413, 415, 422})
         return payload
 
     def preflight(self):

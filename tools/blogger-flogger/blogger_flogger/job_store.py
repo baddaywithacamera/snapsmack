@@ -82,4 +82,16 @@ class JobStore:
         rows = self.db.execute("SELECT state,COUNT(*) AS n FROM item_state GROUP BY state")
         return {row["state"]: row["n"] for row in rows}
 
+
+def list_jobs(root) -> list[dict]:
+    """Every saved import under `root`, with how many items are in each state."""
+    found = []
+    for path in sorted(Path(root).glob("*/job.sqlite")):
+        store = JobStore(path)
+        try:
+            found.append({"job": path.parent.name, "items": store.summary()})
+        finally:
+            store.close()
+    return found
+
 # ===== SNAPSMACK EOF =====

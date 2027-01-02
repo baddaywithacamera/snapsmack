@@ -229,6 +229,8 @@ class Window(QMainWindow):
         else:
             snap_creds.set_site(profile["site_url"], "api_key_bloggerflogger", key)
             self.status.setText("Key saved in the shared encrypted credential vault.")
+        # Otherwise choosing another site and coming back shows the old key.
+        self.profile.setItemData(self.profile.currentIndex(), {**profile, "api_key": key})
 
     def _choose(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -257,6 +259,11 @@ class Window(QMainWindow):
     def _feed_changed(self, index=0):
         if index < 0 or index >= len(self.candidates):
             return
+        # If this one cannot be read, the one before it must not be imported instead.
+        self.blog = None
+        self.entries = {}
+        self.list.clear()
+        self.preview.clear()
         try:
             raw, media_root, zip_path = read_candidate(self.candidates[index])
             self.blog = parse_ghost_json(
@@ -264,7 +271,6 @@ class Window(QMainWindow):
                 media_root=media_root, zip_path=zip_path,
             )
             self.entries = {e.source_id: e for e in self.blog.entries}
-            self.list.clear()
             for entry in self.blog.entries:
                 item = QListWidgetItem(f"{entry.kind.upper()}  ·  {entry.title} ({entry.slug})")
                 item.setData(Qt.UserRole, entry.source_id)
@@ -281,6 +287,8 @@ class Window(QMainWindow):
             if self.list.count():
                 self.list.setCurrentRow(0)
         except Exception as exc:
+            self.source_info.setText("This export could not be read.")
+            self.run_btn.setEnabled(False)
             QMessageBox.critical(self, "Could not read Ghost export", str(exc))
 
     def _preview(self, item, _old):
@@ -318,7 +326,8 @@ class Window(QMainWindow):
                 f"Mode: {result.get('site_mode')} · Content: {result.get('content_count')} · "
                 + ("Ready." if result.get("import_authorized") else "Import authorization required.")
             )
-            self.run_btn.setEnabled(bool(compatible and result.get("import_authorized") and self.blog))
+            self.run_btn.setEnabled(bool(compatible and result.get("import_authorized")
+                                         and self.blog and not self.engine))
         except Exception as exc:
             self.status.setText(str(exc))
             self.run_btn.setEnabled(False)
@@ -345,6 +354,8 @@ class Window(QMainWindow):
         )
 
     def _run(self):
+        if self.engine or not self.blog:
+            return
         selected = self._selected_ids()
         if not selected:
             QMessageBox.warning(self, "Nothing selected", "Select at least one post or page.")
@@ -353,9 +364,12 @@ class Window(QMainWindow):
         token = hashlib.sha256((self.blog.source_id + profile["site_url"]).encode()).hexdigest()[:20]
         job_dir = Path(snap_home.config_dir("ghosted"), "jobs", token)
         job_dir.mkdir(parents=True, exist_ok=True)
+        # The owner may open another export or pick another site meanwhile.
+        blog = self.blog
+        self._run_site = profile["site_url"]
         self.store = JobStore(job_dir / "job.sqlite")
-        self.engine = ImportEngine(
-            self.blog, self._client(), self.store,
+        self.engine = engine = ImportEngine(
+            blog, self._client(), self.store,
             preserve_published=self.preserve.isChecked(),
             fetch_media=self.media.isChecked(),
             on_progress=lambda d, t, m: self.bridge.progress.emit(d, t, m),
@@ -366,7 +380,7 @@ class Window(QMainWindow):
 
         def work():
             try:
-                self.bridge.finished.emit((self.engine.run(selected), job_dir))
+                self.bridge.finished.emit((engine.run(selected), job_dir, blog))
             except Exception as exc:
                 self.bridge.failed.emit(str(exc))
 
@@ -377,10 +391,11 @@ class Window(QMainWindow):
         self.activity.append(f"{done}/{total} — {message}")
 
     def _finished(self, payload):
-        result, job_dir = payload
+        result, job_dir, blog = payload
         self.engine = None
-        self.run_btn.setEnabled(True)
-        _manifest, report = write_report(job_dir, self.blog, result["summary"], self.blog.warnings)
+        self.run_btn.setEnabled(self._still_the_tested_site())
+        _manifest, report = write_report(
+            job_dir, blog, result["summary"], [*result["not_imported"], *blog.warnings])
         self.activity.append(f"Finished. Report: {report}")
         QMessageBox.information(
             self, "Ghosting complete",
@@ -390,9 +405,13 @@ class Window(QMainWindow):
             self.store.close()
             self.store = None
 
+    def _still_the_tested_site(self) -> bool:
+        profile = self.profile.currentData() or {}
+        return bool(self.blog) and profile.get("site_url") == self._run_site
+
     def _failed(self, message):
         self.engine = None
-        self.run_btn.setEnabled(True)
+        self.run_btn.setEnabled(self._still_the_tested_site())
         self.activity.append("STOPPED — " + message)
         QMessageBox.critical(self, "Import stopped safely", message)
         if self.store:
