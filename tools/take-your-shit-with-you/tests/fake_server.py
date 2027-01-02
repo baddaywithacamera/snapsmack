@@ -65,6 +65,7 @@ class FakeSite:
         'image_album_memberships':    'image_id',
         'post_category_memberships':  'post_id',
         'post_album_memberships':     'post_id',
+        'post_tags':                  'post_id',
     }
 
     def __init__(self, tables=None, media=None, *, site_uuid='site-abc',
@@ -87,7 +88,8 @@ class FakeSite:
         self.corrupt_digest_for = set()  # record types with a lying per-record hash
         self.fail_media_once   = set()   # (source, id) that 404s the first time
         self._failed_once      = set()
-        self.max_chunk         = 500
+        self.max_chunk         = 2000
+        self.never_heard_of    = {'post_tags'}   # as on a site before 0.7.1056D
 
     # -- helpers ------------------------------------------------------------
     def _id_col(self, rtype):
@@ -170,6 +172,10 @@ class FakeSite:
 
     def _a_stream(self, q, headers):
         rtype = (q.get('type') or [''])[0]
+        if rtype not in self.tables and rtype in self.never_heard_of:
+            return FakeResponse(status=400, json_body={
+                'ok': False, 'error': {'code': 'unknown_type', 'message': 'Unknown record type.',
+                                       'retryable': False}, 'request_id': 'test'})
         if rtype not in self.tables:
             return FakeResponse(lines=[
                 json.dumps({'record_type': rtype, 'supported': False,

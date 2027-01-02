@@ -324,7 +324,9 @@ function renderDone(rep) {
     head.textContent = "NOT COMPLETE.";
     head.className = "done-head err";
     sub.textContent = "Something expected did not arrive. Nothing has been deleted " +
-      "— run the export again against the same folder and it will fetch what is missing.";
+      "and what is missing is listed below." +
+      ((rep.media_missing || []).length
+        ? " Run the export again against the same folder and it will try the missing files again." : "");
   }
 
   const L = [];

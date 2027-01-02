@@ -774,8 +774,10 @@ class App(tk.Tk):
         else:
             self.l_done.config(text='NOT COMPLETE.', fg=TEXT_ERR)
             sub = ('Something expected did not arrive. Nothing has been deleted '
-                   '— run the export again against the same folder and it '
-                   'will fetch what is missing.')
+                   'and what is missing is listed below.')
+            if report.media_missing:
+                sub += (' Run the export again against the same folder and it '
+                        'will try the missing files again.')
         self.l_done_sub.config(text=sub)
 
         w = lambda t, tag=None: self._write(box, t, tag)      # noqa: E731

@@ -178,6 +178,63 @@ class EngineHarness(unittest.TestCase):
             return json.load(f)
 
 
+class EssayTagsAndSplitPagesTest(EngineHarness):
+
+    def _posts(self, engine):
+        folder = Path(engine.root) / 'content' / 'posts'
+        posts = [json.loads(p.read_text(encoding='utf-8')) for p in folder.glob('*.json')]
+        return {p['source']['id']: p for p in posts}
+
+    def test_an_essay_brings_its_own_tags(self):
+        self.site.tables['post_tags'] = [{'post_id': 11, 'tag_id': 20}]
+        _report, engine = self.run_export()
+        posts = self._posts(engine)
+        self.assertEqual(['grain'], posts[11]['tags'])
+        self.assertEqual([], posts[10]['tags'])
+
+    def test_an_older_site_is_not_asked_and_the_export_finishes(self):
+        report, engine = self.run_export()
+        self.assertTrue(report.complete, report.warnings)
+        self.assertNotIn('post_tags', [q.get('type') for a, q in self.site.requests if a == 'stream'])
+
+    def test_more_than_one_post_can_send_is_reported_without_a_promise(self):
+        self.site.tables['tags'] = [{'id': n, 'tag': f't{n}', 'slug': f't{n}'} for n in range(1, 2002)]
+        after = {'post_id': 11, 'tag_id': 7}
+        for extra in (2000, 2001):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as home:
+                self.site.tables['post_tags'] = [{'post_id': 10, 'tag_id': n} for n in range(1, extra + 1)] + [after]
+                engine = ee.ExportEngine(self.make_client(), home,
+                                         options=ee.ExportOptions(media_concurrency=1),
+                                         client_factory=self.make_client)
+                report = engine.run()
+                posts = self._posts(engine)
+                self.assertEqual(['t7'], posts[11]['tags'])      # the next post is still read
+                self.assertEqual(2000, len(posts[10]['tags']))
+                said = [w for w in report.warnings if w.startswith('post_tags')]
+                self.assertEqual(report.complete, extra == 2000)
+                self.assertEqual(len(said), extra - 2000)
+                if said:
+                    self.assertIn('more than 2,000', said[0])
+                    self.assertIn('will not fetch them', said[0])
+                    self.assertNotIn('re-run', said[0])
+
+    def test_a_page_ending_inside_a_list_loses_nothing(self):
+        self.site.tables['categories'] = [
+            {'id': n, 'cat_name': f'C{n}', 'cat_slug': f'c{n}', 'cat_description': None} for n in range(1, 6)]
+        rows = [{'image_id': i, 'cat_id': n} for i in (1, 2, 3) for n in range(1, 6)]
+        for size in (1, 2, 3, 5, 7, 14, 15, 16):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as home:
+                self.site.tables['image_category_memberships'] = list(rows)
+                engine = ee.ExportEngine(self.make_client(), home,
+                                         options=ee.ExportOptions(media_concurrency=1, chunk_size=size),
+                                         client_factory=self.make_client)
+                report = engine.run()
+                self.assertTrue(report.complete, report.warnings)
+                for p in (Path(engine.root) / 'content' / 'images').glob('*.json'):
+                    self.assertEqual([f'C{n}' for n in range(1, 6)],
+                                     json.loads(p.read_text(encoding='utf-8'))['categories'])
+
+
 class FullExportTests(EngineHarness):
 
     def setUp(self):
