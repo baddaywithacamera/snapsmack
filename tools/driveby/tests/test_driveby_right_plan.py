@@ -107,6 +107,25 @@ def test_revoke_reaches_the_grant_saved_beside_the_credentials_file(tmp_path):
     assert not get_drive_auth_state(store).linked and credentials.exists()
 
 
+@pytest.mark.parametrize("beside, kept", [("vault", False), ("another account", True)])
+def test_only_the_grant_that_was_revoked_is_removed(tmp_path, beside, kept):
+    credentials = tmp_path / "google.json"
+    credentials.write_text("{}", encoding="utf-8")
+    token = tmp_path / "google_token.json"
+    token.write_text(json.dumps({"token": "older", "refresh_token": beside}), encoding="utf-8")
+    store = Store({SHARED_GOOGLE_CREDS_KEY: str(credentials),
+                   SYBU_DRIVE_TOKEN_KEY: json.dumps({"token": "newer", "refresh_token": "vault"})})
+    sent = []
+    revoke = lambda: revoke_drive_grant(store, post_fn=lambda _u, data, **_k: sent.append(data["token"]) or Answer(200))
+    ok, msg = revoke()
+    assert ok and sent == ["vault"]
+    assert token.exists() is kept and ("Revoke again" in msg) is kept
+    assert get_drive_auth_state(store).linked is kept
+    if kept:
+        assert revoke()[0] and sent == ["vault", "another account"]
+        assert not token.exists() and not get_drive_auth_state(store).linked
+
+
 @pytest.mark.parametrize("error, gone", [("invalid_token", True), ("invalid_request", False)])
 def test_a_grant_already_gone_at_google_does_not_stay_pending_for_ever(error, gone):
     store = Store({SYBU_DRIVE_TOKEN_KEY: json.dumps({"refresh_token": "r"})})

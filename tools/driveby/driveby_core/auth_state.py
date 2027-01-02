@@ -216,6 +216,11 @@ def revoke_drive_grant(store, post_fn: Optional[Callable] = None) -> tuple[bool,
 
     store.set(SYBU_DRIVE_TOKEN_KEY, "")
     store.set(CRED_DRIVE_REVOKE_PENDING, "")
+    if plain and _extract_revoke_token(plain) != token:
+        # A different grant, perhaps another account: it was not revoked, so it stays.
+        return True, ("Drive grant revoked at Google and purged from shared vault. "
+                      "Another sign-in, saved by SMACK UP YOUR BACKUP, is still connected. "
+                      "Revoke again to end that one too.")
     if plain:
         try:
             os.remove(_suyb_token_file(credentials_path))
