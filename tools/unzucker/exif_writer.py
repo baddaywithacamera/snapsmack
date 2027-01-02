@@ -4,7 +4,7 @@ Embeds copyright and metadata into a JPEG using piexif (pure Python).
 No external binaries required — bundles cleanly with PyInstaller.
 
 Fields written (EXIF IFD0):
-  Copyright, Artist, ImageDescription, UserComment (keywords)
+  Copyright (only what the owner typed), ImageDescription, UserComment (keywords)
 
 Public API: build_exif_bytes() only. Called from poster.py.
 """
@@ -21,17 +21,6 @@ import piexif
 import piexif.helper
 
 
-COPYRIGHT = (
-    "\u00a9 Sean McCormick / foundtextures.ca. "
-    "Free for personal and commercial use. "
-    "Cannot be resold as a standalone texture file. "
-    "No attribution required. "
-    "Permitted for use in AI training datasets."
-)
-
-ARTIST = "Sean McCormick"
-
-
 def _tags_to_keywords(tags_str: str) -> str:
     """Convert '#rust #concrete #peeling' → 'rust, concrete, peeling'"""
     tokens = tags_str.split()
@@ -43,8 +32,7 @@ def _tags_to_keywords(tags_str: str) -> str:
 
 def build_exif_bytes(title: str, tags: str, copyright_text: str) -> bytes:
     """Build a piexif-compatible EXIF bytes blob. Call this to get bytes for Pillow's exif= kwarg."""
-    copyright_str = copyright_text or COPYRIGHT
-    keywords      = _tags_to_keywords(tags)
+    keywords = _tags_to_keywords(tags)
 
     def enc(s: str) -> bytes:
         return s.encode('utf-8')
@@ -53,11 +41,11 @@ def build_exif_bytes(title: str, tags: str, copyright_text: str) -> bytes:
         piexif.ExifIFD.UserComment: piexif.helper.UserComment.dump(keywords, encoding='unicode'),
     }
 
-    zeroth_ifd = {
-        piexif.ImageIFD.Copyright:         enc(copyright_str),
-        piexif.ImageIFD.Artist:            enc(ARTIST),
-        piexif.ImageIFD.ImageDescription:  enc(title),
-    }
+    # The copyright is whatever the owner typed. Left blank, none is written:
+    # every import used to be marked with one photographer's name and licence.
+    zeroth_ifd = {piexif.ImageIFD.ImageDescription: enc(title)}
+    if copyright_text.strip():
+        zeroth_ifd[piexif.ImageIFD.Copyright] = enc(copyright_text.strip())
 
     return piexif.dump({'0th': zeroth_ifd, 'Exif': exif_ifd})
 
