@@ -11,6 +11,7 @@ import logging
 from typing import Iterable
 
 import snap_creds
+import snap_home
 import snap_profiles
 try:
     import snap_native_creds
@@ -82,6 +83,17 @@ def connection_inventory(key_type: str = "sybu") -> tuple[list[dict], list[str]]
     return list_connections(key_type, skipped=skipped), skipped
 
 
+def _exact_site(site_url: str) -> tuple[str, str] | None:
+    """The scheme and exact address. Capitals in a folder's name matter:
+    /Alice and /alice can be two sites with two owners."""
+    raw = (site_url or "").strip()
+    try:
+        scheme = raw.split("://", 1)[0].lower() if "://" in raw else "https"
+        return scheme, snap_home.site_address(raw)
+    except ValueError:
+        return None
+
+
 def resolve(site_url: str = "", key_type: str = "sybu") -> dict | None:
     """Resolve an existing selection, or the sole discovered site.
 
@@ -89,9 +101,9 @@ def resolve(site_url: str = "", key_type: str = "sybu") -> dict | None:
     chosen URL.  This prevents an app from acting on the wrong blog.
     """
     rows = list_connections(key_type)
-    wanted = (site_url or "").rstrip("/").lower()
-    if wanted:
-        return next((r for r in rows if r["site_url"].rstrip("/").lower() == wanted), None)
+    if (site_url or "").strip():
+        wanted = _exact_site(site_url)
+        return next((r for r in rows if wanted and _exact_site(r["site_url"]) == wanted), None)
     return rows[0] if len(rows) == 1 else None
 
 # ===== SNAPSMACK EOF =====
