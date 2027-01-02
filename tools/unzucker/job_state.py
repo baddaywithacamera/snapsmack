@@ -226,7 +226,7 @@ class JobState:
         """
         import snap_home
         if self.uploaded and self.site_url:
-            return snap_home.site_address(self.site_url) == snap_home.site_address(site)
+            return snap_home.exact_site(self.site_url) == snap_home.exact_site(site)
         if self.site_url != site:
             self.site_url = site
             self.save()

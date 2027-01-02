@@ -147,6 +147,44 @@ def test_progress_saved_for_one_site_is_not_mixed_with_another(runs):
     assert saved.site_url == A and saved.uploaded == {2: 55}
 
 
+@pytest.mark.parametrize("address, same", [
+    ("http://one.test", False), ("https://ONE.test:443/", True)])
+def test_http_and_https_keep_separate_progress(address, same):
+    job = job_state.JobState("job", "folder", A)
+    job.record_uploaded(2, 55)
+    assert job.takes_uploads_to(address) is same
+
+
+def test_a_move_to_https_posts_nothing_twice():
+    """The site is asked what it already has, so the saved list is not needed."""
+    sent = []
+
+    class Moved(Client):
+        def check_posts(self, ids):
+            return {i: 100 + int(i) for i in ids}
+
+        def __getattr__(self, name):
+            sent.append(name)
+            raise AssertionError(name)
+
+    s = session(site="http://one.test")
+    for n in range(4):
+        s.job.record_uploaded(n, 100 + n)
+    s.client, s.site_data = Moved(A, "k"), SimpleNamespace(categories={}, albums={})
+    s.start_migration()
+    finish(s)
+    assert sent == []
+    assert s.status == {n: "skip" for n in range(4)}
+    assert job_state.JobState.find_for_folder("folder").uploaded == {n: 100 + n for n in range(4)}
+
+
+def test_an_unreadable_saved_address_does_not_stop_the_run():
+    job = job_state.JobState("job", "folder", "https://")
+    job.record_uploaded(2, 55)
+    assert job.takes_uploads_to(A) is False
+    assert job.uploaded == {2: 55}
+
+
 def test_a_job_with_nothing_uploaded_takes_the_site_it_is_posted_to(runs):
     s = session(site="")
     s.connect(B, "k")
