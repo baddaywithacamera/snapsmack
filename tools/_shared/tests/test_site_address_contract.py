@@ -122,6 +122,21 @@ def test_profile_save_waits_for_replacement_key_readback(scratch_profiles, monke
     assert snap_profiles.load_by_site(ROOT)["api_key"] == "replacement"
 
 
+def test_a_saved_connection_is_found_by_its_exact_folder(scratch_profiles):
+    upper, lower = ROOT.rstrip("/") + "/Alice", ROOT.rstrip("/") + "/alice"
+    for name, site in (("Upper", upper), ("Lower", lower), ("Top", ROOT)):
+        snap_profiles.save({"name": name, "site_url": site, "api_key": name})
+    for name, site in (("Upper", upper), ("Lower", lower + "/"), ("Top", ROOT)):
+        found = snap_connections.resolve(site)
+        assert (found["name"], found["api_key"]) == (name, name)
+    # Capitals in the domain never matter. A folder nobody saved is not guessed.
+    assert snap_connections.resolve(upper.replace("example", "EXAMPLE"))["name"] == "Upper"
+    assert snap_connections.resolve(ROOT.rstrip("/") + "/ALICE") is None
+    assert snap_connections.resolve(lower.replace("https://", "http://")) is None
+    assert snap_connections.resolve("https://") is None
+    assert snap_connections.resolve("") is None       # three sites: never a guess
+
+
 def test_inventory_reports_one_damaged_profile_and_lists_the_others(scratch_profiles, caplog):
     path = Path(snap_home.profiles_dir()) / "member.example.test.json"
     original = json.dumps({"schema": 1, "name": "Damaged Site", "site_url": ROOT,
