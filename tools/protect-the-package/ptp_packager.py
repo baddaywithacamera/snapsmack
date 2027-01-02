@@ -539,6 +539,31 @@ def finalize_fedistructure(zip_path: str, public_key: Optional[str]) -> bytes:
     return fedup
 
 
+def _replace_together(moves: list[tuple[Path, Path]], stale: list[Path]) -> None:
+    """Put every new file in place and take the stale ones away, or change nothing."""
+    aside, placed = [], []
+    try:
+        for path in [target for _, target in moves] + stale:
+            if path.exists():
+                old = path.with_name(path.name + ".ptp-old")
+                os.replace(path, old)
+                aside.append((old, path))
+        for source, target in moves:
+            os.replace(source, target)
+            placed.append(target)
+    except OSError:
+        for target in placed:
+            target.unlink(missing_ok=True)
+        for old, path in aside:
+            os.replace(old, path)
+        raise
+    for old, _ in aside:
+        try:
+            old.unlink()
+        except OSError:
+            pass  # the new set is complete; only a leftover copy stays behind
+
+
 def build_release_from_git(
     repo_path: str,
     git_ref: str,
@@ -604,15 +629,16 @@ def build_release_from_git(
                                 raise ValueError(f"Publication draft is inconsistent: {destination}") from None
                     result.publication_dir = str(destination)
 
-            # Signed manifests beside the ZIP describe the one being replaced.
-            if output.is_file() and sha256_file(str(output)) != sha256_file(str(package)):
-                for stale in (".release.json", ".release-v2.json"):
-                    output.with_name(output.name + stale).unlink(missing_ok=True)
-            os.replace(package, output)
+            moves = [(package, output)]
             if distribution == "fedistructure":
                 fedup_out = output.with_name(f"{output.name}.fedup.php")
-                os.replace(staged_fedup, fedup_out)
+                moves.append((staged_fedup, fedup_out))
                 result.fedup_path = str(fedup_out)
+            # Signed manifests beside the ZIP describe the one being replaced.
+            stale = []
+            if output.is_file() and sha256_file(str(output)) != sha256_file(str(package)):
+                stale = [output.with_name(output.name + end) for end in (".release.json", ".release-v2.json")]
+            _replace_together(moves, stale)
             result.zip_path = zip_dest
             return result
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
