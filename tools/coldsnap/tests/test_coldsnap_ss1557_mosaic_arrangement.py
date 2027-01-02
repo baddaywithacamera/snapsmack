@@ -96,6 +96,48 @@ def test_right_click_mirrors_save_position_changes_without_reordering_ids(monkey
         mode.close()
 
 
+def test_picker_buttons_move_included_photo_and_disable_at_boundaries(monkeypatch, tmp_path):
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
+    _app()
+    paths = _photos(tmp_path)
+    mode = TakeMode(lambda: {})
+    mode._bucket = [O.DraftImage(local_path=path, original_path=path) for path in paths]
+
+    def exercise(dialog):
+        buttons = {button.text(): button for button in dialog.findChildren(QPushButton)}
+        earlier, later = buttons["Move earlier"], buttons["Move later"]
+        preview = dialog._mosaic_preview
+
+        def assert_order(order):
+            assert dialog._mosaic_checked_indices() == order
+            assert [path for _, path, _ in preview._tiles] == [paths[i] for i in order]
+            assert len(_wait_for_preview(preview)) == len(order)
+
+        assert not earlier.isEnabled() and later.isEnabled()
+        dialog._mosaic_tiles[1].click()
+        assert not earlier.isEnabled() and not later.isEnabled()
+        dialog._mosaic_tiles[0].click()
+        dialog._mosaic_tiles[0].click()
+        assert_order([0, 2, 3])
+
+        later.click()
+        assert_order([2, 0, 3])
+        assert earlier.isEnabled() and later.isEnabled()
+        later.click()
+        assert_order([2, 3, 0])
+        assert earlier.isEnabled() and not later.isEnabled()
+        earlier.click()
+        assert_order([2, 0, 3])
+        assert len(dialog._mosaic_tiles) == 4
+
+    try:
+        result = _run_dialog(monkeypatch, mode, [0, 1, 2, 3], "asymmetric", exercise)
+        assert result[0] == [3, 1, 4]
+        assert [image.local_path for image in mode._bucket] == paths
+    finally:
+        mode.close()
+
+
 def test_three_photo_reverse_mirrors_the_existing_preset(monkeypatch, tmp_path):
     monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
     _app()
