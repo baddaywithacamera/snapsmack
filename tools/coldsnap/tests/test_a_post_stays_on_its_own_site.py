@@ -103,6 +103,14 @@ def test_an_opened_post_is_not_sent_to_another_site(take):
     assert session.load_draft(draft.draft_id).status == O.ST_READY
 
 
+def test_the_same_address_over_http_is_another_site(take):
+    mode, session, _config = take
+    plain = A.replace("https:", "http:")
+    result, sent = _send(session, _opened(mode, session), plain)
+    assert sent == [] and not result.ok
+    assert A in result.message and plain in result.message
+
+
 def test_an_opened_post_still_updates_its_own_site(take):
     mode, session, _config = take
     result, sent = _send(session, _opened(mode, session), A + "/")

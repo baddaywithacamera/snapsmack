@@ -1939,11 +1939,13 @@ class SmacktalkPoster:
                     "The draft is safe. Pick the right site at the top, then use "
                     "Open published… to open the post again, or to attach this "
                     "draft to it."))
-            if snap_home.site_address(owner) != snap_home.site_address(self.base_url):
+            if snap_home.exact_site(owner) != snap_home.exact_site(self.base_url):
+                here, there = snap_home.site_name(self.base_url), snap_home.site_name(owner)
+                if here == there:               # only http or https differs
+                    here, there = self.base_url, owner
                 return SyncResult(False, cancelled=True, message=(
-                    f"Not sent: this edits a post on {snap_home.site_name(owner)}, "
-                    f"but {snap_home.site_name(self.base_url)} is selected. Pick "
-                    f"{snap_home.site_name(owner)} at the top, then send again."))
+                    f"Not sent: this edits a post on {there}, but {here} is "
+                    f"selected. Pick {there} at the top, then send again."))
         if not (draft.title or "").strip():
             return SyncResult(False, message="a SMACKTALK post needs a title")
         body_text, wire_mode = self._wire_body(draft)
