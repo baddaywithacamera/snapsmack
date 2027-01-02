@@ -459,6 +459,90 @@ class ResumeTests(EngineHarness):
         self.assertEqual(second.media_missing, [])
 
 
+    def test_a_downloaded_photo_that_has_gone_is_fetched_again(self):
+        self.site.fail_media_once.add(('image', 2))
+        first, _ = self.run_export()
+        ledger = Path(first.root, '.tyswy', 'media-ledger.ndjson').read_text('utf-8')
+        gone = Path(first.root, *json.loads(ledger.splitlines()[0])['path'].split('/'))
+        gone.unlink()
+        second, _ = self.run_export()
+        self.assertTrue(second.complete, second.mismatches)
+        self.assertTrue(gone.is_file())
+
+    def test_stop_while_the_packages_are_written_is_a_stop(self):
+        import wordpress_adapter
+        import threading
+        from unittest import mock
+        cancel, real = threading.Event(), wordpress_adapter.generate
+
+        def stopped(*args, **kw):
+            cancel.set()
+            return real(*args, **kw)
+
+        engine = ee.ExportEngine(self.make_client(), self.tmp.name, cancel_event=cancel,
+                                 options=ee.ExportOptions(media_concurrency=1),
+                                 client_factory=self.make_client)
+        with mock.patch.object(wordpress_adapter, 'generate', stopped):
+            with self.assertRaises(ee.Cancelled):
+                engine.run()
+        self.assertFalse(engine.state.data['completed'])
+
+
+class OneSiteTests(unittest.TestCase):
+    """Every download comes from the connected site, whatever the box says now."""
+
+    def _engine_from(self, start):
+        made = []
+
+        class Engine:
+            def __init__(self, client, dest, **kw):
+                made.append(ee.ExportEngine(client, dest, **kw))
+
+            def run(self):
+                raise ee.Cancelled()
+
+        start(Engine)
+        return made[0]
+
+    def _all_connected(self, engine):
+        other = engine._spawn_client()
+        self.assertEqual((other.site_url, other.api_key), ('https://one.test', 'key-one'))
+
+    def test_the_windows_program(self):
+        import queue
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        import main
+        box = lambda v: NS(get=lambda: v)                        # noqa: E731
+        with tempfile.TemporaryDirectory() as dest:
+            w = mock.MagicMock()
+            w.client = tc.TyswyClient('https://one.test', 'key-one')
+            w.v_url, w.v_key, w.v_dest = box('https://two.test'), box('key-two'), box(dest)
+            w.v_thumbs = w.v_wp = w.v_zip = box(False)
+            w.v_conc, w.cfg, w.events = box(2), {}, queue.Queue()
+
+            def start(engine):
+                with mock.patch.object(main, 'ExportEngine', engine):
+                    main.App._on_start(w)
+                    w.worker.join(10)
+            self._all_connected(self._engine_from(start))
+
+    def test_the_linux_program(self):
+        import importlib.util
+        from unittest import mock
+        path = Path(__file__).resolve().parents[2] / 'linux' / 'take-your-shit-with-you' / 'app.py'
+        spec = importlib.util.spec_from_file_location('tyswy_linux_app', path)
+        app = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(app)
+        app.S.client = tc.TyswyClient('https://one.test', 'key-one')
+        with tempfile.TemporaryDirectory() as dest, mock.patch.object(app, '_save_settings'):
+            def start(engine):
+                with mock.patch.object(app, 'ExportEngine', engine):
+                    app.start_export('https://two.test', 'key-two', dest, {})
+                    app.S.worker.join(10)
+            self._all_connected(self._engine_from(start))
+
+
 class FilenameTests(unittest.TestCase):
 
     def test_hostile_titles_cannot_escape_the_folder(self):

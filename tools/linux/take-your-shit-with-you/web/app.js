@@ -174,6 +174,13 @@ function renderManifest(m) {
 }
 
 /* ---- PACK MY SHIT: start the export -------------------------------------- */
+let stopped = false;
+function offerBack() {
+  stopped = true;
+  $("#b-cancel").disabled = false;
+  $("#b-cancel").textContent = "BACK";
+}
+
 async function onStart() {
   const dest = $("#f-dest").value.trim();
   if (!dest) { alert("Choose a folder for the archive first."); return; }
@@ -189,6 +196,7 @@ async function onStart() {
   $("#bar").style.width = "0%";
   $("#b-cancel").disabled = false;
   $("#b-cancel").textContent = "STOP";
+  stopped = false;
   setStageTitle("PACK YOUR SHIT");
   showScreen("progress");
   startPolling();
@@ -239,14 +247,13 @@ function handleEvent(ev) {
       break;
     case "cancelled":
       stopPolling();
-      $("#b-cancel").disabled = true;
-      $("#b-cancel").textContent = "STOPPED";
+      offerBack();
       logLine(box, "Stopped. Your completed downloads are safe. Reconnect to resume.", "warn");
       alert("Stopped. Your completed downloads are safe.\n\nPoint the tool at the same folder to carry on.");
       break;
     case "failed":
       stopPolling();
-      $("#b-cancel").disabled = true;
+      offerBack();
       onFailed(ev);
       break;
     case "zipped":
@@ -273,6 +280,7 @@ function titleCase(s) { return s.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w
 
 /* ---- STOP ---------------------------------------------------------------- */
 async function onCancel() {
+  if (stopped) { setStageTitle("PACKING LIST"); showScreen("connect"); return; }
   if (!confirm("Everything already downloaded and verified is kept. Point the " +
       "tool at the same folder later and it carries on from where it stopped.\n\nStop now?")) return;
   $("#b-cancel").disabled = true;

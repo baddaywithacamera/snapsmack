@@ -381,22 +381,21 @@ def start_export(url, key, dest, options):
         courtesy_wordpress=bool(options.get('courtesy_wordpress', True)),
         compress=bool(options.get('compress', False)))
 
-    url2 = (url or '').strip()
-    key2 = (key or '').strip()
-    allow_http = bool(S.cfg.get('allow_http'))
+    # The connected site. The address box can have been edited since, and every
+    # download has to come from the same site.
+    client = S.client
 
     _emit('log', message=f'TAKE YOUR SHIT WITH YOU v{BUILD_VERSION}', tag='accent')
     _emit('log', message=f'Destination: {dest}')
+    _emit('log', message=f'Site: {client.site_url}')
 
     def work():
         try:
             engine = ExportEngine(
-                S.client, dest, options=opts, app_version=BUILD_VERSION,
+                client, dest, options=opts, app_version=BUILD_VERSION,
                 on_progress=lambda s, m, f: _emit('progress', stage=s, message=m, frac=f),
                 on_log=lambda m: _emit('log', message=m),
-                cancel_event=S.cancel_evt,
-                client_factory=lambda: TyswyClient(
-                    url2, key2, app_version=BUILD_VERSION, allow_http=allow_http))
+                cancel_event=S.cancel_evt)
             report = engine.run()
             S.report = report
             _emit('finished', report=report.to_dict())

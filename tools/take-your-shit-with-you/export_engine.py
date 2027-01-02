@@ -726,7 +726,8 @@ class ExportEngine:
                       'contains your data but NOT your photographs.')
             return
         self.state.set_stage('media')
-        done  = self.state.media_done()
+        # A file the ledger lists but the folder no longer holds is fetched again.
+        done  = {k: e for k, e in self.state.media_done().items() if self._still_there(e)}
         plan  = [p for p in self.media_plan
                  if ExportState.media_key(p[0], p[1], p[2]) not in done]
         already = len(self.media_plan) - len(plan)
@@ -817,6 +818,13 @@ class ExportEngine:
         self.state.flush()
         self.report.media_files = counter['n']
         self.report.media_bytes = counter['bytes']
+
+    def _still_there(self, entry):
+        try:
+            path = contained_local_path(self.root, entry.get('path') or '')
+        except ValueError:
+            return True             # not ours to judge; named in a warning below
+        return os.path.isfile(path) and os.path.getsize(path) == _as_int(entry.get('bytes'))
 
     def _spawn_client(self):
         if self._client_factory:
@@ -1057,6 +1065,7 @@ class ExportEngine:
             except Cancelled:
                 raise
             except Exception as e:                      # an adapter must never
+                self._check_cancel()                    # STOP is not a fault
                 self.warn(f'The WordPress courtesy package could not be built '  # break the canonical
                           f'({e}). Your canonical archive is unaffected — the '   # archive
                           'courtesy files can be regenerated from it at any time.')
@@ -1072,6 +1081,7 @@ class ExportEngine:
             except Cancelled:
                 raise
             except Exception as e:                      # same rule as WordPress:
+                self._check_cancel()
                 self.warn(f'The Ghost courtesy package could not be built '   # an adapter never
                           f'({e}). Your canonical archive is unaffected — the '  # breaks the archive
                           'courtesy files can be regenerated from it at any time.')
