@@ -8,7 +8,7 @@ import {
 } from './profiles.js';
 import {
     createSession, dirtyCount, markDirty, clearDirty,
-    addConflicts, removeConflict,
+    addConflicts, removeConflict, rememberOriginals, revertPhoto,
     saveSession, listSessions, loadSession, deleteSession
 } from './session.js';
 import {
@@ -887,11 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!id || !state.session) return;
         const p = state.session.photos.find(ph => ph.id === id);
         if (!p) return;
-        p.title       = p._orig_title       ?? p.title;
-        p.description = p._orig_description ?? p.description;
-        p.category_id = p._orig_category_id ?? p.category_id;
-        p.sort_order  = p.original_sort;
-        p.dirty       = false;
+        revertPhoto(p);
         openEditPanel(id);
         renderSortGrid();
     });
@@ -1013,11 +1009,13 @@ async function resolveConflict(photoId, action) {
                 title:      p.title,
                 description: p.description,
                 category_id: p.category_id,
+                color_mode:  p.color_mode || '',
                 force:       true,
             }];
             await state.api.batchUpdate(updates);
             const sent = updates[0];
-            if (['sort_order', 'title', 'description', 'category_id'].every(k => p[k] === sent[k])) {
+            if (['sort_order', 'title', 'description', 'category_id'].every(k => p[k] === sent[k])
+                && (p.color_mode || '') === sent.color_mode) {
                 clearDirty(session, [photoId]);
             }
             removeConflict(session, photoId);
@@ -1028,12 +1026,20 @@ async function resolveConflict(photoId, action) {
         }
     } else if (action === 'take-theirs') {
         if (p && conflict?.theirs_snapshot) {
+            // Saved before the site's colour choice was kept: another push brings it.
+            const colour = conflict.theirs_snapshot.color_mode ?? p._orig_color_mode;
+            if (colour === undefined) {
+                toast('Not changed. Push again first to get the live version.', 'error');
+                return;
+            }
             p.title       = conflict.theirs_snapshot.title;
             p.description = conflict.theirs_snapshot.description;
             p.category_id = conflict.theirs_snapshot.category_id;
             p.sort_order  = conflict.theirs_snapshot.sort_order;
             p.modified_at = conflict.theirs_snapshot.modified_at;
             p.original_modified_at = conflict.theirs_snapshot.modified_at;
+            p.color_mode  = colour;
+            rememberOriginals(p);
             p.dirty       = false;
         }
         removeConflict(session, photoId);

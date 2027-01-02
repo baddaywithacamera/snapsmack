@@ -31,6 +31,8 @@ function page() {
         return queue;
       }
       if (during[name]) during[name]();
+      if (name === 'sync_preview') return { count: 1, deletes: 0, sites: ['https://one.test'] };
+      if (name === 'sync_run') return { ok: 1, fail: 0, note: '' };
       if (name === 'pull_all') return { note: '', errors: [] };
       return state();
     } } });
@@ -82,6 +84,18 @@ async function main() {
     if (fails) await p.run('reloadQueue()');
     assert.equal(p.saved.a, 'last words');
     assert.deepEqual(p.into, ['s1']);
+  }
+
+  // Comments cannot be changed while they are being sent, whether or not it works.
+  for (const fails of [false, true]) {
+    const p = page();
+    await p.run('boot()');
+    p.run('askConfirm = async () => true');
+    let locked;
+    p.during.sync_run = () => { locked = p.get('#queue').inert; if (fails) throw new Error('no'); };
+    await p.run('onSync()');
+    assert.equal(locked, true, 'a decision could be changed while it was sent');
+    assert.ok(!p.get('#queue').inert, 'the queue stayed locked');
   }
 
   // No name chosen means the site's own reply name, as on Windows.
