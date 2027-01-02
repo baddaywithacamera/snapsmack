@@ -557,9 +557,13 @@ def thumb_signature(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 900)
         st = os.stat(path)
     except OSError:
         return ""
-    return "|".join(str(v) for v in (
-        os.path.abspath(path), st.st_mtime_ns, st.st_size,
-        im.focus_x, im.focus_y, im.zoom, sq_size, asp_max))
+    made_from = [os.path.abspath(path), st.st_mtime_ns, st.st_size,
+                 im.focus_x, im.focus_y, im.zoom, sq_size, asp_max]
+    # A draft can hold a thumbnail made before see-through parts became white
+    # (SS-2132), so any file that can have them is made once more.
+    if not path.lower().endswith((".jpg", ".jpeg")):
+        made_from.append("white")
+    return "|".join(str(v) for v in made_from)
 
 
 def image_thumbs_current(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 900) -> bool:

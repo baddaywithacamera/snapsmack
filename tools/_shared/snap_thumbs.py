@@ -52,6 +52,23 @@ _NATIVE_THUMB_OPTIONS = {
 }
 
 
+def _without_gaps(im) -> PILImage.Image:
+    """The photo as RGB, its see-through parts white (SS-2132).
+
+    A JPEG has no see-through parts. Dropping them showed whatever colour the
+    file happened to hold underneath, mostly black. White is what the site's
+    own framed tiles and slicer use.
+    """
+    palette = getattr(im, 'palette', None)
+    if not (im.mode in ('LA', 'La', 'PA', 'RGBA', 'RGBa') or 'transparency' in im.info
+            or im.mode == 'P' and palette is not None and palette.mode.endswith('A')):
+        return im.convert('RGB')
+    seen = im.convert('RGBA')
+    flat = PILImage.new('RGB', seen.size, (255, 255, 255))
+    flat.paste(seen, mask=seen.getchannel('A'))
+    return flat
+
+
 def generate_thumbs(
     src_path: str,
     *,
@@ -102,8 +119,7 @@ def generate_thumbs(
                 if profile[16:20] == b'RGB ':
                     save_options['icc_profile'] = profile
             # Match GD: operate on raw stored pixels (no EXIF transpose).
-            mode = 'RGB' if output_format == 'JPEG' else 'RGBA'
-            src = im.convert(mode)
+            src = _without_gaps(im) if output_format == 'JPEG' else im.convert('RGBA')
             if preserve_format:
                 src.info.clear()  # Only the explicitly selected colour profile goes out.
     except Exception:
