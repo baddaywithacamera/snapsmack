@@ -184,6 +184,11 @@ class SourcePane(QWidget):
             QMessageBox.warning(self, "WordPress URL", "The WordPress address must start with https:// — "
                                 "the application password would otherwise cross the network in the clear.")
             return False
+        if url != sp_config.get("wp_url"):
+            # The numbers in the list are the earlier blog's.
+            self._posts, self._draft_by_wp = [], {}
+            self.list.clear()
+            self.page_lbl.setText("")
         sp_config.set("wp_url", url)
         sp_config.set("wp_user", self.wp_user.text().strip())
         try:
@@ -274,7 +279,7 @@ class SourcePane(QWidget):
         show = self.show_combo.currentData() or "all"
         self.list.clear()
         for p in self._posts:
-            rec = sp_db.get_post(int(p["id"]))
+            rec = sp_db.get_post(int(p["id"]), p)
             done = bool(rec and rec["snap_post_id"])
             if show == "todo" and done:
                 continue
@@ -321,12 +326,11 @@ class SourcePane(QWidget):
         def work():
             try:
                 full = wp_client.get_post(wp_id)
-                profile = sp_config.get_migration_profile(self.wp_url.text().strip())
+                profile = sp_config.get_migration_profile(sp_config.get("wp_url"))
                 draft = wp_source.draft_from_wp(
                     full, workdir, on_progress=self._bridge.progress.emit, profile=profile)
                 draft.destination_url = str(destination_url or "").rstrip("/")
-                existing = sp_db.get_post(wp_id)
-                destination_id = int(existing["snap_post_id"] or 0) if existing else 0
+                destination_id = sp_db.moved_to(sp_db.get_post(wp_id, full), destination_url)
                 if not destination_id and hasattr(self, "existing_destination_lookup"):
                     destination_id = int(self.existing_destination_lookup(
                         draft.slug, draft.destination_type) or 0)
@@ -343,9 +347,6 @@ class SourcePane(QWidget):
         if isinstance(result, Exception):
             self._say(f"Not pulled: {result}", theme.DANGER)
             return
-        existing = sp_db.get_post(wp_id)
-        if existing and existing["snap_post_id"]:
-            result.remote_post_id = int(existing["snap_post_id"])
         self._draft_by_wp[wp_id] = result.draft_id
         sp_db.upsert_post(wp_id, wp_title=result.title, wp_slug=result.slug,
                           wp_date=result.post_date, wp_type=result.destination_type,
