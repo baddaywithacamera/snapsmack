@@ -97,8 +97,11 @@ def _insecure_reason(base_url: str) -> str:
 def _api_url(site_url: str, route: str) -> str:
     parts = urlsplit(site_url if '://' in site_url else 'https://' + site_url)
     scheme = parts.scheme or 'https'
-    netloc = parts.netloc or parts.path
-    return urlunsplit((scheme, netloc, '/api.php', 'route=' + route, ''))
+    # A site can be in a folder of a shared domain. The key goes to that site only.
+    folder = parts.path.rstrip('/')
+    if folder.lower().endswith('.php'):
+        folder = folder.rsplit('/', 1)[0]
+    return urlunsplit((scheme, parts.netloc, folder + '/api.php', 'route=' + route, ''))
 
 
 def probe(site_url: str, key: str, route: str, timeout: int = 15) -> int:
