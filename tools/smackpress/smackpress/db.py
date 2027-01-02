@@ -4,8 +4,9 @@ SmackPress — db.py
 Local SQLite helpers for tracking migration state.
 
 Records belong to one WordPress blog: the one set as wp_url, unless a caller
-names another. A record from before the blog was kept is used only for a post
-with the same number, slug and date.
+names another. A record from before the blog was kept is shown for a post with
+the same number, slug and date, but a copied blog has those too. So it never
+decides which destination post is replaced; only the destination can say that.
 
 # ===== SNAPSMACK EOF =====
 """
@@ -52,9 +53,10 @@ def upsert_post(wp_id: int, **fields) -> None:
     if not known and "wp_slug" in fields:
         old = _old_record(con, wp_id, {"slug": fields["wp_slug"], "date": fields.get("wp_date")})
         if old is not None:
-            fields = {**{k: old[k] for k in old.keys() if k != "wp_id"}, **fields}
+            fields = {**{k: old[k] for k in old.keys() if k != "wp_id"}, **fields, "from_old": 1}
     elif not known and _old_record(con, wp_id, None) is not None:
         # A note about a post nobody has named: it stays with the old record.
+        fields.pop("from_old", None)
         con.execute(f"UPDATE posts SET {', '.join(f'{k}=?' for k in fields)} WHERE wp_id=?",
                     [*fields.values(), wp_id])
         con.commit()
@@ -82,8 +84,11 @@ def get_post(wp_id: int, source: dict | None = None) -> sqlite3.Row | None:
 
 
 def moved_to(record, destination: str) -> int:
-    """The post's number on this destination, or 0 when it went elsewhere."""
+    """The post's number on this destination, or 0 when it went elsewhere or the
+    record cannot say which blog it came from."""
     if not record or not record["snap_post_id"]:
+        return 0
+    if "wp_site" not in record.keys() or record["from_old"]:
         return 0
     import snap_home
     base = re.sub(r"(/post/[^/?#]*|/page\.php\?.*|/\?p=\d+)/?$", "", record["snap_url"] or "")
@@ -97,7 +102,8 @@ def mark_migrated(wp_id: int, snap_post_id: int, snap_url: str) -> None:
     upsert_post(wp_id,
                 snap_post_id=snap_post_id,
                 snap_url=snap_url,
-                migrated_at=now)
+                migrated_at=now,
+                from_old=0)
 
 
 def mark_hidden(wp_id: int) -> None:

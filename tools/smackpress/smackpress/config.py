@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS site_posts (
     hidden_at       TEXT    DEFAULT NULL,
     notes           TEXT    DEFAULT '',
     wp_type         TEXT    DEFAULT 'post',
+    from_old        INTEGER DEFAULT 0,  -- 1: copied from `posts`, so its blog is a guess
     PRIMARY KEY (wp_site, wp_id)
 );
 

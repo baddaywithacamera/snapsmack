@@ -101,10 +101,33 @@ def test_an_older_record_is_used_only_for_the_same_post(pane, monkeypatch):
     _old(HELLO_A, 501)
     config.set("wp_url", B)
     assert not _pull(pane, monkeypatch, HELLO_B).remote_post_id
+    assert db.get_post(1)["snap_post_id"] is None
     config.set("wp_url", A)
-    assert _pull(pane, monkeypatch, HELLO_A).remote_post_id == 501
+    _pull(pane, monkeypatch, HELLO_A)
+    assert db.get_post(1)["snap_post_id"] == 501       # still shown as moved
     con = config.get_db()
     assert tuple(con.execute("SELECT snap_post_id, notes FROM posts").fetchone()) == (501, "print size")
+
+
+def test_an_older_record_never_picks_the_post_to_replace(pane, monkeypatch):
+    """A copy of blog A has the same number, slug and date."""
+    _old(HELLO_A, 501)
+    config.set("wp_url", B)
+    for _again in range(2):
+        assert not _pull(pane, monkeypatch, HELLO_A).remote_post_id
+    # The destination itself can still say the post is there.
+    pane.existing_destination_lookup = lambda slug, _kind: 501 if slug == "hello-world" else 0
+    config.set("wp_url", A)
+    assert _pull(pane, monkeypatch, HELLO_A).remote_post_id == 501
+    db.mark_migrated(1, 501, f"{SNAP}/post/hello-world")
+    del pane.existing_destination_lookup
+    assert _pull(pane, monkeypatch, HELLO_A).remote_post_id == 501
+
+
+def test_an_older_record_can_still_be_marked_moved():
+    _old(HELLO_A, 501)
+    db.mark_migrated(1, 502, f"{SNAP}/post/hello-world")
+    assert db.get_post(1)["snap_post_id"] == 502
 
 
 def test_a_new_address_clears_the_earlier_blogs_list(pane):
@@ -120,7 +143,7 @@ def test_a_new_address_clears_the_earlier_blogs_list(pane):
 @pytest.mark.parametrize("url", [
     f"{SNAP}/post/a", f"{SNAP}/page.php?slug=a", f"{SNAP}/page.php?id=5", f"{SNAP}/?p=5"])
 def test_the_destination_is_read_from_every_kind_of_link(url):
-    record = {"snap_post_id": 5, "snap_url": url}
+    record = {"wp_site": A, "from_old": 0, "snap_post_id": 5, "snap_url": url}
     assert db.moved_to(record, SNAP + "/") == 5
     assert db.moved_to(record, "https://snap.test") == 0
 
