@@ -154,7 +154,7 @@ class Window(QMainWindow):
         self._window_settings=QSettings("SnapSmack", "GET YOUR SHIT SORTED")
         geometry=self._window_settings.value("window/normal_geometry")
         if geometry:self.restoreGeometry(geometry)
-        self.profiles=[]; self.profile=None; self.api=None; self.mode=""; self.meta={"categories":[],"albums":[]}; self.photos=[]; self.original={}; self.busy=False; self.cancel=False; self.gram_loaded=0; self.gram_site="";self.organizer_page_size=180;self.organizer_member_page=0;self.organizer_tray_page=0
+        self.profiles=[]; self.profile=None; self.api=None; self.mode=""; self.meta={"categories":[],"albums":[]}; self.photos=[]; self.original={}; self.busy=False; self.cancel=False; self.gram_loaded=0; self.gram_site="";self.audit_site="";self.organizer_page_size=180;self.organizer_member_page=0;self.organizer_tray_page=0
         self.worker=Worker(); self.worker.done.connect(self.done); self.worker.failed.connect(self.failed); self.worker.progress.connect(self.on_progress)
         self.build(); self.load_profiles()
         help_action=QAction("Help",self); help_action.setShortcut(QKeySequence.HelpContents); help_action.triggered.connect(self.show_help); self.addAction(help_action)
@@ -295,13 +295,18 @@ class Window(QMainWindow):
         self.profile=self.site.itemData(i) if i>=0 else None; self.api=API(self.profile) if self.profile and self.profile.get("api_key") else None; p=self.profile or {}; self.name.setText(p.get("name","")); self.url.setText(p.get("site_url","")); self.key.setText(p.get("api_key","")); self.status.setText("● Site selected" if self.api else ("● Run Discover Fleet" if self.profile else "Choose a site")); self.library_status()
         if old_site!=p.get("site_url"):
             self.photos=[];self.original={};self.photo_list.clear();self.gram.clear();self.gram_site="";self.gram_loaded=0
+            # Nothing found on, or written for, the last site may act on this one.
+            self.audit.clear();self.audit_site="";self.prompt.clear();self.audit_count()
+            self.organizer_photos={};self.organizer_member_page=0;self.organizer_tray_page=0
+            if not self.profile:self.meta={"categories":[],"albums":[]};self.fill_meta()
+            self.render_organizer_tray();self.render_organizer()
             self.gram_empty.setText("Open Grid to load this site's published posts." if self.api else "Choose a site to load its published posts.")
             _,cached_meta=self.local() if self.profile else ({},{})
             self.mode=(p.get("extras") or {}).get("gyss_site_mode") or cached_meta.get("site_mode") or ""
             self.configure_mode()
             self.cat.setCurrentIndex(0);self.alb.setCurrentIndex(0)
             if self.pages.currentIndex()==1 and self.profile:self.show_page(1)
-            if self.pages.currentIndex()==2:self.load_organizer()
+            if self.pages.currentIndex()==2 and self.profile:self.load_organizer()
             if self.pages.currentIndex()==3 and self.api:self.load_grid()
     def configure_mode(self):
         gram=self.mode=="carousel"
@@ -401,7 +406,7 @@ class Window(QMainWindow):
             fields=[key for key,box in ai_fields.items() if box.isChecked()]
             if not fields:QMessageBox.information(dialog,"Choose AI fields","Select at least one field for AI enrichment.");return
             action="Replace its AI-supported details" if replace_ai.isChecked() else "Fill its missing details"
-            if QMessageBox.question(dialog,"Enrich this photograph?",action+" with one paid AI call?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:api.enrich(photo["id"],"",fields,replace_ai.isChecked(),replace_ai.isChecked()),refill)
+            if QMessageBox.question(dialog,"Enrich this photograph?",f"{action} on\n{site_url}?\n\nThis makes one paid AI call.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:api.enrich(photo["id"],"",fields,replace_ai.isChecked(),replace_ai.isChecked()),refill)
         def save_one(advance=False):
             data=values();valid_tag=r"#(?:[A-Za-z][A-Za-z0-9_]{0,49}|[0-9][0-9A-Fa-f]{5})"
             if data["hashtags"] and any(not re.fullmatch(valid_tag,token) for token in data["hashtags"].split()):QMessageBox.warning(dialog,"Invalid hashtags","Use # before each tag, separated by spaces.");return
@@ -669,6 +674,9 @@ class Window(QMainWindow):
                     self.worker.progress.emit("Loading local thumbnails",n,max(len(selected),1))
             return {"rows":selected,"total":total,"thumbs":thumbs}
         def loaded(result):
+            if not self.still_on(site_url):
+                if self.profile and self.pages.currentIndex()==1:self.show_page(1)
+                return
             if not result["rows"]:
                 QMessageBox.information(self,"Library is empty","Sync this site first, or clear the filters.");return
             self.photos=result["rows"]; self.photo_subset_total=result["total"]
@@ -807,7 +815,7 @@ class Window(QMainWindow):
         if complete_skipped:notes.append(f"{complete_skipped} already complete will be skipped.")
         if local_only:notes.append(f"{local_only} local-only photograph(s) without a site ID will be skipped.")
         detail=("\n"+"\n".join(notes)) if notes else ""
-        if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?{detail}\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s) on\n{self.profile['site_url']}?{detail}\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         self.cancel=False;self.sort_stop.setEnabled(True);self.sort_enrich.setEnabled(False);api=self.api;site_url=self.profile["site_url"]
         restore_ids={item.data(Qt.UserRole)["id"] for item in selected}
         def work():
@@ -960,6 +968,7 @@ class Window(QMainWindow):
         api=self.api;site_url=self.profile["site_url"]
         def after(r):
             if not self.still_on(site_url):return
+            self.audit_site=site_url
             self.prompt.setPlainText(r.get("prompt",self.prompt.toPlainText()));self.audit.clear(); wanted={k for k,w in self.fields.items() if w.isChecked()}
             rows=[x for x in r.get("images",r.get("items",[])) if not wanted or wanted.issubset(set(x.get("missing",[])))]
             for x in rows:
@@ -970,11 +979,13 @@ class Window(QMainWindow):
             if not rows:QMessageBox.information(self,"Nothing matched","No photographs are missing all of the selected fields.")
         self.run(lambda:self._audit_with_thumbs(api,site_url),after)
     def enrich(self):
+        if not self.require_api():return
+        if self.audit_site!=self.profile["site_url"]:QMessageBox.information(self,"Scan this site first","Scan the selected site, then check the photographs to enrich.");return
         selected=[self.audit.item(i).data(Qt.UserRole) for i in range(self.audit.count()) if self.audit.item(i).checkState()==Qt.Checked];ids=[x["id"] for x in selected];fields=[k for k,w in self.fields.items() if w.isChecked()]
         if not ids or not fields:return
         prompt=self.prompt.toPlainText().strip()
         if not prompt:QMessageBox.information(self,"Prompt needed","Scan the site and provide an image-enrichment prompt first.");return
-        if QMessageBox.question(self,"Paid AI calls",f"Process {len(ids)} images one at a time?\n\nThis makes up to {len(ids)} paid AI calls using the provider configured on this site. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        if QMessageBox.question(self,"Paid AI calls",f"Process {len(ids)} images one at a time on\n{self.profile['site_url']}?\n\nThis makes up to {len(ids)} paid AI calls using the provider configured on this site. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         overwrite=self.overwrite.isChecked();force=self.force.isChecked();self.cancel=False;self.stop.setEnabled(True);api=self.api;site_url=self.profile["site_url"]
         def work():
             out=[]

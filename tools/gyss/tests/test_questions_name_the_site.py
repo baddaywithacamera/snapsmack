@@ -104,15 +104,27 @@ def enrich(win):
     item.setCheckState(Qt.Checked)
     item.setData(Qt.UserRole, {"id": 1})
     win.audit.addItem(item)
+    win.audit_site = FIRST
     for box in win.fields.values():
         box.setChecked(True)
     win.prompt.setPlainText("Describe it")
     win.enrich()
 
 
-NAMED = [organize, grid, carousel, main_publish]
+def enrich_selected(win):
+    photo = {"id": 1}
+    win.photo_list.clear()
+    item = QListWidgetItem("1")
+    item.setData(Qt.UserRole, photo)
+    win.photo_list.addItem(item)
+    win.original = {1: dict(photo)}
+    item.setSelected(True)
+    win.enrich_sort_photo()
+
+
+NAMED = [organize, grid, carousel, main_publish, enrich, enrich_selected]
 WRITES = [(organize, "batch"), (grid, "gram_order"), (carousel, "gram_carousel"),
-          (main_publish, "batch"), (enrich, "enrich")]
+          (main_publish, "batch"), (enrich, "enrich"), (enrich_selected, "enrich")]
 
 
 @pytest.mark.parametrize("action", NAMED)
@@ -193,4 +205,92 @@ def test_a_late_answer_is_not_shown_under_another_site(window, monkeypatch, read
         after(result)
     assert shown == []
     assert window.test_second.calls == []
+
+
+@pytest.fixture
+def two_sites(window, monkeypatch):
+    """The real site list and the real switch, with both sites' clients faked."""
+    clients = {FIRST: window.test_first, SECOND: window.test_second}
+    monkeypatch.setattr(gyss_qt, "API", lambda profile: clients[profile["site_url"]])
+    window.site.blockSignals(True)
+    window.site.clear()
+    window.site.addItem("Choose a site", None)
+    for url in (FIRST, SECOND):
+        window.site.addItem(url, {"name": "", "site_url": url, "api_key": "k"})
+    window.site.setCurrentIndex(1)
+    window.site.blockSignals(False)
+    window.site_changed(1)
+    window.test_queued.clear()
+    return window
+
+
+def scan_first(win):
+    win.test_first.audit = lambda: {"prompt": "First's instructions",
+                                    "images": [{"id": 77, "missing": list(win.fields)}]}
+    for box in win.fields.values():
+        box.setChecked(True)
+    win.scan()
+    job, after = win.test_queued.pop()
+    after(job())
+    win.check_audit(True)
+    assert win.audit.count() == 1
+
+
+@pytest.mark.parametrize("index", [0, 2])
+def test_checked_photos_do_not_follow_a_switch(two_sites, index):
+    scan_first(two_sites)
+    two_sites.site.setCurrentIndex(index)
+    two_sites.test_queued.clear()
+    assert two_sites.audit.count() == 0
+    assert two_sites.prompt.toPlainText() == ""
+    assert two_sites.audit_summary.text().startswith("0 ")
+    two_sites.enrich()
+    assert two_sites.test_asked == [] and two_sites.test_queued == []
+    assert two_sites.test_second.calls == []
+
+
+def test_a_list_from_another_site_is_refused_even_if_it_is_still_there(two_sites):
+    scan_first(two_sites)
+    two_sites.profile, two_sites.api = {"site_url": SECOND, "api_key": "k"}, two_sites.test_second
+    two_sites.enrich()
+    assert two_sites.test_asked == [] and two_sites.test_queued == []
+
+
+def test_scanned_photos_can_be_enriched_on_their_own_site(two_sites):
+    scan_first(two_sites)
+    two_sites.enrich()
+    assert f"\n{FIRST}?" in two_sites.test_asked[0]
+    job, _after = two_sites.test_queued.pop()
+    job()
+    assert "enrich" in two_sites.test_first.calls
+
+
+@pytest.mark.parametrize("index", [0, 2])
+def test_category_and_album_edits_do_not_follow_a_switch(two_sites, index):
+    two_sites.organizer_photos = {77: {"id": 77, "organization_dirty": True}}
+    two_sites.site.setCurrentIndex(index)
+    two_sites.test_queued.clear()
+    two_sites.publish_organization()
+    assert two_sites.test_asked == [] and two_sites.test_queued == []
+
+
+@pytest.mark.parametrize("page", range(6))
+def test_choosing_no_site_works_on_every_page(two_sites, page):
+    two_sites.pages.setCurrentIndex(page)
+    two_sites.site.setCurrentIndex(0)
+    assert two_sites.profile is None
+
+
+def test_saved_photos_loaded_late_are_not_shown_under_another_site(two_sites):
+    index, _meta = two_sites.paths(FIRST)
+    os.makedirs(os.path.dirname(index), exist_ok=True)
+    with open(index, "w", encoding="utf-8") as handle:
+        json.dump({"images": {"77": {"id": 77, "title": "first"}}}, handle)
+    two_sites.browse_local()
+    job, after = two_sites.test_queued.pop()
+    result = job()
+    assert [row["id"] for row in result["rows"]] == [77]
+    two_sites.site.setCurrentIndex(2)
+    after(result)
+    assert two_sites.photos == [] and two_sites.photo_list.count() == 0
 # ===== SNAPSMACK EOF =====
