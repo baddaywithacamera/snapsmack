@@ -121,6 +121,17 @@ def test_a_new_address_under_the_same_name_is_another_site(window, sites, monkey
             (window.restore_path, window.kit_path, window.media_path)] == ["", "", ""]
 
 
+@pytest.mark.parametrize("other, same", [
+    ("http://example.test/one", False),
+    ("https://example.test/one/", True),
+    ("HTTPS://Example.test:443/one", True),
+])
+def test_http_and_https_are_two_sites(other, same):
+    saved = {"name": "one", "site_url": "https://example.test/one"}
+    edited = {"name": "one", "site_url": other}
+    assert (profile_manager.which_site(saved) == profile_manager.which_site(edited)) is same
+
+
 def test_pulled_cloud_settings_are_not_put_in_another_site(window, monkeypatch):
     later = Later()
     monkeypatch.setattr(settings_mod, "run_in_thread", later)

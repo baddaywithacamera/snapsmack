@@ -221,12 +221,7 @@ def which_site(profile) -> tuple:
     """
     import snap_home
     profile = profile or {}
-    address = str(profile.get("site_url", "") or "").strip()
-    try:
-        address = snap_home.site_address(address)
-    except ValueError:
-        pass                    # no site yet, or a half-typed address
-    return str(profile.get("name", "") or ""), address
+    return str(profile.get("name", "") or ""), snap_home.exact_site(profile.get("site_url", ""))
 
 
 def load_profile(name: str) -> Optional[Dict]:

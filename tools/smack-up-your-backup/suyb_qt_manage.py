@@ -742,7 +742,7 @@ class ManagePage(QWidget):
                     set_status(self.status_lbl,
                                f"Downloaded to {done[0]}. Not opened in Restore because you "
                                f"switched sites: it was picked for "
-                               f"{' — '.join(part for part in asked_for if part) or 'no site'}.",
+                               f"{' — '.join(part.split('://')[-1] for part in asked_for if part) or 'no site'}.",
                                "warn")
                 elif self._listening("restoreRequested(QString)"):
                     self.restoreRequested.emit(done[0])
