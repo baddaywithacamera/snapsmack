@@ -20,25 +20,24 @@ def execute(args):
     import config
     import heartbeat_client
 
-    sites = config.load_sites() if hasattr(config, "load_sites") else []
-    if not sites:
-        import snap_profiles
-        sites = [p for p in snap_profiles.list_profiles() if p.get("site_url")]
+    # The same list and the same key the window uses.
+    skipped = []
+    sites = config.load_fleet(skipped=skipped)
 
     if args.command == "sites":
-        out = [{"name": s.get("name", ""), "site_url": s.get("site_url", "")} for s in sites]
-        return {"sites": out, "count": len(out)}
+        out = [{"name": s.get("name", ""), "site_url": s["url"]} for s in sites]
+        return {"sites": out, "count": len(out), "not_loaded": skipped}
 
     if args.command == "check":
         needle = (args.site or "").strip().lower()
         targets = [
             s for s in sites
             if not needle
-            or needle in str(s.get("site_url", "")).lower()
+            or needle in s["url"].lower()
             or needle in str(s.get("name", "")).lower()
         ]
         results = [asdict(heartbeat_client.probe(s, timeout=args.timeout)) for s in targets]
-        return {"sites": results, "count": len(results)}
+        return {"sites": results, "count": len(results), "not_loaded": skipped}
 
     raise ValueError(f"Unknown command: {args.command}")
 

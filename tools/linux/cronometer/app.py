@@ -51,10 +51,11 @@ SEV_STYLE = {
     hb.SEV_FAILED:  ("#FF3E3E", "FAILED"),
     hb.SEV_NA:      ("#777777", "N/A"),
     hb.SEV_OFFLINE: ("#FF3E3E", "OFFLINE"),
+    hb.SEV_PARKED:  ("#777777", "PARKED"),
 }
 # Legend order + rollup order, matching the tkinter legend row.
 _LEGEND_ORDER = [hb.SEV_OK, hb.SEV_STALE, hb.SEV_UNKNOWN,
-                 hb.SEV_FAILED, hb.SEV_OFFLINE, hb.SEV_NA]
+                 hb.SEV_FAILED, hb.SEV_OFFLINE, hb.SEV_NA, hb.SEV_PARKED]
 
 
 app = snap_blink.App(tool="cronometer", title="CRONOMETER",
@@ -96,6 +97,20 @@ def _health_dict(site, health):
             "version": "",
             "summary": health.error or "offline",
             "summary_colour": _sev_style(hb.SEV_FAILED)[0],
+            "jobs": [],
+        }
+
+    if health.maintenance:
+        return {
+            "url": site["url"],
+            "name": site["name"],
+            "online": True,
+            "overall": overall,
+            "overall_colour": ocolour,
+            "overall_word": oword,
+            "version": health.version or "",
+            "summary": "maintenance mode — parked",
+            "summary_colour": ocolour,
             "jobs": [],
         }
 
