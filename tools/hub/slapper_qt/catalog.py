@@ -2,6 +2,7 @@
 
 import atexit
 import os
+import uuid
 import shutil
 import tempfile
 import time
@@ -207,14 +208,40 @@ class Catalog:
                 continue
             changes = operation.get("changes", [])
             reversed_changes = []
+            wanted = {os.path.normcase(source) for source, _target in changes}
+            missing, waiting = [], []
             try:
+                # A batch can hand one photograph the name another one had. Those
+                # step aside first, so each original name is free to go back to.
                 for source, target in reversed(changes):
                     if not os.path.exists(target):  # a renamed folder counts
-                        raise FileNotFoundError(target)
+                        missing.append(target)
+                        continue
+                    current = target
+                    if os.path.normcase(target) in wanted:
+                        current = os.path.join(
+                            os.path.dirname(target),
+                            f".snap-undo-{uuid.uuid4().hex}{os.path.splitext(target)[1]}")
+                        os.rename(target, current)
+                    waiting.append((source, target, current))
+                # Names nobody else has taken go first; a file that is not part
+                # of this batch keeps its name and ours gets a number.
+                waiting.sort(key=lambda item: os.path.exists(item[0]))
+                while waiting:
+                    source, target, current = waiting[0]
                     restored = photo_manager.unique_path(source)
-                    photo_manager.atomic_move(target, restored, prefix=".snap-undo-")
+                    photo_manager.atomic_move(current, restored, prefix=".snap-undo-")
                     reversed_changes.append((target, restored))
+                    waiting.pop(0)
+                if missing:
+                    raise FileNotFoundError(missing[0])
             finally:
+                for _source, target, current in waiting:
+                    if current != target and os.path.exists(current):
+                        kept = photo_manager.unique_path(target)
+                        os.rename(current, kept)
+                        if kept != target:
+                            reversed_changes.append((target, kept))
                 if reversed_changes:
                     self.move_paths(reversed_changes)
                 photo_manager.save_versioned(

@@ -90,10 +90,60 @@ def test_a_batch_rename_that_reuses_a_name(library, tmp_path, monkeypatch):
     first = _photo(library, tmp_path, "1.jpg", "First", 1)
     second = _photo(library, tmp_path, "2.jpg", "Second", 2)
     monkeypatch.setattr(library, "_selected_photo_paths", lambda: [second, first])
+    before = sorted(os.listdir(tmp_path))
     _typed(monkeypatch, "{n}")       # 2.jpg becomes 1.jpg and 1.jpg becomes 2.jpg
     library._batch_rename_selected()
     assert _details(library, first) == (2, ["Second"], True)
     assert _details(library, second) == (1, ["First"], True)
+    library._undo_file_operation()
+    assert sorted(os.listdir(tmp_path)) == before
+    assert _details(library, first) == (1, ["First"], True)
+    assert _details(library, second) == (2, ["Second"], True)
+
+
+def _swapped(library, folder, monkeypatch):
+    first = _photo(library, folder, "1.jpg", "First", 1)
+    second = _photo(library, folder, "2.jpg", "Second", 2)
+    third = _photo(library, folder, "x.jpg", "Third", 3)
+    monkeypatch.setattr(library, "_selected_photo_paths", lambda: [second, first, third])
+    _typed(monkeypatch, "{n}")       # 2 becomes 1, 1 becomes 2 and x becomes 3
+    library._batch_rename_selected()
+    return first, second, third
+
+
+def test_undo_leaves_another_file_that_took_the_name(library, tmp_path, monkeypatch):
+    first, second, third = _swapped(library, tmp_path, monkeypatch)
+    with open(third, "wb") as other:
+        other.write(b"not part of the batch")
+    library._undo_file_operation()
+    assert open(third, "rb").read() == b"not part of the batch"
+    assert _details(library, first) == (1, ["First"], True)
+    assert _details(library, second) == (2, ["Second"], True)
+    assert _details(library, str(tmp_path / "x_2.jpg")) == (3, ["Third"], True)
+
+
+def test_undo_puts_the_rest_back_when_one_photograph_is_gone(library, tmp_path, monkeypatch):
+    first, second, third = _swapped(library, tmp_path, monkeypatch)
+    os.remove(tmp_path / "3.jpg")
+    library._undo_file_operation()
+    assert _details(library, first) == (1, ["First"], True)
+    assert _details(library, second) == (2, ["Second"], True)
+    assert not [name for name in os.listdir(tmp_path) if name.startswith(".snap")]
+
+
+def test_an_undo_that_fails_part_way_leaves_no_hidden_file(library, tmp_path, monkeypatch):
+    _swapped(library, tmp_path, monkeypatch)
+    from slapper_qt import catalog
+
+    def refuse(*_args, **_kwargs):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(catalog.photo_manager, "atomic_move", refuse)
+    library._undo_file_operation()
+    here = str(tmp_path / "1.jpg"), str(tmp_path / "2.jpg")
+    assert _details(library, here[0]) == (2, ["Second"], True)
+    assert _details(library, here[1]) == (1, ["First"], True)
+    assert not [name for name in os.listdir(tmp_path) if name.startswith(".snap")]
 
 
 # ===== SNAPSMACK EOF =====
