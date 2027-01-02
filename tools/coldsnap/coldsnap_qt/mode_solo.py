@@ -23,7 +23,7 @@ import snap_library
 from sumna_post import SumnaConnection, SoloPoster, InsecureTransportError
 
 from . import theme
-from .widgets import (Accordion, Card, build_rail, hint, field_label,
+from .widgets import (Accordion, Card, breakable, build_rail, hint, field_label,
                       big_button, thumb_label, load_pixmap)
 from .body_editor import BodyEditor
 from .drafts_panel import BatchRail, default_draft_row
@@ -129,6 +129,9 @@ class SoloMode(QWidget):
         for picker in (self.cat_edit, self.album_edit):
             picker.setEditable(True)
             picker.setInsertPolicy(QComboBox.NoInsert)
+            # Two share the rail, so neither may grow to fit its longest name.
+            picker.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            picker.setMinimumContentsLength(6)
             picker.addItem("")
         grid.addWidget(self.cat_edit, 1, 0)
         grid.addWidget(self.album_edit, 1, 1)
@@ -206,7 +209,7 @@ class SoloMode(QWidget):
         if not p:
             return
         self._image_path = p
-        self.path_lbl.setText(os.path.basename(p))
+        self.path_lbl.setText(breakable(os.path.basename(p)))
         self.photo_sec.header.setText(f"PHOTO — {os.path.basename(p)}")
         if not self.title_edit.text().strip():
             self.title_edit.setText(os.path.splitext(os.path.basename(p))[0])
@@ -218,7 +221,7 @@ class SoloMode(QWidget):
         self._editing_id = draft.draft_id
         cover = draft.cover()
         self._image_path = cover.local_path if cover else ""
-        self.path_lbl.setText(os.path.basename(self._image_path) or "No photo yet.")
+        self.path_lbl.setText(breakable(os.path.basename(self._image_path)) or "No photo yet.")
         self.photo_sec.header.setText(
             f"PHOTO — {os.path.basename(self._image_path)}" if self._image_path
             else "PHOTO — none yet")
