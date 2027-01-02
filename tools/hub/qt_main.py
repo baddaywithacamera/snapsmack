@@ -12,7 +12,7 @@ from datetime import datetime
 
 import requests
 
-from PySide6.QtCore import QObject, QSettings, QThread, Qt, QTimer, Signal, Slot
+from PySide6.QtCore import QEvent, QObject, QSettings, QThread, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog,
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu,
@@ -257,6 +257,7 @@ class ToolCard(QFrame):
     def __init__(self, name, description, paths, parent=None):
         super().__init__(parent); self.setObjectName("tool"); self.setFixedHeight(82); self.setMinimumWidth(0)
         self.inert = not paths
+        self.paths = paths
         self.exe = None if self.inert else core._find_exe(paths)
         self.name = name
         self.target = paths[0] if paths else None
@@ -283,8 +284,40 @@ class ToolCard(QFrame):
         self.row.addWidget(self.launch)
         self._refresh_build()
 
+    def _build_files(self):
+        """Date and size of every file this card's text comes from."""
+        slot = core._tool_slot(self.target)
+        files = [self.exe]
+        if slot:
+            try:
+                state = core._pending_builds().state_dir
+            except (OSError, ValueError):
+                return None
+            files += [state / slot / "installed.json", state / slot / "pending.json"]
+            if self.unnamed:   # only this can give an unknown build its name
+                files.append(state / "catalog.json")
+        seen = []
+        for path in files:
+            try:
+                info = os.stat(path) if path else None
+            except OSError:
+                info = None
+            seen.append((str(path), info and (info.st_mtime_ns, info.st_size)))
+        return seen
+
+    def refresh_if_changed(self):
+        """Read the build again, but only when one of its files has changed (SS-1682)."""
+        if self.inert:
+            return
+        self.exe = core._find_exe(self.paths)
+        if self.build_files is None or self._build_files() != self.build_files:
+            self._refresh_build()
+
     def _refresh_build(self):
         slot = core._tool_slot(self.target)
+        self.unnamed = False
+        # Taken first: a file that changes while it is being read is read again.
+        self.build_files = self._build_files()
         detail = self.description
         pending = None
         if slot:
@@ -297,6 +330,8 @@ class ToolCard(QFrame):
                 elif state == 'matched':
                     detail += f" · {record['version']} · {record['commit'][:8]} · matched by fingerprint"
                 elif state == 'unknown':
+                    self.unnamed = True
+                    self.build_files = self.build_files and self.build_files + self._build_files()[3:]
                     # Never show the exe's own hash in the commit slot (SS-1891).
                     file_version = core._read_pe_version(self.exe)
                     detail += " · ⚠ unknown build, not recorded"
@@ -308,6 +343,7 @@ class ToolCard(QFrame):
                     detail += f" · {pending['version']} ready"
             except (OSError, ValueError):
                 detail += " · build record unavailable"
+                self.build_files = None   # could not be read: try again next time
         self.sub.setText(detail)
         self.launch.setText("OPEN" if (self.exe or pending or self.inert) else "MISSING")
         self.launch.setEnabled(bool(self.exe or pending or self.inert))
@@ -725,6 +761,14 @@ class Window(QMainWindow):
         self.show()
         self.raise_()
         self.activateWindow()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        # A build installed while SNAP HQ stays open shows when you come back to it.
+        if event.type() == QEvent.ActivationChange and self.isActiveWindow():
+            for section in getattr(self, "launch_sections", ()):
+                for card in section.cards:
+                    card.refresh_if_changed()
 
     def closeEvent(self, event):
         if not self.isMinimized():
