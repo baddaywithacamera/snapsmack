@@ -200,9 +200,44 @@ ROUTER);
 
     // ── a new photo dragged to the front before the cover is taken out ───────
     $front = $post('front', 2);
-    $edit($front, ['add:second.jpg', 'front:2', 'remove:1', 'save']);
+    $r = $edit($front, ['add:second.jpg', 'cover', 'front:2', 'cover', 'remove:1', 'save', 'cover']);
     $now = $holds($front);
-    $check('the post still has one cover', array_column($now, 1) === [1, 0] && $now[0][0] === 'front1.jpg', json_encode($now));
+    $check('the new photo moved to the front is the cover after one save',
+        array_column($now, 1) === [1, 0] && $now[1][0] === 'front1.jpg' && $now[0][0] !== 'front0.jpg', json_encode($now));
+    $check('and it says so before and after saving', $r['cover'] === [[0], [0], [0]], json_encode($r['cover']));
+
+    // ── a cover chosen elsewhere, such as the Light Table ────────────────────
+    $chosen = static function (string $slug, int $photos, int $cover) use ($post, $pdo): int {
+        $id = $post($slug, $photos);
+        $pdo->exec("UPDATE snap_post_images SET is_cover=(sort_position={$cover}) WHERE post_id={$id}");
+        return $id;
+    };
+    $names = static fn(array $now): array => array_map(static fn($p) => $p[1] ? "[{$p[0]}]" : $p[0], $now);
+    $cases = [
+        // what is done to three photos whose cover is the third => the result
+        ['a small save keeps it',                    [],                         ['0.jpg', '1.jpg', '[2.jpg]']],
+        ['moving other photos about keeps it',       ['move:0,1'],               ['1.jpg', '0.jpg', '[2.jpg]']],
+        ['another photo moved to the front is it',   ['front:1'],                ['[1.jpg]', '0.jpg', '2.jpg']],
+        ['taking it out gives it to the first',      ['remove:2'],               ['[0.jpg]', '1.jpg']],
+        ['moved to the front, it stays the cover',   ['front:2'],                ['[2.jpg]', '0.jpg', '1.jpg']],
+    ];
+    foreach ($cases as $n => [$what, $steps, $want]) {
+        $id = $chosen("chosen{$n}x", 3, 2);
+        $edit($id, [...$steps, 'save']);
+        $now = str_replace("chosen{$n}x", '', $names($holds($id)));
+        $check("a chosen cover: {$what}", $now === $want, json_encode($now));
+    }
+    $away = $post('away', 3);
+    $edit($away, ['move:0,2', 'save']);
+    $check('a cover moved away from the front hands over to the new first photo',
+        $names($holds($away)) === ['[away1.jpg]', 'away2.jpg', 'away0.jpg'], json_encode($holds($away)));
+
+    // ── new photos are saved where they were put ─────────────────────────────
+    $put = $post('put', 2);
+    $edit($put, ['add:second.jpg', 'add:third.jpg', 'move:3,1', 'save']);
+    $wide = $pdo->query("SELECT i.img_width FROM snap_post_images pi JOIN snap_images i ON i.id=pi.image_id WHERE pi.post_id={$put} ORDER BY pi.sort_position")->fetchAll(PDO::FETCH_COLUMN);
+    $check('two new photos keep the order they were dragged into', array_map('intval', $wide) === [1200, 600, 1200, 900]
+        && array_column($holds($put), 1) === [1, 0, 0, 0], json_encode([$wide, $holds($put)]));
 
     // ── an ordinary save changes nothing ─────────────────────────────────────
     $same = $post('same', 3); $before = $holds($same);

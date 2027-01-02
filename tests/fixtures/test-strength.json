@@ -1267,7 +1267,7 @@
         ]
     },
     "edit-post-keeps-its-cover-real-install-regression.php": {
-        "assertions": 26,
+        "assertions": 30,
         "predicates": 6,
         "thresholds": [
             2,

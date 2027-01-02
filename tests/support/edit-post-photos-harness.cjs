@@ -6,7 +6,7 @@
 // strip the way a person does, then prints one JSON object.
 //
 //   node edit-post-photos-harness.cjs <base-url> <photo-id> <width> <folder> <step>...
-//   steps: remove:N  add:FILE  front:N  measure  save
+//   steps: remove:N  add:FILE  front:N  move:N,M  cover (says which card shows it)  measure  save
 //          gram (the new-post page)  stage:FILE  first:N  ai (the AI hashtags button)
 const path = require('path');
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
@@ -64,11 +64,15 @@ const measure = (page) => page.evaluate(() => ({
           const all = document.querySelectorAll('.ce-strip-item');
           return all.length === n + 1 && all[n].querySelector('.ce-thumb').naturalWidth > 0;
         }, had);
-      } else if (what === 'front') {
+      } else if (what === 'cover') {
+        (result.cover ||= []).push(await page.evaluate(() => [...document.querySelectorAll('.ce-strip-item')]
+          .flatMap((card, n) => (card.querySelector('.ce-cover-badge').getBoundingClientRect().width ? [n] : []))));
+      } else if (what === 'front' || what === 'move') {
+        const [from, to] = what === 'front' ? [value, 0] : value.split(',');
         const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
-        const moved = await cards.nth(+value).elementHandle();
+        const moved = await cards.nth(+from).elementHandle();
         await moved.dispatchEvent('dragstart', { dataTransfer });
-        await cards.nth(0).dispatchEvent('drop', { dataTransfer });
+        await cards.nth(+to).dispatchEvent('drop', { dataTransfer });
         await moved.dispatchEvent('dragend', { dataTransfer });
       }
       else if (what === 'gram') {

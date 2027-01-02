@@ -62,7 +62,8 @@
 
     var strip;
     var form;
-    var coverImageId   = 0;
+    // The card that is the cover. None means the first one is.
+    var coverCard      = null;
     var customizeLevel = 'per_grid';
 
     // -------------------------------------------------------------------------
@@ -76,11 +77,11 @@
 
         customizeLevel = form.getAttribute('data-customize-level') || 'per_grid';
 
-        // Read initial cover from data attribute on strip
-        var firstItem = strip.querySelector('.ce-strip-item');
-        if (firstItem) {
-            coverImageId = parseInt(firstItem.getAttribute('data-image-id'), 10) || 0;
-        }
+        // The cover the post has now, which need not be its first photo.
+        coverCard = Array.from(strip.querySelectorAll('.ce-strip-item')).filter(function (item) {
+            var badge = item.querySelector('.ce-cover-badge');
+            return badge && badge.style.display !== 'none';
+        })[0] || null;
 
         initExistingStrip();
         initAddZone();
@@ -320,13 +321,10 @@
         });
     }
 
-    // New photos are added at the end and have no id yet, so they can't be named
-    // as the cover here. 0 leaves the choice to the server.
-    function firstSavedImage() {
-        var saved = Array.from(strip.querySelectorAll('.ce-strip-item')).map(function (item) {
-            return parseInt(item.getAttribute('data-image-id'), 10);
-        }).filter(function (id) { return id > 0; });
-        return saved[0] || 0;
+    // What the server calls a photo: its id, or for one not saved yet, which of
+    // the uploaded files it is.
+    function photoName(item) {
+        return item._file ? 'new:' + newFiles.indexOf(item._file) : item.getAttribute('data-image-id');
     }
 
     function initItemButtons(item) {
@@ -340,8 +338,8 @@
                 var imageId = parseInt(item.getAttribute('data-image-id'), 10);
                 removedIds.push(imageId);
                 item.parentNode.removeChild(item);
-                // If we removed the cover, promote the first remaining item
-                if (imageId === coverImageId) coverImageId = firstSavedImage();
+                // If we removed the cover, the first remaining photo takes over
+                if (item === coverCard) coverCard = null;
                 refreshBadges();
             });
         }
@@ -356,14 +354,14 @@
                 var imageId = parseInt(item.getAttribute('data-image-id'), 10);
                 splitIds.push(imageId);
                 item.parentNode.removeChild(item);
-                if (imageId === coverImageId) coverImageId = firstSavedImage();
+                if (item === coverCard) coverCard = null;
                 refreshBadges();
             });
         }
 
         if (coverBadge) {
             coverBadge.addEventListener('click', function () {
-                coverImageId = parseInt(item.getAttribute('data-image-id'), 10) || 0;
+                coverCard = item;
                 refreshBadges();
             });
         }
@@ -380,12 +378,11 @@
     function refreshBadges() {
         var items = strip.querySelectorAll('.ce-strip-item');
         items.forEach(function (item, idx) {
-            var imageId    = parseInt(item.getAttribute('data-image-id'), 10);
             var coverBadge = item.querySelector('.ce-cover-badge');
             var posBadge   = item.querySelector('.ce-pos-badge');
 
             if (coverBadge) {
-                var isCover = (imageId === coverImageId || (idx === 0 && coverImageId === 0));
+                var isCover = coverCard ? item === coverCard : idx === 0;
                 coverBadge.style.display = isCover ? 'flex' : 'none';
             }
             if (posBadge) {
@@ -445,6 +442,12 @@
             } else {
                 strip.insertBefore(dragSource, item);
             }
+            // A photo moved to the front becomes the cover, and so does the next
+            // one when the cover itself is moved away from the front. Any other
+            // move leaves the chosen cover alone.
+            var first = strip.querySelector('.ce-strip-item');
+            if (first !== allItems[0]
+                && (first === dragSource || !coverCard || coverCard === allItems[0])) coverCard = first;
             refreshBadges();
         });
     }
@@ -515,8 +518,9 @@
         // The cp- names carry the look: without them a photo shows at full size (SS-1189).
         item.className = 'ce-strip-item cp-strip-item ce-strip-item--new';
         item.setAttribute('data-new-index', newIdx);
-        // No image-id: new files get a negative placeholder so refreshBadges skips the cover badge
+        // No image-id yet
         item.setAttribute('data-image-id', '-1');
+        item._file = file;
 
         var thumbWrap = document.createElement('div');
         thumbWrap.className = 'ce-thumb-wrap cp-thumb-wrap';
@@ -526,6 +530,10 @@
         var reader = new FileReader();
         reader.onload = function (e) { img.src = e.target.result; };
         reader.readAsDataURL(file);
+
+        var coverBadge = document.createElement('span');
+        coverBadge.className = 'ce-cover-badge cp-cover-badge';
+        coverBadge.textContent = 'COVER';
 
         var posBadge = document.createElement('span');
         posBadge.className = 'ce-pos-badge cp-pos-badge';
@@ -540,6 +548,7 @@
             newFiles.splice(at, 1);
             newFileStyles.splice(at, 1);
             item.parentNode.removeChild(item);
+            if (item === coverCard) coverCard = null;
             refreshBadges();
         });
 
@@ -548,6 +557,7 @@
         label.textContent = file.name;
 
         thumbWrap.appendChild(img);
+        thumbWrap.appendChild(coverBadge);
         thumbWrap.appendChild(posBadge);
         thumbWrap.appendChild(removeBtn);
         item.appendChild(thumbWrap);
@@ -666,12 +676,10 @@
         });
         // Write fresh order from strip DOM
         strip.querySelectorAll('.ce-strip-item').forEach(function (item) {
-            var imageId = item.getAttribute('data-image-id');
-            if (!imageId || imageId === '-1') return; // skip new files
             var input    = document.createElement('input');
             input.type   = 'hidden';
             input.name   = 'sort_order[]';
-            input.value  = imageId;
+            input.value  = photoName(item);
             form.appendChild(input);
         });
     }
@@ -739,9 +747,8 @@
             input.name  = 'cover_image_id';
             form.appendChild(input);
         }
-        // If coverImageId is 0 (nothing explicitly chosen), use the first item
-        if (!coverImageId) coverImageId = firstSavedImage();
-        input.value = coverImageId;
+        var cover = coverCard || strip.querySelector('.ce-strip-item');
+        input.value = cover ? photoName(cover) : '0';
     }
 
 })();

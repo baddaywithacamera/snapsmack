@@ -108,6 +108,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $post_date    = !empty($raw_date) ? str_replace('T', ' ', $raw_date) : date('Y-m-d H:i:s');
     $sort_order   = $_POST['sort_order']           ?? [];      // array of image IDs in new order
     $cover_img_id = (int)($_POST['cover_image_id'] ?? 0);
+    // A photo uploaded with this save has no id yet: it is named new:N, the Nth
+    // of the uploaded files, both as the cover and in the order.
+    $new_photo    = static fn($name): ?int => preg_match('/^new:(\d{1,2})$/D', (string)$name, $m) ? (int)$m[1] : null;
+    $new_cover    = $new_photo($_POST['cover_image_id'] ?? '');
+    $new_at       = [];
     $remove_ids   = array_map('intval', $_POST['remove_image_ids'] ?? []);
     $exif_overrides = $_POST['exif']               ?? [];      // [image_id][field] = value
     $split_ids    = array_map('intval', $_POST['split_image_ids'] ?? []); // pull out to own post
@@ -273,8 +278,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // sort_order[] contains image IDs in the desired order, submitted by the JS engine.
     if (!empty($sort_order)) {
         foreach ($sort_order as $pos => $img_id) {
+            if ($new_photo($img_id) !== null) { $new_at[$new_photo($img_id)] = (int)$pos; continue; }
             $img_id   = (int)$img_id;
-            $is_cover = ($img_id === $cover_img_id || ($pos === 0 && !$cover_img_id)) ? 1 : 0;
+            $is_cover = ($img_id === $cover_img_id || ($pos === 0 && !$cover_img_id && $new_cover === null)) ? 1 : 0;
             $pdo->prepare("
                 UPDATE snap_post_images
                 SET sort_position = ?, is_cover = ?
@@ -566,11 +572,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 INSERT INTO snap_post_images
                     (post_id, image_id, sort_position, is_cover,
                      img_size_pct, img_border_px, img_border_color, img_bg_color, img_shadow)
-                VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)
-            ")->execute([$post_id, $new_img_id, $next_pos,
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ")->execute([$post_id, $new_img_id, $new_at[$i] ?? $next_pos++, $i === $new_cover ? 1 : 0,
                          $ni_sz, $ni_bpx, $ni_bc, $ni_bg, $ni_sh]);
 
-            $next_pos++;
             $current_count++;
             gc_collect_cycles();
         }
