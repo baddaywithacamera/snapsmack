@@ -24,6 +24,7 @@ import base64
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -207,8 +208,9 @@ def test_a_late_answer_leaves_a_newer_authorization_alone(
         auth_home, server_key, monkeypatch, late_answer):
     """The check at start can still be waiting when the owner authorizes this
     computer again. Its answer is about the old authorization."""
-    own = snap_device_auth._private_key().public_key().public_bytes(
-        Encoding.Raw, PublicFormat.Raw)
+    device = Ed25519PrivateKey.generate()
+    monkeypatch.setattr(snap_device_auth, "_private_key", lambda: device)
+    own = device.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     old = _signed_state(server_key, expires_at=NOW + 30 * DAY,
                         grace_ends_at=NOW + 44 * DAY, last_clock=NOW,
                         verified_at=NOW, fingerprint=hashlib.sha256(own).hexdigest())
@@ -231,6 +233,77 @@ def test_a_late_answer_leaves_a_newer_authorization_alone(
     assert result["authorized"] is True
     assert after["site_url"] == newer["site_url"]
     assert after["entitlement"] == newer["entitlement"]
+
+
+ANOTHER_PROGRAM = """
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+import snap_device_auth as auth
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+given = json.load(open(sys.argv[2], encoding="utf-8"))
+auth.snap_home.auth_dir = lambda: given["folder"]
+key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(given["device"]))
+auth._private_key = lambda: key
+time.time = lambda: given["now"]
+print("ready", flush=True)
+auth._verify_and_store(given["site"], given["entitlement"], allow_new_server_key=True)
+"""
+
+
+@pytest.mark.parametrize("late_answer", ["refused", "renewed"])
+def test_an_authorization_made_while_a_late_answer_is_being_saved_wins(
+        auth_home, server_key, monkeypatch, tmp_path, late_answer):
+    """Another program authorizes this computer after the late answer has been
+    checked and before it is written. A real second process does it here."""
+    device = Ed25519PrivateKey.generate()
+    monkeypatch.setattr(snap_device_auth, "_private_key", lambda: device)
+    monkeypatch.setattr(time, "time", lambda: NOW)
+    fingerprint = hashlib.sha256(device.public_key().public_bytes(
+        Encoding.Raw, PublicFormat.Raw)).hexdigest()
+
+    def state(days):
+        return _signed_state(server_key, expires_at=NOW + days * DAY,
+                             grace_ends_at=NOW + (days + 14) * DAY, last_clock=NOW,
+                             verified_at=NOW, fingerprint=fingerprint)
+
+    old, renewed, newer = state(30), state(60), state(90)
+    snap_device_auth._write_state(old)
+    given = tmp_path / "given.json"
+    given.write_text(json.dumps({
+        "folder": str(auth_home), "now": NOW, "site": "https://example.test/second",
+        "device": device.private_bytes_raw().hex(),
+        "entitlement": newer["entitlement"]}), encoding="utf-8")
+    other = []
+    write = snap_device_auth._write_state
+
+    def write_after_the_other_program_tries(value):
+        if not other:
+            other.append(subprocess.Popen(
+                [sys.executable, "-c", ANOTHER_PROGRAM,
+                 os.path.dirname(snap_device_auth.__file__), str(given)],
+                stdout=subprocess.PIPE, text=True))
+            assert other[0].stdout.readline().strip() == "ready"
+            try:
+                other[0].wait(1.5)
+            except subprocess.TimeoutExpired:
+                pass  # it is waiting for this write, which is the repair
+        write(value)
+
+    monkeypatch.setattr(snap_device_auth, "_write_state", write_after_the_other_program_tries)
+    answer = (_Response(403, {"ok": False, "error": "This device is blocked."})
+              if late_answer == "refused" else
+              _Response(200, {"ok": True, "entitlement": renewed["entitlement"]}))
+    monkeypatch.setattr(snap_device_auth.requests, "post", lambda *a, **k: answer)
+    if late_answer == "refused":
+        with pytest.raises(RuntimeError):
+            snap_device_auth.refresh("test")
+    else:
+        snap_device_auth.refresh("test")
+    assert other[0].wait(20) == 0
+    after = snap_device_auth._read_state()
+    assert after["entitlement"] == newer["entitlement"]
+    assert after["site_url"] == "https://example.test/second"
+    assert snap_device_auth.decision(after)["authorized"] is True
 
 
 # ── r2: Codex's FAIL. the rollback window is the OFFLINE stretch, not the

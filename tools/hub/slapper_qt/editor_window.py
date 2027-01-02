@@ -729,13 +729,17 @@ class EditorWindow(QMainWindow):
         source = getattr(self.doc, "recorded_source_path", self.doc.source_path)
         return photo_manager.recovery_path(self._recovery_dir, source)
 
-    def _write_recovery(self, force=False):
+    def _write_recovery(self, force=False, final=False):
+        """Save the edit state. ``final`` finishes here, before another
+        photograph takes this one's place."""
         path = self._recovery_path()
         if not path or not self.doc:
             return
         if (not self.doc.is_dirty() and not force and
                 self.doc.snapshot() == self.doc.neutral_snapshot):
-            if self._recovery_job_active:
+            if final:
+                self._recovery_pool.waitForDone()
+            elif self._recovery_job_active:
                 # An older snapshot is still being written; clear it afterwards.
                 self._recovery_pending = True
                 return
@@ -748,7 +752,7 @@ class EditorWindow(QMainWindow):
                 except OSError:
                     pass
             return
-        if force:
+        if force or final:
             # An autosave started earlier holds older edits. Let it finish first,
             # or it can land on top of this newer one.
             self._recovery_pool.waitForDone()
@@ -776,16 +780,20 @@ class EditorWindow(QMainWindow):
         self._recovery_job_active = False
         _log.info("autosaved per-photo edit state: %s", path)
         if self._recovery_pending:
+            QTimer.singleShot(0, self._retry_recovery)
+
+    def _retry_recovery(self):
+        # Opening another photograph saves this one and cancels the retry.
+        if self._recovery_pending:
             self._recovery_pending = False
-            QTimer.singleShot(0, self._write_recovery)
+            self._write_recovery()
 
     def _recovery_failed(self, job, path, message):
         self._recovery_jobs.discard(job)
         self._recovery_job_active = False
         _log.error("autosave (recovery) failed for %s: %s", path, message)
         if self._recovery_pending:
-            self._recovery_pending = False
-            QTimer.singleShot(0, self._write_recovery)
+            QTimer.singleShot(0, self._retry_recovery)
 
     def _clear_recovery(self):
         for path in self._recovery_paths():
@@ -3224,9 +3232,10 @@ class EditorWindow(QMainWindow):
         document, source_colour, opened_path, kind, initial_preview = payload
         if kind == "project" and not self._resolve_texture_assets(document):
             return
-        if self._recovery_timer.isActive():
-            # The photograph on screen stayed editable while this one loaded.
-            # Its autosave has not run yet and would run for the new photograph.
+        if self._recovery_timer.isActive() or self._recovery_pending:
+            # The photograph on screen stayed editable while this one loaded. Its
+            # autosave is still due, or waiting behind an older one, and would run
+            # for the new photograph.
             self._confirm_discard()
         self._adopt_document(document, source_colour, opened_path, kind,
                              initial_preview)
@@ -5165,12 +5174,15 @@ class EditorWindow(QMainWindow):
             # the prior crop before autosaving, closing, or opening another
             # photograph so the temporary uncropped state is never persisted.
             self.act_crop.setChecked(False)
-        if self.doc and self.doc.is_dirty():
+        if self.doc:
             # Per-photo working state is persistent. Closing or moving to the
             # next photograph flushes immediately and never asks the user to
             # throw work away. Reset All remains the explicit way to clear it.
+            due = self._recovery_timer.isActive() or self._recovery_pending
             self._recovery_timer.stop()
-            self._write_recovery(force=True)
+            self._recovery_pending = False
+            if due or self.doc.is_dirty():
+                self._write_recovery(force=self.doc.is_dirty(), final=True)
         return True
 
     def keyPressEvent(self, event):  # noqa: N802 — Qt override

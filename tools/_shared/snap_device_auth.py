@@ -19,7 +19,9 @@ import platform
 import secrets
 import socket
 import tempfile
+import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -29,6 +31,11 @@ from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption,
 
 import snap_home
 import snap_native_creds
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 _CRED_SITE = "https://desktop-auth.snapsmack.local"
 _CRED_PRIVATE = "device-private-key"
@@ -45,6 +52,55 @@ def _unb64u(text: str) -> bytes:
 
 def _state_path() -> str:
     return os.path.join(snap_home.auth_dir(), _STATE_FILE)
+
+
+_LOCK = threading.RLock()
+_lock_depth = 0
+
+
+@contextmanager
+def _state_lock():
+    """Hold the authorization file for one read, check and write.
+
+    SNAP HQ and every desktop tool use the same file, so a lock inside one
+    program is not enough. Never held while waiting for a site.
+    """
+    global _lock_depth
+    with _LOCK:
+        if _lock_depth:
+            yield
+            return
+        with open(_state_path() + ".lock", "a+b") as handle:
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    handle.seek(0)
+                    if os.name == "nt":
+                        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError(
+                            "Another SnapSmack program is using the authorization file. "
+                            "Try again.") from None
+                    time.sleep(.02)
+            _lock_depth = 1
+            try:
+                yield
+            finally:
+                _lock_depth = 0
+                handle.seek(0)
+                if os.name == "nt":
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _same_authorization(left: dict, right: dict) -> bool:
+    return (left.get("site_url"), left.get("entitlement")) == (
+        right.get("site_url"), right.get("entitlement"))
 
 
 def _read_state() -> dict:
@@ -94,7 +150,17 @@ def _endpoint(site_url: str, action: str) -> str:
     return site_url.rstrip("/") + "/api.php?route=desktop-auth/" + action
 
 
-def _verify_and_store(site_url: str, entitlement: dict, *, allow_new_server_key: bool) -> dict:
+def _verify_and_store(site_url: str, entitlement: dict, *, allow_new_server_key: bool,
+                      asked_about: dict | None = None) -> dict:
+    with _state_lock():
+        current = _read_state()
+        if asked_about is not None and not _same_authorization(current, asked_about):
+            return decision(current)
+        return _check_and_write(site_url, entitlement,
+                                allow_new_server_key=allow_new_server_key)
+
+
+def _check_and_write(site_url: str, entitlement: dict, *, allow_new_server_key: bool) -> dict:
     payload_text = str(entitlement.get("payload", ""))
     signature = _unb64u(str(entitlement.get("signature", "")))
     public64 = str(entitlement.get("server_public_key", ""))
@@ -176,11 +242,18 @@ def refresh(hq_version: str = "") -> dict:
     response = requests.post(url, data=raw, headers=headers, timeout=30); data=response.json()
     # This answer is about the authorization held when the question was sent. If
     # the computer was authorized again while it was on its way, it is out of date.
-    current = _read_state()
-    if (current.get("site_url"), current.get("entitlement")) != (
-            state.get("site_url"), state.get("entitlement")):
-        return decision(current)
+    # Both branches check that and write under one lock.
     if not response.ok or not data.get("ok"):
+        with _state_lock():
+            current = _read_state()
+            if not _same_authorization(current, state):
+                return decision(current)
+            if response.status_code == 403:
+                for gone in ("entitlement", "payload"):
+                    current.pop(gone, None)
+                current["revoked_at"] = int(time.time())
+                current["revoked_reason"] = str(data.get("error") or "This device was revoked.")
+                _write_state(current)
         # REVOCATION HAS TO LAND SOMEWHERE. SS-1418, Muse's third finding: a
         # cached signed entitlement ignored a later revocation until its own
         # expiry, so disabling a device in the CMS did nothing for up to three
@@ -191,15 +264,9 @@ def refresh(hq_version: str = "") -> dict:
         # Only on an explicit 403 from the site. A timeout, a DNS failure or a
         # 500 leaves the cache alone: losing authorization because the wifi
         # dropped is the lockout this whole ticket is trying to avoid.
-        if response.status_code == 403:
-            state = _read_state()
-            for gone in ("entitlement", "payload"):
-                state.pop(gone, None)
-            state["revoked_at"] = int(time.time())
-            state["revoked_reason"] = str(data.get("error") or "This device was revoked.")
-            _write_state(state)
         raise RuntimeError(str(data.get("error") or f"Authorization check failed ({response.status_code})."))
-    return _verify_and_store(site_url, data["entitlement"], allow_new_server_key=False)
+    return _verify_and_store(site_url, data["entitlement"], allow_new_server_key=False,
+                             asked_about=state)
 
 
 CLOCK_SKEW_TOLERANCE = 300        # the same slack _verify_and_store allows
@@ -274,14 +341,15 @@ def _advance_clock_high_water(state: dict, now: int, latest_seen: int,
         # nothing rather than recording anything.
         return
     try:
-        on_disk = _read_state()
-        if not on_disk:
-            return
-        if now > int(on_disk.get("clock_high_water", 0) or 0):
-            on_disk["clock_high_water"] = now
-            _write_state(on_disk)
-            state["clock_high_water"] = now
-    except (OSError, ValueError):
+        with _state_lock():
+            on_disk = _read_state()
+            if not on_disk:
+                return
+            if now > int(on_disk.get("clock_high_water", 0) or 0):
+                on_disk["clock_high_water"] = now
+                _write_state(on_disk)
+                state["clock_high_water"] = now
+    except (OSError, ValueError, RuntimeError):
         # A machine that cannot write its own state must still be able to
         # use the software it has paid for.
         pass
