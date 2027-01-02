@@ -33,6 +33,7 @@ let state = {
     selectedIds:    new Set(),    // multi-selected photo ids
     dragIds:        [],           // ids being dragged
     repairItems:    [],
+    repairApi:      null,         // the site those items were scanned on
     repairStop:     false,
     siteMode:       'photoblog',  // 'photoblog' (SMACKONEOUT) | 'carousel' (GRAMOFSMACK)
     gram:           null,         // GRAMOFSMACK grid: { posts:[], dirtyOrder:bool }
@@ -201,15 +202,18 @@ function confirmInsecureUrl(url) {
 
 async function activateProfile(profile) {
     if (!confirmInsecureUrl(profile.site_url)) return;
+    leaveSite();
     state.activeProfile = profile;
-    state.api           = new SnapSmackGYSSAPI(profile.site_url, profile.api_key);
+    const api = state.api = new SnapSmackGYSSAPI(profile.site_url, profile.api_key);
     renderProfileList();
 
     // Test connection and load meta
     setStatus('connect-status', 'Connecting...', 'info');
     try {
-        const r = await state.api.ping();
+        const r = await api.ping();
+        if (state.api !== api) return;          // another site was chosen meanwhile
         await touchProfile(profile._path, new Date().toISOString());
+        if (state.api !== api) return;
         state.siteMode = r.site_mode || 'photoblog';
         applyModeTabs();
 
@@ -221,7 +225,9 @@ async function activateProfile(profile) {
         } else if (state.siteMode === 'photoblog') {
             // SMACKONEOUT: the original photo sorter.
             setStatus('connect-status', `Connected: ${r.site_name} (v${r.version}) — SMACKONEOUT`, 'ok');
-            state.meta = await state.api.meta();
+            const meta = await api.meta();
+            if (state.api !== api) return;
+            state.meta = meta;
             populateFilterDropdowns();
             await refreshSessions();
             await refreshLibraryStatus();
@@ -240,7 +246,76 @@ async function activateProfile(profile) {
             showTab('connect');
         }
     } catch (err) {
+        if (state.api !== api) return;
         setStatus('connect-status', `Connection failed: ${err.message}`, 'error');
+    }
+}
+
+// The grid and the repair list hold post numbers of the site they came from.
+function leaveSite() {
+    state.meta = null;
+    state.gram = null;
+    state.gramSelected.clear();
+    const grid = document.getElementById('grid-grid');
+    if (grid) grid.innerHTML = '';
+    updateGridTopBar();
+    renderGridCombineBar();
+    state.repairItems = [];
+    state.repairApi = null;
+    renderRepairCount();
+}
+
+// A site URL for comparison. Capitals count in a folder's name (/Alice and
+// /alice can be two sites) but not in the host, and http is not https.
+function normalizeSiteUrl(url) {
+    try {
+        const u = new URL(String(url || '').trim());
+        return u.origin + u.pathname.replace(/\/+$/, '');
+    } catch { return String(url || '').trim().replace(/\/+$/, ''); }
+}
+
+// True only when there is a live API client AND it targets `siteUrl`.
+function apiTargetsSite(siteUrl) {
+    return !!state.api && normalizeSiteUrl(state.api.baseUrl) === normalizeSiteUrl(siteUrl);
+}
+
+// Resume restores a session's photos, but a session also belongs to ONE site.
+// Re-activate that site's saved profile so PUSH targets the right blog. Without
+// this, PUSH ran against whatever profile was last connected (or nothing) — either
+// silently no-op'ing (no client) or writing the resumed edits to the WRONG site,
+// while the confirm dialog still named the session's own URL. Returns:
+//   'ok'        — connected to the session's site (already, or freshly)
+//   'not-found' — no saved profile matches the session's site (nothing is sent)
+//   'error'     — a matching profile exists but couldn't be loaded
+async function restoreSessionProfile(session) {
+    if (apiTargetsSite(session.site_url)) return 'ok';   // already on the right site
+
+    // session.site_url / profile_name come from a local session file (trusted local
+    // input). We match by site_url first, then fall back to the profile NAME — but a
+    // name can be shared by two different sites, so we re-check the loaded profile's
+    // site below and refuse to claim 'ok' for a mismatched site.
+    const want  = normalizeSiteUrl(session.site_url);
+    const match = state.profiles.find(p => normalizeSiteUrl(p.site_url) === want)
+               || state.profiles.find(p => p.name === session.profile_name);
+    if (!match) return 'not-found';
+
+    try {
+        const profile = await loadProfile(match._path);
+        // The name-fallback may have matched a DIFFERENT site sharing the name; only
+        // activate + report 'ok' if it really is this session's site.
+        if (normalizeSiteUrl(profile.site_url) !== want) return 'not-found';
+        if (!confirmInsecureUrl(profile.site_url)) return 'error';
+        leaveSite();
+        state.activeProfile = profile;
+        state.api           = new SnapSmackGYSSAPI(profile.site_url, profile.api_key);
+        renderProfileList();
+        // Best-effort meta so the edit panel's category dropdown resolves names.
+        // Never block resume on it — a cached/offline session must still open.
+        try { state.meta = await state.api.meta(); } catch { /* offline — session still opens */ }
+        // Another site may have been chosen while that one answered.
+        return apiTargetsSite(session.site_url) ? 'ok' : 'error';
+    } catch {
+        return 'error';
     }
 }
 
@@ -314,7 +389,20 @@ function bindFilterTab() {
             const s = await loadSession(resume.dataset.path);
             state.session     = s;
             state.sessionPath = resume.dataset.path;
+            // Re-bind to the session's OWN site before showing anything editable, so
+            // a later PUSH can't target a different blog than the one on the label.
+            const restored = await restoreSessionProfile(s);
             renderSortGrid();
+            if (restored === 'not-found') {
+                setStatus('sort-status',
+                    `Resumed, but no saved profile matches ${s.site_url}. Add that site on ` +
+                    `CONNECT before pushing.`,
+                    'warn');
+            } else if (restored === 'error') {
+                setStatus('sort-status',
+                    `Resumed, but reconnecting to ${s.site_url} failed. Connect that site on CONNECT ` +
+                    `before pushing.`, 'warn');
+            }
             if (s.unresolved_conflicts?.length > 0) {
                 openConflictModal(s.unresolved_conflicts);
             }
@@ -340,10 +428,12 @@ function bindFilterTab() {
             limit:       parseInt(document.getElementById('filter-limit').value) || 200,
         };
 
+        const { api, activeProfile: profile } = state;
         setStatus('filter-status', 'Pulling photos...', 'info');
         try {
-            const r = await state.api.photos(filter);
-            state.session     = createSession(state.activeProfile, filter, r.photos);
+            const r = await api.photos(filter);
+            if (state.api !== api) return;      // another site was chosen meanwhile
+            state.session     = createSession(profile, filter, r.photos);
             state.sessionPath = await saveSession(state.session);
             setStatus('filter-status', `${r.total} total · ${r.photos.length} loaded`, 'ok');
             await refreshSessions();
@@ -411,7 +501,8 @@ async function doSyncLibrary() {
 /** Build a normal sort session from the LOCAL library — no blog connection needed. */
 async function browseLibrary() {
     if (!state.activeProfile) { toast('Connect to a site first.', 'error'); return; }
-    const hostname = await hostnameFor(state.activeProfile.site_url);
+    const profile = state.activeProfile;
+    const hostname = await hostnameFor(profile.site_url);
     const st = await libraryStatus(hostname);
     if (!st.exists) { toast('No local library yet — SYNC LIBRARY first.', 'error'); return; }
 
@@ -439,7 +530,7 @@ async function browseLibrary() {
             remote_thumb_url: r.thumb_url,
             color_mode:       r.color_mode || '',
         }));
-        state.session     = createSession(state.activeProfile, filter, photos);
+        state.session     = createSession(profile, filter, photos);
         state.sessionPath = await saveSession(state.session);
         setStatus('filter-status', `Loaded ${photos.length} photos from library (offline).`, 'ok');
         await refreshSessions();
@@ -472,7 +563,6 @@ function renderSortGrid() {
 
     updateSortTopBar();
     updateClassificationCounts();
-    initDragAndDrop();
 }
 
 function updateClassificationCounts() {
@@ -621,6 +711,11 @@ function reorderPhotos(movedIds, targetIdx) {
 
 // Click card → open/close edit panel; shift/ctrl click → multi-select
 function bindSortTab() {
+    // Attach drag-reorder listeners ONCE on the persistent #sort-grid (delegated),
+    // matching the GRID tab. renderSortGrid() only swaps innerHTML, so these survive
+    // every re-render and must never be re-bound per render.
+    initDragAndDrop();
+
     document.getElementById('sort-grid')?.addEventListener('click', e => {
         const card = e.target.closest('.photo-card');
         if (!card) return;
@@ -645,12 +740,26 @@ function bindSortTab() {
         renderSortGrid();
     });
 
+    // A photo edited again while it was being sent still has something to send.
+    const sentAsIs = (session, update) => {
+        const p = session.photos.find(ph => ph.id === update.id);
+        return !!p && ['sort_order', 'title', 'description', 'category_id'].every(k => p[k] === update[k])
+            && (p.color_mode || '') === update.color_mode;
+    };
+
     // PUSH CHANGES
     document.getElementById('btn-push')?.addEventListener('click', async () => {
-        if (!state.session || !state.api) return;
-        const dirty = state.session.photos.filter(p => p.dirty);
+        const session = state.session;
+        if (!session) return;
+        const dirty = session.photos.filter(p => p.dirty);
         if (dirty.length === 0) return;
-        if (!confirm(`Push ${dirty.length} changes to ${state.session.site_url}?`)) return;
+        if (!confirm(`Push ${dirty.length} changes to ${session.site_url}?`)) return;
+        // The changes go to the site just named, whichever one is connected now.
+        if (await restoreSessionProfile(session) !== 'ok') {
+            setStatus('sort-status', `Not pushed: could not connect to ${session.site_url}. ` +
+                `Your changes are kept. Connect that site on CONNECT, then push.`, 'error');
+            return;
+        }
 
         const updates = dirty.map(p => ({
             id:                   p.id,
@@ -668,16 +777,17 @@ function bindSortTab() {
             // Mark applied records as clean
             const appliedIds = updates
                 .filter((u, i) => !r.failed.find(f => f.id === u.id) && !r.conflicts.find(c => c.id === u.id))
+                .filter(u => sentAsIs(session, u))
                 .map(u => u.id);
-            clearDirty(state.session, appliedIds);
+            clearDirty(session, appliedIds);
 
-            if (r.conflicts.length > 0) {
-                addConflicts(state.session, r.conflicts);
-                openConflictModal(state.session.unresolved_conflicts);
+            if (r.conflicts.length > 0) addConflicts(session, r.conflicts);
+            const path = await saveSession(session);
+            if (state.session === session) {
+                if (r.conflicts.length > 0) openConflictModal(session.unresolved_conflicts);
+                state.sessionPath = path;
+                renderSortGrid();
             }
-
-            state.sessionPath = await saveSession(state.session);
-            renderSortGrid();
 
             const msg = `Applied: ${r.applied}` +
                 (r.failed.length    ? ` · Failed: ${r.failed.length}` : '') +
@@ -884,13 +994,18 @@ function closeConflictModal() {
 }
 
 async function resolveConflict(photoId, action) {
-    if (!state.session) return;
-    const conflict = state.session.unresolved_conflicts.find(c => c.id === photoId);
-    const p        = state.session.photos.find(ph => ph.id === photoId);
+    const session = state.session;      // the answer belongs to this one, whatever opens next
+    if (!session) return;
+    const conflict = session.unresolved_conflicts.find(c => c.id === photoId);
+    const p        = session.photos.find(ph => ph.id === photoId);
 
     if (action === 'keep-mine') {
-        // Re-push with force:true
-        if (!state.api || !p) return;
+        // Re-push with force:true, to the site this session belongs to.
+        if (!p) return;
+        if (await restoreSessionProfile(session) !== 'ok') {
+            toast(`Not pushed: could not connect to ${session.site_url}.`, 'error');
+            return;
+        }
         try {
             const updates = [{
                 id:         photoId,
@@ -901,8 +1016,11 @@ async function resolveConflict(photoId, action) {
                 force:       true,
             }];
             await state.api.batchUpdate(updates);
-            clearDirty(state.session, [photoId]);
-            removeConflict(state.session, photoId);
+            const sent = updates[0];
+            if (['sort_order', 'title', 'description', 'category_id'].every(k => p[k] === sent[k])) {
+                clearDirty(session, [photoId]);
+            }
+            removeConflict(session, photoId);
             toast('Your version pushed.', 'ok');
         } catch (err) {
             toast(`Force push failed: ${err.message}`, 'error');
@@ -918,18 +1036,20 @@ async function resolveConflict(photoId, action) {
             p.original_modified_at = conflict.theirs_snapshot.modified_at;
             p.dirty       = false;
         }
-        removeConflict(state.session, photoId);
+        removeConflict(session, photoId);
         toast('Reverted to live version.', 'ok');
     } else {
         // skip — leave conflict in list
     }
 
-    state.sessionPath = await saveSession(state.session);
+    const path = await saveSession(session);
+    if (state.session !== session) return;
+    state.sessionPath = path;
     renderSortGrid();
 
     // Refresh modal with remaining conflicts
-    if (state.session.unresolved_conflicts.length > 0) {
-        openConflictModal(state.session.unresolved_conflicts);
+    if (session.unresolved_conflicts.length > 0) {
+        openConflictModal(session.unresolved_conflicts);
     } else {
         closeConflictModal();
     }
@@ -976,8 +1096,11 @@ async function scanEnrichment() {
     setStatus('enrich-status', 'Scanning published posts…', 'info');
     document.getElementById('btn-enrich-run').disabled = true;
     try {
-        const result = await state.api.enrichmentAudit(1000);
+        const api = state.api;
+        const result = await api.enrichmentAudit(1000);
+        if (state.api !== api) return;          // another site was chosen meanwhile
         state.repairItems = result.items || [];
+        state.repairApi = api;
         const prompt = document.getElementById('enrich-prompt');
         if (prompt && (!prompt.value.trim() || prompt.dataset.loaded !== '1')) {
             prompt.value = result.prompt || '';
@@ -1000,6 +1123,7 @@ async function scanEnrichment() {
 async function runEnrichment() {
     const fields = selectedRepairFields();
     const queue = repairQueue();
+    const api = state.repairApi;
     const prompt = document.getElementById('enrich-prompt').value.trim();
     const overwrite = document.getElementById('enrich-overwrite').checked;
     if (!queue.length || !fields.length || !prompt) {
@@ -1039,7 +1163,7 @@ async function runEnrichment() {
         setStatus('enrich-status', `Enriching image ${item.id}…`, 'info');
         try {
             const wanted = overwrite ? fields : fields.filter(field => item.missing.includes(field));
-            const result = await state.api.enrichOne(item.id, prompt, wanted, overwrite);
+            const result = await api.enrichOne(item.id, prompt, wanted, overwrite);
             completed++;
             item.missing = item.missing.filter(field => !(result.applied || []).includes(field));
             results.insertAdjacentHTML('afterbegin',
@@ -1124,7 +1248,9 @@ async function loadGrid() {
     if (!state.api) { toast('Connect to a site first.', 'error'); return; }
     setStatus('grid-status', 'Loading grid…', 'info');
     try {
-        const r = await state.api.gramPosts(1000);
+        const api = state.api;
+        const r = await api.gramPosts(1000);
+        if (state.api !== api) return;          // another site was chosen meanwhile
         state.gram = { posts: r.posts || [], dirtyOrder: false, loadedAt: Date.now() };
         state.gramSelected.clear();
         renderGridGrid();
@@ -1330,11 +1456,12 @@ async function doGramPushOrder() {
     // Reordering is wholesale ("make the feed look like this") — a stale copy
     // would silently stomp anything published or rearranged since the pull.
     if (!await ensureGridFresh('order push')) return;
+    const api = state.api;
     const ids = [...state.gram.posts]
         .sort((a, b) => a.sort_order - b.sort_order).map(p => p.id);
     setStatus('grid-status', 'Pushing order…', 'info');
     try {
-        await state.api.gramReorder(ids);
+        await api.gramReorder(ids);
         setStatus('grid-status', 'Order saved.', 'ok');
         await loadGrid();   // reload authoritative order (trigrams stay anchored)
     } catch (err) {
