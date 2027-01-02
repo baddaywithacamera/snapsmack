@@ -251,7 +251,9 @@ async function enterApp(pingData) {
     $('btn-open-browser').disabled = false;
 
     try {
-        const [catalog, recent] = await Promise.all([api.skins(), api.posts()]);
+        const site = api;
+        const [catalog, recent] = await Promise.all([site.skins(), site.posts()]);
+        if (api !== site) return;           // another site was chosen while this one answered
         postsData = recent;
         const picker = $('skin-picker');
         picker.innerHTML = '';
@@ -277,15 +279,25 @@ async function enterApp(pingData) {
         showStatus(`Could not load connected skins: ${err.message}`, true);
     }
 
+    const site = api;
+    if (!site) return;
     try {
-        applyLibraryState(await api.library());
+        const library = await site.library();
+        if (api === site) applyLibraryState(library);
     } catch (err) {
+        if (api !== site) return;
         applyLibraryState({ state: 'failed', message: err.message || 'Library fetch failed.' });
     }
 }
 
+let skinAsked = 0;
+
 async function loadConnectedSkin(slug, pingData) {
-        skinData = await api.skin(slug);
+        const site = api, mine = ++skinAsked;
+        const answer = await site.skin(slug);
+        if (api !== site || mine !== skinAsked) return;     // a later choice has taken over
+        OhSnapProject.leave();
+        skinData = answer;
         const profiles=skinData.manifest?.modes || [];
         $('btn-push').disabled = skinData.oh_snap_ready !== true;
         $('btn-push').title = skinData.oh_snap_ready === true
@@ -394,6 +406,7 @@ function offlineSkin(modeName) {
 function enterOfflineProject(existing = null, create = true) {
     const modeName = existing?.mode || $('offline-mode')?.value || 'SMACKONEOUT';
     const kit = offlineSkin(modeName);
+    if (create) OhSnapProject.leave();
     api = null; activeProfile = null; skinData = kit; postsData = null;
     showScreen('app'); toolbarSiteName.innerHTML = '<span class="offline-badge">Offline project</span>';
     $('skin-picker').classList.add('hidden');
@@ -498,9 +511,17 @@ async function sendAiMessage() {
     btnAiSend.disabled = true;
     showAiStatus();
 
+    const asked = OhSnapProject.current();
+    const moved = () => {
+        if (OhSnapProject.current().project_id === asked.project_id) return false;
+        appendAiMessage(`That answer was for ${asked.name}, which is no longer open. Nothing was changed.`, 'system');
+        return true;
+    };
+
     try {
         const reference = await readReferenceImage($('ai-reference')?.files?.[0]);
-        const result = await OhSnapAI.send(text, skinData?.css_variables || {}, api ? libraryData : null, reference, OhSnapProject.current(), aiSituation());
+        const result = await OhSnapAI.send(text, skinData?.css_variables || {}, api ? libraryData : null, reference, asked, aiSituation());
+        if (moved()) return;
         const settings = Object.keys(result.overrides).length;
 
         if (result.reply) appendAiMessage(result.reply, 'assistant');
@@ -516,6 +537,7 @@ async function sendAiMessage() {
             appendAiMessage('Not applied. Your design is unchanged.', 'system');
             return;
         }
+        if (moved()) return;
         const validation = OhSnapProject.applyGeneration(result);
         OhSnapProject.rememberConversation(text, result);
         appendAiMessage(`Applied: ${changes}.${validation.errors.length ? ` Check Diagnostics: ${validation.errors.length} problem(s).` : ''}`, 'system');

@@ -39,8 +39,15 @@ const OhSnapProject = (() => {
         };
     }
 
+    /** Save the open project and let go of it. Call before the controls are rebuilt:
+     *  saving afterwards would save the next skin's empty controls over its colours. */
+    function leave() {
+        saveDraftNow();
+        project = null; savedPath = null; history = []; historyIndex = -1;
+    }
+
     function newProject(context = {}) {
-        if (project) saveDraftNow();
+        if (project) leave();
         project = seed(context); savedPath = null; history = []; historyIndex = -1;
         updateProjectName(project.name); applyProject(project); recordCheckpoint('Project created'); saveDraftNow();
         return clone(project);
@@ -277,6 +284,6 @@ const OhSnapProject = (() => {
     }
     function rememberConversation(user, assistant) { if (!project) return; project.ai_conversation=[...(project.ai_conversation || []),{role:'user',content:user},{role:'assistant',content:JSON.stringify(assistant)}].slice(-12); saveDraftNow(); }
     function resumeDraft() { const candidate=Object.values(allDrafts()).sort((a,b)=>String(b.modified).localeCompare(String(a.modified)))[0]; if (!candidate) return null; const loaded=migrate(candidate); validate(loaded); project=loaded; savedPath=null; restoreHistory(project.generation_history,project.history_index); updateProjectName(project.name); return clone(project); }
-    return { newProject, setContext, current, updateProjectName, updatePreviewContent, applyGeneration, save, load, exportCss, validateProject, exportPackage, pushToSite, saveDraftNow, recordCheckpoint, undo, redo, restoreControls, rememberConversation, resumeDraft, updateMetadata };
+    return { leave, newProject, setContext, current, updateProjectName, updatePreviewContent, applyGeneration, save, load, exportCss, validateProject, exportPackage, pushToSite, saveDraftNow, recordCheckpoint, undo, redo, restoreControls, rememberConversation, resumeDraft, updateMetadata };
 })();
 // ===== SNAPSMACK EOF =====

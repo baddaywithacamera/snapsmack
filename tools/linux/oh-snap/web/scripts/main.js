@@ -89,7 +89,7 @@ function markDirty() {
     clearTimeout(_autoSaveTimer);
     _autoSaveTimer = setTimeout(() => {
         OhSnapProject.saveDraftNow();
-    }, 30_000);
+    }, 1000);
 }
 
 function clearDirty() {
@@ -234,7 +234,9 @@ async function enterApp(pingData) {
     $('btn-open-browser').disabled = false;
 
     try {
-        const [catalog, recent] = await Promise.all([api.skins(), api.posts()]);
+        const site = api;
+        const [catalog, recent] = await Promise.all([site.skins(), site.posts()]);
+        if (api !== site) return;           // another site was chosen while this one answered
         postsData = recent;
         const picker = $('skin-picker');
         picker.innerHTML = '';
@@ -260,15 +262,25 @@ async function enterApp(pingData) {
         showStatus(`Could not load connected skins: ${err.message}`, true);
     }
 
+    const site = api;
+    if (!site) return;
     try {
-        applyLibraryState(await api.library());
+        const library = await site.library();
+        if (api === site) applyLibraryState(library);
     } catch (err) {
+        if (api !== site) return;
         applyLibraryState({ state: 'failed', message: err.message || 'Library fetch failed.' });
     }
 }
 
+let skinAsked = 0;
+
 async function loadConnectedSkin(slug, pingData) {
-        skinData = await api.skin(slug);
+        const site = api, mine = ++skinAsked;
+        const answer = await site.skin(slug);
+        if (api !== site || mine !== skinAsked) return;     // a later choice has taken over
+        OhSnapProject.leave();
+        skinData = answer;
         $('btn-push').disabled = skinData.oh_snap_ready !== true;
         $('btn-push').title = skinData.oh_snap_ready === true
             ? `Push variable overrides to ${skinData.skin_slug}`
@@ -373,12 +385,13 @@ function offlineSkin(modeName) {
 function enterOfflineProject(existing = null, create = true) {
     const modeName = existing?.mode || $('offline-mode')?.value || 'SMACKONEOUT';
     const kit = offlineSkin(modeName);
+    if (create) OhSnapProject.leave();
     api = null; activeProfile = null; skinData = kit; postsData = null;
     showScreen('app'); toolbarSiteName.innerHTML = '<span class="offline-badge">Offline project</span>';
     $('skin-picker').classList.add('hidden');
     controlsInit(kit);
     const project = create ? OhSnapProject.newProject({ mode: modeName, skin_slug: kit.skin_slug, base_css: kit.style_css, contract: { schema_version: window.OH_SNAP_CONTRACT.contract_schema, inventory_schema: window.OH_SNAP_CONTRACT.source_inventory_schema, source: 'bundled-server-contract' } }) : existing;
-    controlsApplyExternal(project.overrides || {});
+    OhSnapProject.restoreControls();
     OhSnapPreview.initOffline(previewFrame, project);
     toolbarProjectName.contentEditable = 'true';
     $('btn-push').disabled = true;
@@ -388,7 +401,6 @@ function enterOfflineProject(existing = null, create = true) {
 
 $('btn-new-offline')?.addEventListener('click', () => enterOfflineProject());
 $('btn-open-project')?.addEventListener('click', async () => {
-    controlsInit(offlineSkin($('offline-mode')?.value || 'SMACKONEOUT'));
     const loaded = await OhSnapProject.load();
     if (loaded) enterOfflineProject(loaded, false);
 });
@@ -447,9 +459,17 @@ async function sendAiMessage() {
     aiInput.disabled  = true;
     btnAiSend.disabled = true;
 
+    const asked = OhSnapProject.current();
+    const moved = () => {
+        if (OhSnapProject.current().project_id === asked.project_id) return false;
+        appendAiMessage(`That answer was for ${asked.name}, which is no longer open. Nothing was changed.`, 'system');
+        return true;
+    };
+
     try {
         const reference = await readReferenceImage($('ai-reference')?.files?.[0]);
         const result = await OhSnapAI.send(text, skinData?.css_variables || {}, libraryData || { engines: window.OH_SNAP_CONTRACT?.asset_inventory?.javascript || [], inventory: window.OH_SNAP_CONTRACT?.asset_inventory || {} }, reference);
+        if (moved()) return;
         const overrides = result?.overrides || {};
 
         if (!Object.keys(overrides).length && !result?.user_css && !result?.required_scripts?.length && !result?.required_styles?.length) {
@@ -519,6 +539,7 @@ document.addEventListener('keydown', e => {
 renderProfiles();
 OhSnapSettings.hydrateVault().catch(err => console.warn('Credential vault unavailable:', err));
 showScreen('connect');
+window.addEventListener('beforeunload', () => OhSnapProject.saveDraftNow());
 
 // --- UTILS ---
 
