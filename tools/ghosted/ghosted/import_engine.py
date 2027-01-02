@@ -5,11 +5,42 @@
 
 from __future__ import annotations
 
+import html
 import re
 import tempfile
 import threading
 
 from . import archive_reader
+
+
+class _Stopped(Exception):
+    """The owner stopped the import part way through one item."""
+
+
+class PictureUnavailable(RuntimeError):
+    """One picture could not be read, so its post must wait."""
+
+
+def _about_one_item(exc: Exception) -> bool:
+    return isinstance(exc, PictureUnavailable) or bool(getattr(exc, "item_only", False))
+
+
+def _replace_image(content: str, url: str, code: str, *, every: bool) -> tuple[str, int]:
+    """Put the site's picture code where the export has this picture.
+
+    Compares the decoded address: in HTML an "&" is written "&amp;".
+    """
+    done = 0
+
+    def swap(match):
+        nonlocal done
+        if (done and not every) or html.unescape(match.group(2)).strip() != url.strip():
+            return match.group(0)
+        done += 1
+        return code
+
+    content = re.sub(r"<img\b[^>]*?\bsrc\s*=\s*(['\"])(.*?)\1[^>]*>", swap, content, flags=re.I | re.S)
+    return content, done
 
 
 class ImportEngine:
@@ -43,10 +74,23 @@ class ImportEngine:
         if remote.get("found"):
             mapped = remote["mapping"]
             return mapped["destination_type"], int(mapped["destination_id"])
-        by_slug = self.client.find_by_slug(entry.kind, entry.slug)
-        if by_slug is not None:
-            return entry.kind, int(by_slug)
+        there = self.client.find_by_slug(entry.kind, entry.slug)
+        if there is not None:
+            if self._same_post(entry, there):
+                return entry.kind, int(there["id"])
+            self.on_log(f"The site already has a different {entry.kind} at '{entry.slug}'. "
+                        "This one gets an address of its own.")
         return None
+
+    @staticmethod
+    def _same_post(entry, there) -> bool:
+        """A new export of the same blog has a new export id, so the address is
+        the only trace of an earlier import. The address alone is not enough:
+        many blogs have an "about". The date came from the export, so it must agree."""
+        when = entry.published or entry.created
+        if when:
+            return str(there.get("created_at") or "")[:19] == when
+        return str(there.get("title") or "") == (entry.title or "Untitled")
 
     def dry_run(self, selected_ids=None, *, check_remote: bool = False) -> dict:
         chosen = [e for e in self.blog.entries if selected_ids is None or e.source_id in selected_ids]
@@ -83,7 +127,7 @@ class ImportEngine:
 
         for index, ref in enumerate(entry.media):
             if self.cancelled.is_set():
-                break
+                raise _Stopped()
             if ref.url in self._uploaded_media:
                 image_id = self._uploaded_media[ref.url]
             else:
@@ -92,12 +136,15 @@ class ImportEngine:
                 if remote.get("found"):
                     image_id = int(remote["mapping"]["destination_id"])
                 else:
-                    path, checksum, _mime = archive_reader.resolve_media(
-                        ref.url,
-                        media_root=self.blog.media_root,
-                        zip_path=self.blog.zip_path,
-                        tempdir=tempdir,
-                    )
+                    try:
+                        path, checksum, _mime = archive_reader.resolve_media(
+                            ref.url,
+                            media_root=self.blog.media_root,
+                            zip_path=self.blog.zip_path,
+                            tempdir=tempdir,
+                        )
+                    except Exception as exc:
+                        raise PictureUnavailable(f"picture {ref.url}: {exc}") from exc
                     result = self.client.upload_media(
                         path, self.blog.source_id, media_source,
                         alt=ref.alt, source_checksum=checksum,
@@ -111,19 +158,11 @@ class ImportEngine:
             if ref.context == "feature" and featured_id is None:
                 featured_id = image_id
 
-            # Replace <figure class="kg-card kg-image-card">...<img src="URL">...</figure> or bare <img>
-            fig_pat = re.compile(
-                r"<figure\b[^>]*>\s*<img\b[^>]*\bsrc\s*=\s*(['\"])"
-                + re.escape(ref.url) + r"\1[^>]*>.*?</figure>",
-                re.I | re.S,
-            )
-            content, count = fig_pat.subn(f"[img:g{image_id}]", content, count=1)
-            if not count:
-                img_pat = re.compile(
-                    r"<img\b[^>]*\bsrc\s*=\s*(['\"])" + re.escape(ref.url) + r"\1[^>]*>",
-                    re.I,
-                )
-                content, count = img_pat.subn(f"[img:g{image_id}]", content, count=1)
+            code = f"[img:g{image_id}]"
+            content, count = _replace_image(content, ref.url, code, every=True)
+            # A figure holding only the picture goes; one with a caption stays.
+            content = re.sub(r"<figure\b[^>]*>\s*" + re.escape(code) + r"\s*</figure>",
+                             code, content, flags=re.I)
             if not count and ref.context != "feature":
                 content += f"\n[img:g{image_id}]"
 
@@ -153,6 +192,7 @@ class ImportEngine:
         done = 0
         created = 0
         already_imported = 0
+        not_imported: list[str] = []
 
         with tempfile.TemporaryDirectory(prefix="ghosted-") as tempdir:
             for entry in chosen:
@@ -171,7 +211,20 @@ class ImportEngine:
                     self.on_log(f"SKIP (idempotent): {entry.kind} '{entry.slug}' -> {dtype} #{dest_id}")
                 else:
                     self.store.mark(entry.source_id, "running")
-                    content, image_ids, featured_id = self._media_content(entry, tempdir)
+                    try:
+                        content, image_ids, featured_id = self._media_content(entry, tempdir)
+                    except _Stopped:
+                        # Sent without the rest of its pictures it would count as
+                        # finished, and they would never follow.
+                        self.store.mark(entry.source_id, "pending", message="Stopped")
+                        break
+                    except Exception as exc:
+                        if not _about_one_item(exc):
+                            raise
+                        self._leave_out(entry, exc, not_imported)
+                        done += 1
+                        self.on_progress(done, total, entry.title or entry.slug)
+                        continue
                     body = {
                         "source_site_id": self.blog.source_id,
                         "source_type": entry.kind,
@@ -187,11 +240,19 @@ class ImportEngine:
                         "bucket_image_ids": image_ids,
                         "featured_image_id": featured_id,
                     }
-                    result = (
-                        self.client.create_post(body)
-                        if entry.kind == "post"
-                        else self.client.create_page(body)
-                    )
+                    try:
+                        result = (
+                            self.client.create_post(body)
+                            if entry.kind == "post"
+                            else self.client.create_page(body)
+                        )
+                    except Exception as exc:
+                        if not _about_one_item(exc):
+                            raise
+                        self._leave_out(entry, exc, not_imported)
+                        done += 1
+                        self.on_progress(done, total, entry.title or entry.slug)
+                        continue
                     dtype = entry.kind
                     dest_id = int(result[f"{dtype}_id"])
                     self.client.verify(dtype, dest_id)
@@ -208,6 +269,14 @@ class ImportEngine:
         summary["created"] = created
         summary["already_imported"] = already_imported
         summary["leftover_cards"] = dry["leftover_cards"]
-        return {"summary": summary, "dry_run": dry, "destinations": dict(self._destinations)}
+        return {"summary": summary, "dry_run": dry, "destinations": dict(self._destinations),
+                "not_imported": not_imported, "cancelled": self.cancelled.is_set()}
+
+    def _leave_out(self, entry, exc, not_imported):
+        """One item that cannot come across must not hold back the rest."""
+        line = f"NOT IMPORTED: {entry.kind} '{entry.title or entry.slug}': {exc}"
+        self.store.mark(entry.source_id, "failed", message=str(exc))
+        not_imported.append(line)
+        self.on_log(line)
 
 # ===== SNAPSMACK EOF =====

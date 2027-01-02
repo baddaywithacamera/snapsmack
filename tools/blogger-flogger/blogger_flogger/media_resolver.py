@@ -31,7 +31,8 @@ def original_quality_url(url: str) -> str:
                   count=1, flags=re.IGNORECASE)
     path = re.sub(r"=(?:s|w)\d+(?:-[a-z0-9-]+)?$", "=s0", path,
                   count=1, flags=re.IGNORECASE)
-    return parsed._replace(path=path).geturl()
+    # Older posts name these pictures with http; the same hosts serve https.
+    return parsed._replace(scheme="https", path=path).geturl()
 
 
 def _public_host(host: str) -> bool:

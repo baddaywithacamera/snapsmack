@@ -9,6 +9,7 @@ import hashlib
 import json
 import mimetypes
 import posixpath
+import re
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -111,6 +112,25 @@ def _relative_ghost_path(url: str) -> str:
     return posixpath.normpath(clean).lstrip("/")
 
 
+_CONTENT = "content/images/"
+_RESIZED = re.compile(r"^content/images/size/[wh]\d+(?:h\d+)?/")
+
+
+def _archive_names(rel: str) -> tuple[str, ...]:
+    """Where an export may hold this picture, best first.
+
+    Only a full match counts. Cameras reuse file names, so a file that merely
+    shares the name in another folder is a different photograph.
+    """
+    at = rel.find(_CONTENT)
+    if at < 0:
+        return ()
+    inside = rel[at:]
+    # Ghost serves smaller copies under size/; the original has no such folder.
+    original = _RESIZED.sub(_CONTENT, inside)
+    return (original, inside) if original != inside else (inside,)
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -134,10 +154,14 @@ def resolve_media(url: str, *, media_root: str = "", zip_path: str = "",
     if zip_path and Path(zip_path).is_file():
         with zipfile.ZipFile(zip_path) as zf:
             names = [n for n in zf.namelist() if not n.endswith("/")]
-            match = next((n for n in names if n.lstrip("/") == rel), None)
-            if match is None and base_name:
-                match = next((n for n in names if posixpath.basename(n) == base_name
-                              and "content/images" in n.lower()), None)
+            match = None
+            for wanted in _archive_names(rel):
+                match = next((n for n in names if n.lstrip("/") == wanted), None)
+                if match is None:
+                    nested = [n for n in names if n.endswith("/" + wanted)]
+                    match = nested[0] if len(nested) == 1 else None
+                if match is not None:
+                    break
             if match is not None:
                 data = zf.read(match)
                 if len(data) > MAX_MEDIA_BYTES:
@@ -151,9 +175,11 @@ def resolve_media(url: str, *, media_root: str = "", zip_path: str = "",
     # 2. Extracted content folder lookup
     if media_root:
         root = Path(media_root)
-        candidates = [root / rel, root / "content" / "images" / base_name]
-        if rel.startswith("content/images/"):
-            candidates.append(root / rel[len("content/images/"):])
+        candidates = []
+        for wanted in _archive_names(rel):
+            # The chosen folder may be the export, its content folder or images.
+            candidates += [root / wanted, root / wanted[len("content/"):],
+                           root / wanted[len(_CONTENT):]]
         for cand in candidates:
             if cand.is_file():
                 digest = _sha256_file(cand)

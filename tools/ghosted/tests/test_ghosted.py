@@ -72,7 +72,7 @@ class FakeDestinationClient:
         bucket = self.posts if kind == "post" else self.pages
         for dest_id, rec in bucket.items():
             if rec["slug"].lower() == slug.lower():
-                return dest_id
+                return {"id": dest_id, **rec}
         return None
 
     def upload_media(self, path, source_site_id: str, source_id: str, *, alt="", source_checksum=""):

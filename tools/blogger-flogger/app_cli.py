@@ -32,8 +32,8 @@ def execute(args):
         return {"archives": blogs, "count": len(blogs)}
 
     if args.command == "jobs":
-        store = job_store.JobStore()
-        jobs = store.list_jobs() if hasattr(store, "list_jobs") else []
+        import snap_home
+        jobs = job_store.list_jobs(Path(snap_home.config_dir("blogger-flogger"), "jobs"))
         return {"jobs": jobs, "count": len(jobs)}
 
     raise ValueError(f"Unknown command: {args.command}")
