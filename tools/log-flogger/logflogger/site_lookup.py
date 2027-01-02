@@ -137,7 +137,7 @@ def list_known_sites() -> list[dict]:
 
 
 def _vhost_matches_domain(conf_text: str, domain: str) -> bool:
-    target = domain.lower().lstrip('www.')
+    target = domain.lower().removeprefix('www.')
     cleaned = '\n'.join(line.split('#', 1)[0] for line in conf_text.splitlines())
     for pattern in (
         r'(?im)^\s*ServerName\s+(.+)$',
@@ -147,7 +147,7 @@ def _vhost_matches_domain(conf_text: str, domain: str) -> bool:
         for match in re.finditer(pattern, cleaned):
             for token in match.group(1).split():
                 cand = token.strip().lower().rstrip('.;')
-                if cand == domain.lower() or cand.lstrip('www.') == target:
+                if cand == domain.lower() or cand.removeprefix('www.') == target:
                     return True
     return False
 

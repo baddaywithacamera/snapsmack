@@ -34,7 +34,7 @@ from .web_sources import run_web
 class WebTab(QWidget):
     result_ready = Signal(object, str)
     question_ready = Signal(str, str, object)
-    container_found = Signal(object, str)
+    container_found = Signal(object, str, str)
 
     def __init__(self):
         super().__init__()
@@ -272,18 +272,15 @@ class WebTab(QWidget):
             return
         domain = entry['domain']
         self.site.setText(domain)
-        if entry.get('suyb_profile'):
-            self.profile.setText(entry['suyb_profile'])
-        if entry.get('host'):
-            self.host.setText(entry['host'])
-        elif cache.get('pve_host') and not self.host.text().strip():
-            self.host.setText(str(cache['pve_host']))
-        elif self._auto_proxvox_host and not self.host.text().strip():
-            self.host.setText(self._auto_proxvox_host)
-        if entry.get('user'):
-            self.user.setText(entry['user'])
-        if entry.get('port'):
-            self.port.setValue(int(entry['port']))
+        # Everything here belongs to the site picked: what this one has no value
+        # for is emptied, never left over from the site before it. The Proxmox
+        # host is shared by every site, so one typed in is kept.
+        self.profile.setText(entry.get('suyb_profile') or '')
+        typed_proxmox = self.host.text().strip() if self.source.currentData() == 'proxvox' else ''
+        self.host.setText(str(entry.get('host') or typed_proxmox or cache.get('pve_host')
+                              or self._auto_proxvox_host or ''))
+        self.user.setText(entry.get('user') or '')
+        self.port.setValue(int(entry.get('port') or 0))
         if domain in cached_domains:
             self.container.setValue(int(cached_domains[domain]))
         else:
@@ -327,12 +324,14 @@ class WebTab(QWidget):
                 vmid, msg = discover_container_for_domain(domain, prox, host, cached_vmid=cached)
             except Exception as exc:
                 vmid, msg = None, 'Could not check containers: ' + scrub(str(exc))
-            self.container_found.emit(vmid, msg)
+            self.container_found.emit(vmid, msg, domain)
 
         Thread(target=_worker, daemon=True).start()
 
-    def _on_container_found(self, vmid, msg: str):
+    def _on_container_found(self, vmid, msg: str, domain: str):
         self.find_container_btn.setEnabled(True)
+        if self.site.text().strip() != domain:
+            return  # an answer for a site that is no longer the one picked
         if vmid is not None:
             self.container.setValue(int(vmid))
             idx = self.source.findData('proxvox')
@@ -482,7 +481,15 @@ class WebTab(QWidget):
         # 8. Web-log extra 2: One-line Probes Verdict
         self.cards_layout.addWidget(make_section_header('Probes Check'))
         snapsmack_probes = int((payload.get('probes') or {}).get('snapsmack_route_requests', 0))
-        if snapsmack_probes == 0:
+        files = payload.get('files') or {}
+        if snapsmack_probes == 0 and files.get('access_files') == 0:
+            verdict_text = 'No access log read. Nothing can be said.'
+            verdict_color = '#e0b860'
+        elif snapsmack_probes == 0 and files.get('unavailable_files'):
+            verdict_text = (f"None seen in the logs that were read. "
+                            f"Log files that could not be read: {files['unavailable_files']}")
+            verdict_color = '#e0b860'
+        elif snapsmack_probes == 0:
             verdict_text = 'Nobody is probing for SNAPSMACK'
             verdict_color = '#39FF14'
         else:
@@ -511,7 +518,7 @@ class WebTab(QWidget):
                     raise RuntimeError('Proxmox server host is required to look up the container.')
                 args.host = host
                 vmid, msg = discover_container_for_domain(args.site, args.proxvox_dir, host)
-                self.container_found.emit(vmid, msg)
+                self.container_found.emit(vmid, msg, args.site)
                 if vmid is None:
                     raise RuntimeError(msg)
                 args.container = int(vmid)
