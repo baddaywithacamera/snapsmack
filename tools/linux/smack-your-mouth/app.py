@@ -105,10 +105,10 @@ def save_reply(item_id, reply_text, author=None):
 
 
 @app.api
-def flush_replies(edits):
+def flush_replies(edits, session_id=None):
     """Save a batch of [item_id, text] reply edits (used just before a sync so a
     typed-but-unsaved reply is never lost). Mirrors _flush_unsaved_replies."""
-    return core.flush_replies(edits)
+    return core.flush_replies(edits, session_id)
 
 
 # ── sync (SYNC DECISIONS + REPLIES) ──────────────────────────────────────────

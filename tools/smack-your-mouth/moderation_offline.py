@@ -192,13 +192,13 @@ class ModItem:
     def set_action(self, action: str) -> None:
         self.action = action if action in DECISIONS else ACT_NONE
         self.decided_at = _now_iso()
-        if self.status in (ST_PULLED, ST_FAILED):
+        if self.status in (ST_PULLED, ST_READY, ST_FAILED):
             self.status = ST_READY if self.has_work() else ST_PULLED
         self.touch()
 
     def set_reply(self, text: str) -> None:
         self.reply_text = text or ""
-        if self.status in (ST_PULLED, ST_FAILED):
+        if self.status in (ST_PULLED, ST_READY, ST_FAILED):
             self.status = ST_READY if self.has_work() else ST_PULLED
         self.touch()
 

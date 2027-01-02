@@ -8,6 +8,8 @@ let BUSY = false;
 // Track live reply-box edits so we can flush them before a sync (mirrors the
 // tkinter shell saving typed-but-unsaved reply text before it syncs).
 const REPLY_EDITS = {}; // item_id -> current textarea value
+let batchId = null;      // the batch whose boxes are on screen
+let batch = 0;           // goes up when another batch is opened
 
 /* ── status line ─────────────────────────────────────────────────────────── */
 function setStatus(text, kind) {
@@ -78,7 +80,7 @@ function renderState(state) {
   if (!state.engine_ok) {
     setStatus("Engine failed to import: " + (state.engine_err || ""), "err");
   }
-  $("#author").value = (state.config && state.config.reply_author) || "SnapSmack";
+  $("#author").value = (state.config && state.config.reply_author) || "";
   $("#one-off-url").value = (state.config && state.config.one_off_url) || "";
   if (state.config && state.config.has_one_off_key) {
     $("#one-off-key").placeholder = "•••••• (saved)";
@@ -86,6 +88,10 @@ function renderState(state) {
   renderSessions(state.sessions, state.current_session);
   renderFleet(state.fleet);
   renderProfileWarning(state.skipped_profiles || []);
+  // Another batch: nothing typed for the last one belongs to it.
+  batch++;
+  batchId = state.current_session;
+  for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
   renderQueue(state.queue);
   if (state.note) setStatus(state.note, "");
 }
@@ -137,7 +143,6 @@ const STATUS_COLORS = {
 function renderQueue(queue) {
   const q = $("#queue");
   q.innerHTML = "";
-  for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
   const counts = (queue && queue.counts) || {};
   $("#queue-count").textContent =
     `   ${counts.total || 0} total · ${counts.ready || 0} ready · `
@@ -212,7 +217,9 @@ function renderItem(it) {
   const ta = document.createElement("textarea");
   ta.className = "qreply";
   ta.rows = 2;
-  ta.value = it.reply_text || "";
+  // Typed while the queue was loading: newer than what was loaded.
+  const typed = REPLY_EDITS[it.item_id];
+  ta.value = typed === undefined ? it.reply_text || "" : typed;
   ta.oninput = () => { REPLY_EDITS[it.item_id] = ta.value; };
   saveBtn.onclick = () => onSaveReply(it.item_id, ta.value);
   rrow.appendChild(saveBtn);
@@ -244,7 +251,7 @@ async function onDecision(itemId, action) {
 async function onSaveReply(itemId, text) {
   try {
     await call("save_reply", itemId, text, $("#author").value.trim());
-    delete REPLY_EDITS[itemId];
+    if (REPLY_EDITS[itemId] === text) delete REPLY_EDITS[itemId];
     await reloadQueue();
     await reloadSessions();
     setStatus("Reply saved.", "ok");
@@ -253,9 +260,31 @@ async function onSaveReply(itemId, text) {
   }
 }
 
+/* Redrawing the queue replaces every reply box, so save what has been typed. */
+async function saveTypedReplies() {
+  for (;;) {               // again for whatever was typed while this was saving
+    const edits = Object.keys(REPLY_EDITS).map((id) => [id, REPLY_EDITS[id]]);
+    if (!edits.length) return;
+    await call("flush_replies", edits, batchId);
+    for (const [id, text] of edits) if (REPLY_EDITS[id] === text) delete REPLY_EDITS[id];
+  }
+}
+
 async function reloadQueue() {
+  const mine = batch;
+  await saveTypedReplies();
   const queue = await call("load_queue");
-  renderQueue(queue);
+  if (mine === batch) renderQueue(queue);
+}
+
+/* Leaving a batch. Typing can go on until the other one is drawn, so save both
+   before and after, each time into the batch it was typed in. */
+async function leaveBatch(name, ...args) {
+  batch++;               // a redraw of this batch still on its way is dropped
+  await saveTypedReplies();
+  const state = await call(name, ...args);
+  await saveTypedReplies();
+  renderState(state);
 }
 
 async function reloadSessions() {
@@ -268,15 +297,14 @@ async function reloadSessions() {
 function wireStaticControls() {
   $("#session-select").onchange = async (e) => {
     try {
-      const st = await call("select_session", e.target.value);
-      renderState(st);
+      await leaveBatch("select_session", e.target.value);
       setStatus("Session selected.", "ok");
     } catch (err) { setStatus("Select failed: " + err.message, "err"); }
   };
 
   $("#btn-new-session").onclick = async () => {
     try {
-      renderState(await call("new_session"));
+      await leaveBatch("new_session");
       setStatus("New session created.", "ok");
     } catch (e) { setStatus("New session failed: " + e.message, "err"); }
   };
@@ -339,6 +367,7 @@ function wireStaticControls() {
     const dest = await askFolder("Export moderation batch to this folder:");
     if (!dest) return;
     try {
+      await saveTypedReplies();
       const r = await call("export_session", dest);
       setStatus(r.note, "ok");
     } catch (e) { setStatus("Export failed: " + e.message, "err"); }
@@ -348,7 +377,7 @@ function wireStaticControls() {
     const src = await askFolder("Import a moderation batch from this folder:");
     if (!src) return;
     try {
-      renderState(await call("import_session", src));
+      await leaveBatch("import_session", src);
       setStatus("Batch imported.", "ok");
     } catch (e) { setStatus("Import failed: " + e.message, "err"); }
   };
@@ -360,10 +389,8 @@ function wireStaticControls() {
 async function onSync() {
   if (BUSY) return;
   // Flush any typed-but-unsaved reply text first (mirrors _flush_unsaved_replies).
-  const edits = Object.keys(REPLY_EDITS).map((id) => [id, REPLY_EDITS[id]]);
   try {
-    if (edits.length) await call("flush_replies", edits);
-    for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
+    await saveTypedReplies();
 
     const prev = await call("sync_preview");
     if (!prev.count) {
