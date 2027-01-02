@@ -13,7 +13,6 @@ caption/tag suggestions.
 
 import os
 import threading
-from urllib.parse import urlparse
 
 from PySide6.QtCore import QObject, Signal
 
@@ -48,13 +47,14 @@ class EnrichWorker(QObject):
         api_key = (data.get("gemini_api_key") or "").strip()
         site = (self.site_config.get("url") or data.get("url") or "").strip()
         # The CMS prompt is mirrored into the shared prompt pool under the site's
-        # hostname.  Prefer it over whichever generic preset happened to be used
-        # most recently by another desktop tool.
+        # own key, folder included, so sites sharing a domain never swap prompts.
+        # Prefer it over whichever generic preset happened to be used most
+        # recently by another desktop tool.
         prompt = ""
         try:
+            import snap_home
             import snap_prompts
-            host = (urlparse(site).hostname or site).lower().rstrip("/")
-            prompt = str((snap_prompts.load() or {}).get(host, "") or "").strip()
+            prompt = str((snap_prompts.load() or {}).get(snap_home.site_key(site), "") or "").strip()
         except Exception:
             pass
         if not prompt:
