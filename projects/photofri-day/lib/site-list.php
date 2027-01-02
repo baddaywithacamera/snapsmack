@@ -39,6 +39,47 @@ function snap_site_list_parts(string $url): array {
     return [$host, $port === null ? $host : "{$host}:{$port}", $path];
 }
 
+/** An address as it is saved and compared: the domain in small letters, everything after it as given. */
+function snap_site_list_address(string $url): string {
+    return (string)preg_replace_callback('#^(https?://)([^/?\#@]*@)?([^/?\#]*)#i',
+        static fn(array $m): string => strtolower($m[1]) . $m[2] . strtolower($m[3]), trim($url));
+}
+
+/**
+ * A document or activity from another server, with every account address in it written
+ * that way. Used where one arrives, so an account is saved and compared in one spelling.
+ * Post addresses are left exactly as they came.
+ */
+function snap_site_list_accounts(array $doc): array {
+    $account = static function ($value) {
+        if (is_string($value)) return snap_site_list_address($value);
+        if (is_string($value['id'] ?? null)) $value['id'] = snap_site_list_address($value['id']);
+        return $value;
+    };
+    $actor = $doc['actor'] ?? null;
+    $actor = is_array($actor) ? ($actor['id'] ?? null) : $actor;
+    $object = $doc['object'] ?? null;
+    if (is_array($object)) {
+        // "This account has changed" or "is gone": the object is the account itself.
+        if ($actor !== null && ($object['id'] ?? null) === $actor) $object = $account($object);
+        $doc['object'] = snap_site_list_accounts($object);
+    } elseif (is_string($object) && $object === $actor) {
+        $doc['object'] = $account($object);
+    }
+    foreach (['actor', 'attributedTo'] as $field) {
+        $value = $doc[$field] ?? null;
+        if (is_array($value) && isset($value[0])) $doc[$field] = array_map($account, $value);
+        elseif (is_string($value) || is_array($value)) $doc[$field] = $account($value);
+    }
+    // An account's own document, and the owner named beside its key.
+    if (isset($doc['inbox'], $doc['id'])) $doc = $account($doc);
+    if (isset($doc['publicKeyPem'], $doc['owner']) && is_string($doc['owner'])) $doc['owner'] = $account($doc['owner']);
+    if (is_array($doc['publicKey'] ?? null) && is_string($doc['publicKey']['owner'] ?? null)) {
+        $doc['publicKey']['owner'] = $account($doc['publicKey']['owner']);
+    }
+    return $doc;
+}
+
 /** The entry that names exactly the site at this address. '' when it has none. */
 function snap_site_list_entry(string $site_url): string {
     [$host, $at, $path] = snap_site_list_parts($site_url);

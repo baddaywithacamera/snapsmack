@@ -33,6 +33,7 @@
  */
 function snapsmack_blogroll_groups(array $rows, array $settings): array
 {
+    require_once __DIR__ . '/site-list.php';
     // July's names, blogroll.php:208 at ed8e0a09.
     $ownNames = ['my blogs', 'my sites', 'the network'];
     // November's configured name, matched on the STORED name before the
@@ -45,7 +46,7 @@ function snapsmack_blogroll_groups(array $rows, array $settings): array
     foreach ($rows as $row) {
         $url = trim((string)($row['peer_url'] ?? ''));
         if (!filter_var($url, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $url)) continue;
-        $key = strtolower(rtrim($url, '/'));
+        $key = snap_site_list_address(rtrim($url, '/'));
         if (isset($seen[$key])) continue;
         $seen[$key] = true;
         $rawCategory = trim((string)($row['cat_name'] ?? ''));

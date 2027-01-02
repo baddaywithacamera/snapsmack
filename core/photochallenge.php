@@ -888,7 +888,7 @@ function pc_cron_maintain(PDO $pdo, array &$settings, int $limit = 25): array {
             $checked++; continue;
         }
         $attr = is_array($object['attributedTo'] ?? null) ? (string)($object['attributedTo']['id'] ?? '') : (string)($object['attributedTo'] ?? '');
-        if ($attr !== $admission['actor_url']) { pc_withdraw_object($pdo,$settings,(string)$admission['object_id'],'moderated'); $withdrawn++; $checked++; continue; }
+        if ($attr !== snap_site_list_address((string)$admission['actor_url'])) { pc_withdraw_object($pdo,$settings,(string)$admission['object_id'],'moderated'); $withdrawn++; $checked++; continue; }
         sv_ingest_timeline($pdo,$object,$attr,'');
         $pdo->prepare("UPDATE pc_admissions SET last_checked_at=NOW(),check_failures=0 WHERE id=?")->execute([$admission['id']]);
         pc_reconcile_object($pdo,$settings,(string)$admission['object_id']);

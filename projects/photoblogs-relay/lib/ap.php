@@ -12,6 +12,7 @@
  */
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/site-list.php';
 
 // ── Secret at-rest encryption ───────────────────────────────────────────────
 // The relay's PRIVATE key lives in relay_settings; storing it in the clear is
@@ -220,7 +221,7 @@ function relay_fetch_ap(string $url): ?array {
     curl_close($ch);
     if ($body === false || $code < 200 || $code >= 300 || strlen($body) > 524288) return null;
     $doc = json_decode($body, true);
-    return is_array($doc) ? $doc : null;
+    return is_array($doc) ? snap_site_list_accounts($doc) : null;
 }
 
 // ── Verify inbound signature ──────────────────────────────────────────────────

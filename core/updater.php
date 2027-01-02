@@ -619,6 +619,18 @@ function updater_get_track(PDO $pdo): string {
 }
 
 /**
+ * The id this site checks in with. /Alice and /alice are two sites, so a folder's capitals
+ * count. A site that already checks in with the older id, which ignored them, keeps it, or
+ * it would be counted once more as a new site.
+ */
+function _updater_install_uid(string $site_url, string $stored): string {
+    require_once __DIR__ . '/site-list.php';
+    $address = rtrim($site_url, '/');
+    $older = substr(hash('sha256', strtolower($address)), 0, 32);
+    return $stored === $older ? $older : substr(hash('sha256', snap_site_list_address($address)), 0, 32);
+}
+
+/**
  * Fire a non-blocking ping to snapsmack.ca so the dashboard can count unique installs.
  * Privacy-respecting: UID is a one-way hash of the site URL — fleet size is visible
  * to the operator, but the UID cannot be reversed to identify the site owner.
@@ -633,7 +645,8 @@ function _updater_ping_home(PDO $pdo, string $version, string $track): void {
         // Falls back to a stored random UID if site_url is not yet configured.
         $site_url = (string)($pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' LIMIT 1")->fetchColumn() ?? '');
         if ($site_url !== '') {
-            $uid = substr(hash('sha256', strtolower(rtrim($site_url, '/'))), 0, 32);
+            $stored = (string)($pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'install_uid' LIMIT 1")->fetchColumn() ?: '');
+            $uid = _updater_install_uid($site_url, $stored);
         } else {
             $uid = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'install_uid' LIMIT 1")->fetchColumn();
             if (!$uid) {

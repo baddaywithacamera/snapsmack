@@ -276,6 +276,7 @@ switch ($ap) {
         if (!is_array($activity)) {
             http_response_code(400); exit;
         }
+        $activity = snap_site_list_accounts($activity);
         // Diagnostic refs (best-effort, from the still-unverified body).
         $log_verb  = is_string($activity['type'] ?? null) ? (string)$activity['type'] : '?';
         $log_actor = is_array($activity['actor']  ?? null) ? (string)($activity['actor']['id']  ?? '') : (string)($activity['actor']  ?? '');

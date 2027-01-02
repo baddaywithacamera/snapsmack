@@ -7,11 +7,13 @@
  * Last non-empty line of this file MUST match the line above.
  */
 
+require_once __DIR__ . '/site-list.php';
+
 function fb_base_url(string $url): string {
     $url = rtrim(trim($url), '/');
     if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) return '';
     if (strtolower((string)parse_url($url, PHP_URL_SCHEME)) !== 'https') return '';
-    return $url;
+    return snap_site_list_address($url);
 }
 
 function fb_ensure_tables(PDO $pdo): void {
@@ -97,7 +99,7 @@ function fb_roster(PDO $pdo, array $settings): array {
 
     $by_url = [];
     if ($current_url !== '') {
-        $by_url[strtolower($current_url)] = [
+        $by_url[snap_site_list_address($current_url)] = [
             'site_url'=>$current_url, 'site_name'=>$current_name, 'role'=>$current_role,
             'status'=>'active', 'maintenance_mode'=>0, 'software_version'=>SNAPSMACK_VERSION_SHORT,
             'fediverse_enabled'=>($settings['fediverse_enabled'] ?? '0') === '1' ? 1 : 0,
@@ -108,7 +110,7 @@ function fb_roster(PDO $pdo, array $settings): array {
     foreach ($rows as $row) {
         $url = fb_base_url((string)($row['site_url'] ?? ''));
         if ($url === '') continue;
-        $key = strtolower($url);
+        $key = $url;
         if (isset($by_url[$key]) && !empty($by_url[$key]['current'])) continue;
         $row['site_url'] = $url;
         $row['site_name'] = trim((string)($row['site_name'] ?? '')) ?: (parse_url($url, PHP_URL_HOST) ?: $url);

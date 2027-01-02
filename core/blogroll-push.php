@@ -24,9 +24,11 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
-/** Normalise a URL for comparison: scheme-agnostic host+path, no trailing slash. */
+require_once __DIR__ . '/site-list.php';
+
+/** A URL for comparison: its domain in small letters, its folder as given, no trailing slash. */
 function blogroll_norm_url(string $url): string {
-    return strtolower(rtrim(trim($url), '/'));
+    return snap_site_list_address(rtrim(trim($url), '/'));
 }
 
 /**
@@ -98,9 +100,9 @@ function blogroll_build_entries(PDO $pdo, array $settings): array {
         ];
     }
     usort($my, fn($a, $b) => strcasecmp($a['peer_name'], $b['peer_name']));
-    $existing = array_map('strtolower', array_column($hub_entries, 'peer_url'));
+    $existing = array_map('blogroll_norm_url', array_column($hub_entries, 'peer_url'));
     foreach ($my as $mbe) {
-        if (!in_array(strtolower($mbe['peer_url']), $existing)) array_unshift($hub_entries, $mbe);
+        if (!in_array(blogroll_norm_url($mbe['peer_url']), $existing, true)) array_unshift($hub_entries, $mbe);
     }
     return $hub_entries;
 }

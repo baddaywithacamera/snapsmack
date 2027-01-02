@@ -22,6 +22,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/blogroll-push.php';
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 
 // --- HUB GUARD ---
@@ -174,9 +175,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['push_blogroll'])) {
                 ];
             }
             usort($my_blog_entries, fn($a, $b) => strcasecmp($a['peer_name'], $b['peer_name']));
-            $existing_urls = array_map('strtolower', array_column($hub_entries, 'peer_url'));
+            $existing_urls = array_map('blogroll_norm_url', array_column($hub_entries, 'peer_url'));
             foreach ($my_blog_entries as $mbe) {
-                if (!in_array(strtolower($mbe['peer_url']), $existing_urls)) {
+                if (!in_array(blogroll_norm_url($mbe['peer_url']), $existing_urls, true)) {
                     array_unshift($hub_entries, $mbe);
                 }
             }
@@ -190,9 +191,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['push_blogroll'])) {
 
                 // Build per-spoke entries: exclude the receiving spoke's own URL
                 // from the My Blogs category so it doesn't link to itself.
-                $spoke_url_norm = strtolower(rtrim($spoke['site_url'], '/'));
+                $spoke_url_norm = blogroll_norm_url($spoke['site_url']);
                 $spoke_entries  = array_filter($hub_entries, function ($e) use ($spoke_url_norm) {
-                    return strtolower(rtrim($e['peer_url'], '/')) !== $spoke_url_norm;
+                    return blogroll_norm_url($e['peer_url']) !== $spoke_url_norm;
                 });
                 $entries_json = json_encode(array_values($spoke_entries), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
@@ -231,9 +232,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['import_entry'])) {
         }
 
         // Check for duplicate
-        $dup = $pdo->prepare("SELECT id FROM snap_blogroll WHERE peer_url = ?");
-        $dup->execute([$peer_url]);
-        if ($dup->fetchColumn()) {
+        $have = $pdo->query("SELECT peer_url FROM snap_blogroll")->fetchAll(PDO::FETCH_COLUMN);
+        if (in_array(blogroll_norm_url($peer_url), array_map('blogroll_norm_url', $have), true)) {
             $msg = htmlspecialchars($peer_name) . " is already in your blogroll.";
         } else {
             $pdo->prepare("INSERT INTO snap_blogroll (peer_name, peer_url, peer_rss, peer_desc, cat_id) VALUES (?, ?, ?, ?, ?)")
@@ -275,7 +275,7 @@ $hub_blogroll = $pdo->query("
     ORDER BY c.cat_name ASC, b.peer_name ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-$hub_urls = array_column($hub_blogroll, 'peer_url');
+$hub_urls = array_map('blogroll_norm_url', array_column($hub_blogroll, 'peer_url'));
 
 $page_title = "Blogroll Sync";
 include 'core/admin-header.php';
@@ -508,7 +508,7 @@ include 'core/sidebar.php';
                     </thead>
                     <tbody>
                         <?php foreach ($spoke_data['entries'] as $entry):
-                            $already_have = in_array($entry['peer_url'], $hub_urls);
+                            $already_have = in_array(blogroll_norm_url($entry['peer_url']), $hub_urls, true);
                         ?>
                             <tr class="border-b-dim">
                                 <td class="p-8"><?php echo htmlspecialchars($entry['peer_name']); ?></td>

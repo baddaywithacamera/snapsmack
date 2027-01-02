@@ -114,7 +114,7 @@ function sc_relay_claim_alias(PDO $pdo, array $settings, string $actor_url, stri
         $holder = $pdo->prepare("SELECT id, actor_url, state, last_seen_at FROM snap_relay_subscribers WHERE alias_handle=? LIMIT 1");
         $holder->execute([$h]);
         $row = $holder->fetch(PDO::FETCH_ASSOC);
-        if ($row && (string)$row['actor_url'] !== $actor_url) {
+        if ($row && snap_site_list_address((string)$row['actor_url']) !== snap_site_list_address($actor_url)) {
             $left_long_ago = ($row['state'] ?? '') === 'left'
                 && !empty($row['last_seen_at'])
                 && strtotime((string)$row['last_seen_at']) < time() - 90 * 86400;

@@ -1,6 +1,7 @@
 <?php
 // SNAPSMACK_EOF_HEADER: preserve the canonical EOF marker.
 declare(strict_types=1);
+require_once __DIR__.'/../core/site-list.php';
 $source=file_get_contents(__DIR__.'/../core/fediverse.php');
 foreach(['sv_client_plain_text','sv_account_actor_id','sv_rest_photo_metadata','sv_map_status_row','sv_map_tag_status','sv_masto_map_statuses'] as $name){
  $start=strpos($source,'function '.$name.'(');$end=strpos($source,"\n}",$start)+2;eval(substr($source,$start,$end-$start));

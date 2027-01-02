@@ -166,6 +166,7 @@ function pfd_inbox(): void {
     if ($raw === '' || strlen($raw) > 524288) { http_response_code(400); exit; }
     $activity = json_decode($raw, true);
     if (!is_array($activity)) { http_response_code(400); exit; }
+    $activity = snap_site_list_accounts($activity);
 
     $type      = (string)($activity['type'] ?? '');
     $log_actor = is_array($activity['actor'] ?? null)
