@@ -178,6 +178,42 @@ class EngineHarness(unittest.TestCase):
             return json.load(f)
 
 
+class EssayTagsAndSplitPagesTest(EngineHarness):
+
+    def _posts(self, engine):
+        folder = Path(engine.root) / 'content' / 'posts'
+        posts = [json.loads(p.read_text(encoding='utf-8')) for p in folder.glob('*.json')]
+        return {p['source']['id']: p for p in posts}
+
+    def test_an_essay_brings_its_own_tags(self):
+        self.site.tables['post_tags'] = [{'post_id': 11, 'tag_id': 20}]
+        _report, engine = self.run_export()
+        posts = self._posts(engine)
+        self.assertEqual(['grain'], posts[11]['tags'])
+        self.assertEqual([], posts[10]['tags'])
+
+    def test_an_older_site_is_not_asked_and_the_export_finishes(self):
+        report, engine = self.run_export()
+        self.assertTrue(report.complete, report.warnings)
+        self.assertNotIn('post_tags', [q.get('type') for a, q in self.site.requests if a == 'stream'])
+
+    def test_a_page_ending_inside_a_list_loses_nothing(self):
+        self.site.tables['categories'] = [
+            {'id': n, 'cat_name': f'C{n}', 'cat_slug': f'c{n}', 'cat_description': None} for n in range(1, 6)]
+        rows = [{'image_id': i, 'cat_id': n} for i in (1, 2, 3) for n in range(1, 6)]
+        for size in (1, 2, 3, 5, 7, 14, 15, 16):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as home:
+                self.site.tables['image_category_memberships'] = list(rows)
+                engine = ee.ExportEngine(self.make_client(), home,
+                                         options=ee.ExportOptions(media_concurrency=1, chunk_size=size),
+                                         client_factory=self.make_client)
+                report = engine.run()
+                self.assertTrue(report.complete, report.warnings)
+                for p in (Path(engine.root) / 'content' / 'images').glob('*.json'):
+                    self.assertEqual([f'C{n}' for n in range(1, 6)],
+                                     json.loads(p.read_text(encoding='utf-8'))['categories'])
+
+
 class FullExportTests(EngineHarness):
 
     def setUp(self):

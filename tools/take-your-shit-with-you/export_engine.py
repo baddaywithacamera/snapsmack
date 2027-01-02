@@ -43,7 +43,7 @@ from datetime import datetime, timezone
 
 import portable_archive as pa
 from export_state import ExportState, ResumeRefused
-from tyswy_client import TyswyClient, TyswyError, VerificationError
+from tyswy_client import CHUNK_MAX, TyswyClient, TyswyError, VerificationError
 
 # Shared path containment (tools/_shared/snap_paths.py). Same bootstrap as
 # config.py: in dev it is one directory up in _shared/, and build.bat passes
@@ -65,7 +65,7 @@ RECORD_TYPES = [
     'trigrams', 'mosaics', 'assets', 'stats_summary', 'follows', 'following',
     'posts', 'images', 'post_images',
     'image_category_memberships', 'image_album_memberships', 'image_tags',
-    'post_category_memberships', 'post_album_memberships',
+    'post_category_memberships', 'post_album_memberships', 'post_tags',
     'comments', 'image_comments', 'reactions', 'emoji_reactions',
 ]
 STREAMED_TYPES = [t for t in RECORD_TYPES if not t.endswith('_placeholder')]
@@ -75,7 +75,14 @@ OPTIONAL_TYPES = {
     'trigrams', 'mosaics', 'assets', 'stats_summary', 'follows', 'following',
     'collections', 'collection_memberships', 'emoji_reactions', 'image_comments',
     'comments', 'reactions', 'tags', 'image_tags', 'blogroll', 'blogroll_categories',
-    'post_category_memberships', 'post_album_memberships',
+    'post_category_memberships', 'post_album_memberships', 'post_tags',
+}
+
+# These have several rows per photo or post and are read by the photo's or
+# post's number, so a page can end part way through one photo's list.
+SHARED_ID_TYPES = {
+    'image_category_memberships', 'image_album_memberships',
+    'post_category_memberships', 'post_album_memberships', 'post_tags',
 }
 
 WINDOWS_RESERVED = {
@@ -294,6 +301,7 @@ class ExportEngine:
         self.report.snapshot = {t: _as_int(v.get('max_id'))
                                 for t, v in types.items() if v.get('supported')}
         self.report.exclusions = list(pre.get('excluded_classes') or [])
+        self.offered = set(types)
         return pre
 
     # -- 2. archive + state -------------------------------------------------
@@ -347,6 +355,12 @@ class ExportEngine:
             if ts.get('done'):
                 self.progress('collect', f'{rtype}: already collected', (i + 1) / total)
                 continue
+            if self.offered and rtype not in self.offered and rtype in OPTIONAL_TYPES:
+                # An older site refuses a section it has never heard of, which
+                # would stop the export. Not recorded as done, so
+                # an interrupted export asks again in case the site was updated.
+                self.log(f'{rtype}: this site does not offer it')
+                continue
             self._collect_type(rtype, i, total)
         self.state.set_stage('assemble')
 
@@ -356,11 +370,12 @@ class ExportEngine:
         snapshot = _as_int(ts.get('snapshot')) or _as_int(self.report.snapshot.get(rtype))
         fh       = self.state.open_raw_for_append(rtype)
         rows_all = _as_int(ts.get('rows'))
+        limit    = self.options.chunk_size
         try:
             while True:
                 self._check_cancel()
                 chunk = self.client.stream_chunk(
-                    rtype, after_id=cursor, limit=self.options.chunk_size,
+                    rtype, after_id=cursor, limit=limit,
                     snapshot=snapshot or None)
 
                 if not chunk.supported:
@@ -374,20 +389,31 @@ class ExportEngine:
                     self.log(f'{rtype}: not present on this site')
                     return
 
+                records, last_id, more = chunk.records, chunk.last_id, chunk.has_more
+                if rtype in SHARED_ID_TYPES and (more or chunk.rows >= limit):
+                    # The page is full, so the last photo's list may go on. Keep
+                    # the finished ones and read that photo again from its start.
+                    whole = [r for r in records if r['id'] != last_id]
+                    if whole:
+                        records, last_id, more = whole, whole[-1]['id'], True
+                    elif limit < CHUNK_MAX:
+                        limit = CHUNK_MAX
+                        continue
+
                 # Written as BYTES on purpose. The resume checkpoint stores a
                 # byte offset and truncates back to it, and `tell()` on a text
                 # stream returns an opaque cookie rather than a byte position.
-                for row in chunk.records:
+                for row in records:
                     fh.write((json.dumps(row, ensure_ascii=False,
                                          separators=(',', ':')) + '\n').encode('utf-8'))
                 fh.flush()
                 os.fsync(fh.fileno())
 
-                rows_all += chunk.rows
+                rows_all += len(records)
                 snapshot = snapshot or chunk.snapshot
-                done     = not chunk.has_more or chunk.rows == 0 or chunk.last_id <= cursor
+                done     = not more or not records or last_id <= cursor
                 self.state.commit_chunk(
-                    rtype, cursor=chunk.last_id, rows_added=chunk.rows,
+                    rtype, cursor=last_id, rows_added=len(records),
                     byte_length=fh.tell(),
                     chunk_hash=chunk.footer.get('stream_sha256'),
                     source_count=chunk.source_count, snapshot=snapshot,
@@ -401,7 +427,7 @@ class ExportEngine:
                     self.log(f'{rtype}: collected {rows_all:,} rows '
                              f'(source reports {chunk.source_count:,})')
                     return
-                cursor = chunk.last_id
+                cursor = last_id
         finally:
             fh.close()
 
@@ -429,6 +455,7 @@ class ExportEngine:
         img_tags   = defaultdict(list)
         post_cats  = defaultdict(list)
         post_albums = defaultdict(list)
+        post_tags   = defaultdict(list)
         for r in rec('image_category_memberships'):
             img_cats[_as_int(r['record'].get('image_id'))].append(_as_int(r['record'].get('cat_id')))
         for r in rec('image_album_memberships'):
@@ -439,6 +466,8 @@ class ExportEngine:
             post_cats[_as_int(r['record'].get('post_id'))].append(_as_int(r['record'].get('cat_id')))
         for r in rec('post_album_memberships'):
             post_albums[_as_int(r['record'].get('post_id'))].append(_as_int(r['record'].get('album_id')))
+        for r in rec('post_tags'):
+            post_tags[_as_int(r['record'].get('post_id'))].append(_as_int(r['record'].get('tag_id')))
 
         # Collection membership, both shapes the table supports.
         coll_of_image = defaultdict(list)
@@ -606,6 +635,7 @@ class ExportEngine:
 
             sidecar = pa.build_post_sidecar(
                 row, site=site, images=refs,
+                tags=tag_names(post_tags.get(pid, [])),
                 categories=cat_names(post_cats.get(pid, [])),
                 collections=coll_of_post.get(pid, []),
                 comments=comments_by_post.get(pid, []))
