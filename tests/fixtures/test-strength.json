@@ -1266,6 +1266,16 @@
             640000
         ]
     },
+    "edit-post-keeps-its-cover-real-install-regression.php": {
+        "assertions": 20,
+        "predicates": 5,
+        "thresholds": [
+            2,
+            3,
+            80,
+            100
+        ]
+    },
     "edit-user-password-confirm-regression.php": {
         "assertions": 49,
         "predicates": 15,

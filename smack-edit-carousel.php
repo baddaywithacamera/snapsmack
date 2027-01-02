@@ -576,6 +576,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // --- A post always has a cover ---
+    // The public grid and the Light Table find a post by its cover, so a post
+    // whose cover was taken out, or whose every photo was replaced, showed on
+    // neither. The first photo takes over (SS-1190).
+    $has_cover = $pdo->prepare("SELECT COUNT(*) FROM snap_post_images WHERE post_id = ? AND is_cover = 1");
+    $has_cover->execute([$post_id]);
+    if (!(int)$has_cover->fetchColumn()) {
+        $pdo->prepare("UPDATE snap_post_images SET is_cover = 1 WHERE post_id = ?
+                       ORDER BY sort_position < 0, sort_position, image_id LIMIT 1")
+            ->execute([$post_id]);
+    }
+
     // --- Update post_type to match actual image count after edits ---
     $final_count_stmt = $pdo->prepare("SELECT COUNT(*) FROM snap_post_images WHERE post_id = ?");
     $final_count_stmt->execute([$post_id]);

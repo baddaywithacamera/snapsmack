@@ -320,6 +320,15 @@
         });
     }
 
+    // New photos are added at the end and have no id yet, so they can't be named
+    // as the cover here. 0 leaves the choice to the server.
+    function firstSavedImage() {
+        var saved = Array.from(strip.querySelectorAll('.ce-strip-item')).map(function (item) {
+            return parseInt(item.getAttribute('data-image-id'), 10);
+        }).filter(function (id) { return id > 0; });
+        return saved[0] || 0;
+    }
+
     function initItemButtons(item) {
         var removeBtn  = item.querySelector('.ce-remove-btn');
         var coverBadge = item.querySelector('.ce-cover-badge');
@@ -332,10 +341,7 @@
                 removedIds.push(imageId);
                 item.parentNode.removeChild(item);
                 // If we removed the cover, promote the first remaining item
-                if (imageId === coverImageId) {
-                    var first = strip.querySelector('.ce-strip-item');
-                    if (first) coverImageId = parseInt(first.getAttribute('data-image-id'), 10) || 0;
-                }
+                if (imageId === coverImageId) coverImageId = firstSavedImage();
                 refreshBadges();
             });
         }
@@ -350,10 +356,7 @@
                 var imageId = parseInt(item.getAttribute('data-image-id'), 10);
                 splitIds.push(imageId);
                 item.parentNode.removeChild(item);
-                if (imageId === coverImageId) {
-                    var first = strip.querySelector('.ce-strip-item');
-                    if (first) coverImageId = parseInt(first.getAttribute('data-image-id'), 10) || 0;
-                }
+                if (imageId === coverImageId) coverImageId = firstSavedImage();
                 refreshBadges();
             });
         }
@@ -509,36 +512,39 @@
 
     function appendNewFileToStrip(file, newIdx) {
         var item = document.createElement('div');
-        item.className = 'ce-strip-item ce-strip-item--new';
+        // The cp- names carry the look: without them a photo shows at full size (SS-1189).
+        item.className = 'ce-strip-item cp-strip-item ce-strip-item--new';
         item.setAttribute('data-new-index', newIdx);
         // No image-id: new files get a negative placeholder so refreshBadges skips the cover badge
         item.setAttribute('data-image-id', '-1');
 
         var thumbWrap = document.createElement('div');
-        thumbWrap.className = 'ce-thumb-wrap';
+        thumbWrap.className = 'ce-thumb-wrap cp-thumb-wrap';
 
         var img = document.createElement('img');
-        img.className = 'ce-thumb';
+        img.className = 'ce-thumb cp-thumb';
         var reader = new FileReader();
         reader.onload = function (e) { img.src = e.target.result; };
         reader.readAsDataURL(file);
 
         var posBadge = document.createElement('span');
-        posBadge.className = 'ce-pos-badge';
+        posBadge.className = 'ce-pos-badge cp-pos-badge';
 
         var removeBtn = document.createElement('button');
         removeBtn.type      = 'button';
-        removeBtn.className = 'ce-remove-btn';
+        removeBtn.className = 'ce-remove-btn cp-remove-btn';
         removeBtn.textContent = '×';
         removeBtn.addEventListener('click', function () {
-            newFiles.splice(newIdx, 1);
-            newFileStyles.splice(newIdx, 1);
+            // Found again each time: an earlier removal moves the later ones up.
+            var at = newFiles.indexOf(file);
+            newFiles.splice(at, 1);
+            newFileStyles.splice(at, 1);
             item.parentNode.removeChild(item);
             refreshBadges();
         });
 
         var label = document.createElement('div');
-        label.className   = 'ce-item-label';
+        label.className   = 'ce-item-label cp-item-label';
         label.textContent = file.name;
 
         thumbWrap.appendChild(img);
@@ -556,6 +562,7 @@
             styleToggleBtn.textContent = 'FRAME ▸';
             item.appendChild(styleToggleBtn);
 
+            var style = newFileStyles[newIdx];
             var panelWrap = document.createElement('div');
             panelWrap.innerHTML = buildNewStylePanel(newIdx);
             var panel = panelWrap.firstChild;
@@ -570,12 +577,11 @@
             panel.querySelectorAll('.cp-style-input').forEach(function (input) {
                 input.addEventListener('change', function () {
                     var field = this.getAttribute('data-style-field');
-                    if (!newFileStyles[newIdx]) newFileStyles[newIdx] = defaultStyle();
                     var val = this.value;
                     if (field === 'border_color' || field === 'bg_color' || field === 'alt') {
-                        newFileStyles[newIdx][field] = val;   // string fields
+                        style[field] = val;   // string fields
                     } else {
-                        newFileStyles[newIdx][field] = parseInt(val, 10) || 0;
+                        style[field] = parseInt(val, 10) || 0;
                     }
                 });
             });
@@ -734,10 +740,7 @@
             form.appendChild(input);
         }
         // If coverImageId is 0 (nothing explicitly chosen), use the first item
-        if (!coverImageId) {
-            var first = strip.querySelector('.ce-strip-item');
-            if (first) coverImageId = parseInt(first.getAttribute('data-image-id'), 10) || 0;
-        }
+        if (!coverImageId) coverImageId = firstSavedImage();
         input.value = coverImageId;
     }
 
