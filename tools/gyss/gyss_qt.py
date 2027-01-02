@@ -260,11 +260,11 @@ class Window(QMainWindow):
     def open_audit_photo(self,item):
         row=item.data(Qt.UserRole) or {}; url=row.get("thumb_url","")
         if url:QDesktopServices.openUrl(QUrl(url))
-    def save_enrichment_local(self,image_id,result,audit_row=None):
-        index,_meta=self.local(); images=index.setdefault("images",{}); key=str(image_id)
+    def save_enrichment_local(self,image_id,result,audit_row=None,site_url=None):
+        index,_meta=self.local(site_url); images=index.setdefault("images",{}); key=str(image_id)
         base=dict(images.get(key) or audit_row or {"id":image_id})
         images[key]=merge_enrichment_record(base,result)
-        path,_=self.paths(); os.makedirs(os.path.dirname(path),exist_ok=True); tmp=path+".tmp"
+        path,_=self.paths(site_url); os.makedirs(os.path.dirname(path),exist_ok=True); tmp=path+".tmp"
         with open(tmp,"w",encoding="utf-8") as handle:json.dump(index,handle,indent=2,ensure_ascii=False)
         os.replace(tmp,path)
     def run(self,fn,after):
@@ -310,16 +310,21 @@ class Window(QMainWindow):
         self.sort_intro.setText("Edit and enrich a bounded working set of photographs. Use Organize for categories and albums; GRAMOFSMACK orders published posts on Grid.")
         self.photo_list.setDragDropMode(QAbstractItemView.NoDragDrop)
         self.save_session_button.setVisible(False)
+    def still_on(self,site_url):
+        """A job keeps the site it started with; the owner may have chosen another since."""
+        return bool(self.profile) and self.profile["site_url"]==site_url
     def require_api(self):
         if self.api:return True
         QMessageBox.information(self,"Choose a site","Choose a site with a saved GYSS key first."); return False
     def test(self):
-        if self.require_api():self.run(self.api.ping,self.connected)
+        if not self.require_api():return
+        site_url=self.profile["site_url"];self.run(self.api.ping,lambda r:self.connected(r) if self.still_on(site_url) else None)
     def connected(self,r):
         self.mode=r.get("site_mode","photoblog"); self.status.setText(f"● Connected · {self.mode}")
         self.configure_mode()
         if self.mode=="carousel":self.load_grid(show=True)
-        elif self.mode=="photoblog":self.run(self.api.meta,lambda x:(setattr(self,"meta",x),self.fill_meta(),self.show_page(0)))
+        elif self.mode=="photoblog":
+            site_url=self.profile["site_url"];self.run(self.api.meta,lambda x:(setattr(self,"meta",x),self.fill_meta(),self.show_page(0)) if self.still_on(site_url) else None)
         else:self.show_page(4)
     def fill_meta(self):
         index,_=self.local() if self.profile else ({"images":{}},{})
@@ -351,7 +356,7 @@ class Window(QMainWindow):
         index,meta=self.local();self.organizer_photos={int(row["id"]):dict(row) for row in index.get("images",{}).values()};self.organizer_member_page=0;self.organizer_tray_page=0;self.meta={"categories":meta.get("categories",[]),"albums":meta.get("albums",[])};self.fill_meta();self.render_organizer_tray();self.render_organizer()
     def open_organizer_photo(self,item):
         if not item or not self.require_api():return
-        visible_ids=[int(self.organizer_members.item(i).data(Qt.UserRole)["id"]) for i in range(self.organizer_members.count())];photo_id=int(item.data(Qt.UserRole)["id"]);position=visible_ids.index(photo_id);photo=self.organizer_photos.get(photo_id,item.data(Qt.UserRole));original={};dialog=PhotoEditDialog(self);dialog.resize(780,860);layout=QVBoxLayout(dialog)
+        visible_ids=[int(self.organizer_members.item(i).data(Qt.UserRole)["id"]) for i in range(self.organizer_members.count())];photo_id=int(item.data(Qt.UserRole)["id"]);position=visible_ids.index(photo_id);photo=self.organizer_photos.get(photo_id,item.data(Qt.UserRole));original={};api=self.api;site_url=self.profile["site_url"];dialog=PhotoEditDialog(self);dialog.resize(780,860);layout=QVBoxLayout(dialog)
         nav=QHBoxLayout();previous=QPushButton("◀ PREVIOUS");next_photo=QPushButton("NEXT ▶");position_label=lbl("","Muted");nav.addWidget(previous);nav.addWidget(next_photo);nav.addStretch();nav.addWidget(position_label);layout.addLayout(nav)
         preview=QLabel();preview.setMinimumHeight(260);preview.setAlignment(Qt.AlignCenter);layout.addWidget(preview);info=lbl("","Muted");info.setTextInteractionFlags(Qt.TextSelectableByMouse);layout.addWidget(info);open_full=QPushButton("OPEN FULL SIZE");layout.addWidget(open_full,0,Qt.AlignCenter)
         form=QFormLayout();title=QLineEdit();description=QTextEdit();description.setMaximumHeight(90);alt=QTextEdit();alt.setMaximumHeight(75);tags=QLineEdit();tags.setPlaceholderText("#family #portrait");colors=QLineEdit();colors.setPlaceholderText("#RRGGBB #RRGGBB (up to 3)")
@@ -382,6 +387,7 @@ class Window(QMainWindow):
             if target:QDesktopServices.openUrl(QUrl.fromLocalFile(target) if os.path.isfile(str(target)) else QUrl(str(target)))
             else:QMessageBox.information(dialog,"Original unavailable","No full-size location was returned for this photograph.")
         def refill(result):
+            if not self.still_on(site_url):self.save_enrichment_local(photo["id"],result,photo,site_url);return
             bundle=dict((result or {}).get("metadata") or {});applied=set((result or {}).get("applied") or [])
             if "title" in applied:title.setText(str(bundle.get("title") or ""))
             if "caption" in applied:description.setPlainText(str(bundle.get("caption") or ""))
@@ -389,13 +395,13 @@ class Window(QMainWindow):
             if "tags" in applied:tags.setText(" ".join(bundle.get("tags") or []))
             if "colors" in applied:colors.setText(" ".join(bundle.get("colors") or []))
             if "color_mode" in applied:colour.setCurrentIndex(max(colour.findData(bundle.get("color_mode","")),0))
-            self.save_enrichment_local(photo["id"],result,photo);photo.update(values());self.organizer_photos[int(photo["id"])]=photo;original.update(values());QMessageBox.information(dialog,"Enrichment finished","This photograph was enriched. Review the returned details; further edits still need Save to Site.")
+            self.save_enrichment_local(photo["id"],result,photo,site_url);photo.update(values());self.organizer_photos[int(photo["id"])]=photo;original.update(values());QMessageBox.information(dialog,"Enrichment finished","This photograph was enriched. Review the returned details; further edits still need Save to Site.")
         def enrich_one():
             if self.busy:return
             fields=[key for key,box in ai_fields.items() if box.isChecked()]
             if not fields:QMessageBox.information(dialog,"Choose AI fields","Select at least one field for AI enrichment.");return
             action="Replace its AI-supported details" if replace_ai.isChecked() else "Fill its missing details"
-            if QMessageBox.question(dialog,"Enrich this photograph?",action+" with one paid AI call?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.enrich(photo["id"],"",fields,replace_ai.isChecked(),replace_ai.isChecked()),refill)
+            if QMessageBox.question(dialog,"Enrich this photograph?",action+" with one paid AI call?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:api.enrich(photo["id"],"",fields,replace_ai.isChecked(),replace_ai.isChecked()),refill)
         def save_one(advance=False):
             data=values();valid_tag=r"#(?:[A-Za-z][A-Za-z0-9_]{0,49}|[0-9][0-9A-Fa-f]{5})"
             if data["hashtags"] and any(not re.fullmatch(valid_tag,token) for token in data["hashtags"].split()):QMessageBox.warning(dialog,"Invalid hashtags","Use # before each tag, separated by spaces.");return
@@ -406,10 +412,11 @@ class Window(QMainWindow):
                 nonlocal position,original
                 failures=result.get("failed",[]);conflicts=result.get("conflicts",[])
                 if failures or conflicts:QMessageBox.warning(dialog,"Photograph was not saved",str((failures+conflicts)[0].get("error") or (failures+conflicts)[0]));return
+                if not self.still_on(site_url):return
                 photo.update(data);photo["category_id"]=update["category_id"];self.organizer_photos[int(photo["id"])]=photo;original=dict(data);self.render_organizer();self.render_organizer_tray()
                 if advance and position+1<len(visible_ids):position+=1;load_current()
                 else:QMessageBox.information(dialog,"Photograph saved","The photograph was updated on the site.")
-            self.run(lambda:self.api.batch([update]),saved)
+            self.run(lambda:api.batch([update]),saved)
         dialog.dirty_check=lambda:values()!=original;previous.clicked.connect(lambda:move(-1));next_photo.clicked.connect(lambda:move(1));open_full.clicked.connect(open_original);restore.clicked.connect(load_current);enrich.clicked.connect(enrich_one);save.clicked.connect(lambda:save_one(False));save_next.clicked.connect(lambda:save_one(True));cancel.clicked.connect(dialog.reject);load_current();dialog.exec()
     def organizer_membership(self,photo,kind):
         return photo.get("category_ids",[]) if kind=="category" else photo.get("album_ids",[])
@@ -469,17 +476,18 @@ class Window(QMainWindow):
         if not self.require_api():return
         dirty=[photo for photo in self.organizer_photos.values() if photo.get("organization_dirty")]
         if not dirty:QMessageBox.information(self,"Nothing to publish","No category or album memberships have changed.");return
-        if QMessageBox.question(self,"Publish organization?",f"Publish category and album changes for {len(dirty)} photograph(s) to\n{self.profile['site_url']}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        api=self.api;site_url=self.profile["site_url"]
+        if QMessageBox.question(self,"Publish organization?",f"Publish category and album changes for {len(dirty)} photograph(s) to\n{site_url}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         updates=[{"id":photo["id"],"category_ids":photo.get("category_ids",[]),"album_ids":photo.get("album_ids",[]),"expected_modified_at":photo.get("modified_at")} for photo in dirty]
         def finished(result):
             failures=result.get("failed",[]);conflicts=result.get("conflicts",[])
             if failures or conflicts:QMessageBox.warning(self,"Some changes were not published",f"Applied: {result.get('applied',0)}\nConflicts: {len(conflicts)}\nFailed: {len(failures)}")
-            else:QMessageBox.information(self,"Organization published",f"Saved category and album memberships for {result.get('applied',0)} photograph(s).");self.sync_library()
-        self.run(lambda:self.api.batch(updates),finished)
-    def paths(self):
-        root=snap_home.site_dir(self.profile["site_url"]); return os.path.join(root,"index.json"),os.path.join(root,"meta.json")
-    def local(self):
-        ip,mp=self.paths()
+            else:QMessageBox.information(self,"Organization published",f"Saved category and album memberships for {result.get('applied',0)} photograph(s).");self.still_on(site_url) and self.sync_library()
+        self.run(lambda:api.batch(updates),finished)
+    def paths(self,site_url=None):
+        root=snap_home.site_dir(site_url or self.profile["site_url"]); return os.path.join(root,"index.json"),os.path.join(root,"meta.json")
+    def local(self,site_url=None):
+        ip,mp=self.paths(site_url)
         def rd(p,d):
             try:
                 with open(p,encoding="utf-8") as f:return json.load(f)
@@ -514,12 +522,13 @@ class Window(QMainWindow):
         self.meta={"categories":cats,"albums":albs};self.fill_meta()
     def sync_library(self):
         if not self.require_api():return
+        api=self.api;site_url=self.profile["site_url"]
         def work():
-            index,meta=self.local(); since=meta.get("synced_at") if meta.get("gyss_detail_schema")==2 else None; resp=self.api.library(since); images=index.setdefault("images",{}); changed=resp.get("images",[]); cats={}; albs={}; tags={}
+            index,meta=self.local(site_url); since=meta.get("synced_at") if meta.get("gyss_detail_schema")==2 else None; resp=api.library(since); images=index.setdefault("images",{}); changed=resp.get("images",[]); cats={}; albs={}; tags={}
             for iid,x in resp.get("cat_map",[]):cats.setdefault(str(iid),[]).append(x)
             for iid,x in resp.get("album_map",[]):albs.setdefault(str(iid),[]).append(x)
             for iid,x in resp.get("tag_map",[]):tags.setdefault(str(iid),[]).append("#"+str(x))
-            tdir=snap_home.site_thumbs_dir(self.profile["site_url"]); downloaded=0; fetches=[]
+            tdir=snap_home.site_thumbs_dir(site_url); downloaded=0; fetches=[]
             for n,img in enumerate(changed,1):
                 k=str(img["id"]); old=images.get(k,{}); previous_url=old.get("thumb_url"); previous_modified=old.get("modified_at"); previous_file=old.get("thumb_file"); old.update(img); old["category_ids"]=cats.get(k,old.get("category_ids",[])); old["album_ids"]=albs.get(k,old.get("album_ids",[])); images[k]=old; u=img.get("thumb_url","")
                 if u:
@@ -548,16 +557,17 @@ class Window(QMainWindow):
             if current:
                 for k in list(images):
                     if k not in current:images.pop(k,None)
-            meta.update({"site_url":self.profile["site_url"],"synced_at":resp.get("synced_at") or meta.get("synced_at"),"site_mode":resp.get("site_mode") or meta.get("site_mode"),"gyss_detail_schema":resp.get("detail_schema",0),"categories":resp.get("categories",meta.get("categories",[])),"albums":resp.get("albums",meta.get("albums",[])),"counts":{"images":len(images)}}); ip,mp=self.paths(); os.makedirs(os.path.dirname(ip),exist_ok=True)
+            meta.update({"site_url":site_url,"synced_at":resp.get("synced_at") or meta.get("synced_at"),"site_mode":resp.get("site_mode") or meta.get("site_mode"),"gyss_detail_schema":resp.get("detail_schema",0),"categories":resp.get("categories",meta.get("categories",[])),"albums":resp.get("albums",meta.get("albums",[])),"counts":{"images":len(images)}}); ip,mp=self.paths(site_url); os.makedirs(os.path.dirname(ip),exist_ok=True)
             for path,data in ((ip,index),(mp,meta)):
                 tmp=path+".tmp"
                 with open(tmp,"w",encoding="utf-8") as f:json.dump(data,f,indent=2,ensure_ascii=False)
                 os.replace(tmp,path)
             if snap_library:
-                try:snap_library.sync_from_sybu_data(self.profile["site_url"],resp)
+                try:snap_library.sync_from_sybu_data(site_url,resp)
                 except Exception:pass
             return len(images),len(changed),downloaded
         def synced(result):
+            if not self.still_on(site_url):self.sort_enrich_restore_ids=None;return
             self.library_status()
             if result[0]:
                 _,saved_meta=self.local()
@@ -669,8 +679,9 @@ class Window(QMainWindow):
         f={"limit":self.limit.value()}
         if self.cat.currentData() is not None:f["category_id"]=self.cat.currentData()
         if self.alb.currentData() is not None:f["album_id"]=self.alb.currentData()
+        api=self.api;site_url=self.profile["site_url"]
         def work():
-            response=self.api.photos(f); photos=response.get("photos",[]); tdir=snap_home.site_thumbs_dir(self.profile["site_url"])
+            response=api.photos(f); photos=response.get("photos",[]); tdir=snap_home.site_thumbs_dir(site_url)
             for n,photo in enumerate(photos,1):
                 url=photo.get("thumb_url","")
                 if url:
@@ -682,7 +693,7 @@ class Window(QMainWindow):
                     except Exception:pass
                 self.worker.progress.emit("Saving live thumbnails",n,max(len(photos),1))
             return response
-        self.run(work,lambda r:(setattr(self,"photos",r.get("photos",[])),self.begin_sort()))
+        self.run(work,lambda r:(setattr(self,"photos",r.get("photos",[])),self.begin_sort()) if self.still_on(site_url) else None)
     def thumb(self,p):
         rel=p.get("thumb_file"); path=os.path.join(snap_home.site_dir(self.profile["site_url"]),rel.replace("/",os.sep)) if rel else p.get("local_thumb_path",""); pix=QPixmap(path) if path and os.path.exists(path) else QPixmap(); return QIcon(pix) if not pix.isNull() else QIcon()
     def begin_sort(self,preloaded_thumbs=None):
@@ -797,7 +808,7 @@ class Window(QMainWindow):
         if local_only:notes.append(f"{local_only} local-only photograph(s) without a site ID will be skipped.")
         detail=("\n"+"\n".join(notes)) if notes else ""
         if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?{detail}\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
-        self.cancel=False;self.sort_stop.setEnabled(True);self.sort_enrich.setEnabled(False)
+        self.cancel=False;self.sort_stop.setEnabled(True);self.sort_enrich.setEnabled(False);api=self.api;site_url=self.profile["site_url"]
         restore_ids={item.data(Qt.UserRole)["id"] for item in selected}
         def work():
             completed=[];failed=[]
@@ -805,8 +816,8 @@ class Window(QMainWindow):
                 if self.cancel:break
                 self.worker.progress.emit("Enriching selected photographs",n-1,len(jobs))
                 try:
-                    result=self.api.enrich(photo["id"],"",fields,False,False)
-                    self.save_enrichment_local(photo["id"],result,photo)
+                    result=api.enrich(photo["id"],"",fields,False,False)
+                    self.save_enrichment_local(photo["id"],result,photo,site_url)
                     completed.append(photo["id"])
                 except Exception as exc:failed.append((n,photo["id"],str(exc)))
             return completed,failed,self.cancel
@@ -815,7 +826,7 @@ class Window(QMainWindow):
             summary=f"Enriched: {len(completed)}\nFailed: {len(failed)}\nSkipped as complete: {complete_skipped}"+(f"\nSkipped as local-only: {local_only}" if local_only else "")+("\nStopped before remaining photographs." if stopped else "")
             if failed:summary+="\n\n"+"\n".join(f"Photo {n} of {len(jobs)} (ID {i}): {error}" for n,i,error in failed[:5])
             (QMessageBox.warning if failed else QMessageBox.information)(self,"Enrichment finished",summary)
-            if completed:
+            if completed and self.still_on(site_url):
                 self.sort_enrich_restore_ids=restore_ids
                 self.sync_library()
         self.run(work,finished)
@@ -836,8 +847,9 @@ class Window(QMainWindow):
         QMessageBox.information(self,"Session saved","This working arrangement is saved on this computer.")
     def push(self):
         if not self.require_api():return
+        api=self.api;site_url=self.profile["site_url"]
         try:
-            self.mode=self.api.ping().get("site_mode",self.mode)
+            self.mode=api.ping().get("site_mode",self.mode)
             self.configure_mode()
         except Exception as exc:QMessageBox.warning(self,"Cannot verify site mode",str(exc));return
         if self.mode=="carousel" and [self.photo_list.item(i).data(Qt.UserRole)["id"] for i in range(self.photo_list.count())]!=[p["id"] for p in self.photos]:
@@ -853,12 +865,12 @@ class Window(QMainWindow):
             return
         detail_changed=any(any(p.get(key)!=self.original.get(int(p["id"]),{}).get(key) for key in ("alt","hashtags","colors","orientation")) for p in dirty)
         if detail_changed:
-            try:capabilities=self.api.ping().get("sort_detail_fields",[])
+            try:capabilities=api.ping().get("sort_detail_fields",[])
             except Exception as exc:QMessageBox.warning(self,"Cannot verify site support",str(exc));return
             if not all(key in capabilities for key in ("alt","hashtags","colors","orientation")):
                 QMessageBox.warning(self,"Site update needed","This site has not yet received the GYSS detail-field update. Your ALT, hashtags and colour edits remain in this session; publish after the site updates.");return
         note=f"\n\n({local_dirty} local-only photograph(s) without a site ID will be skipped.)" if local_dirty else ""
-        if QMessageBox.question(self,"Publish changes?",f"Publish {len(dirty)} changed photographs to\n{self.profile['site_url']}?{note}",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        if QMessageBox.question(self,"Publish changes?",f"Publish {len(dirty)} changed photographs to\n{site_url}?{note}",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         u=[]
         for p in dirty:
             original=self.original.get(int(p["id"]),{})
@@ -877,10 +889,9 @@ class Window(QMainWindow):
                 QMessageBox.warning(self,"Some edits were not published",summary+"\n\n"+detail)
             else:
                 QMessageBox.information(self,"Publish finished",summary)
-                self.sync_library()
-        self.run(lambda:self.api.batch(u),published)
-    def _gram_with_thumbs(self):
-        api=self.api;site_url=self.profile["site_url"]
+                if self.still_on(site_url):self.sync_library()
+        self.run(lambda:api.batch(u),published)
+    def _gram_with_thumbs(self,api,site_url):
         response=api.gram_posts(); posts=response.get("posts",[]); tdir=snap_home.site_thumbs_dir(site_url)
         os.makedirs(tdir,exist_ok=True)
         def fetch(post):
@@ -899,13 +910,13 @@ class Window(QMainWindow):
         return response
     def load_grid(self,show=False):
         if not self.require_api():return
-        site_url=self.profile["site_url"]
+        api=self.api;site_url=self.profile["site_url"]
         self.gram_empty.setText("Loading published posts…")
         def loaded(response):
             if not self.profile or self.profile["site_url"]!=site_url:return
             self.mode="carousel";self.configure_mode();self.render_gram(response.get("posts",[]));self.gram_site=site_url
             if show:self.show_page(3)
-        self.run(self._gram_with_thumbs,loaded)
+        self.run(lambda:self._gram_with_thumbs(api,site_url),loaded)
     def render_gram(self,posts):
         self.gram.clear();self.gram_loaded=time.time()
         self.gram_empty.setText("No published GRAMOFSMACK posts were returned. Library photographs are separate from feed posts; publish posts before ordering them here." if not posts else "")
@@ -917,7 +928,8 @@ class Window(QMainWindow):
         ids=[self.gram.item(i).data(Qt.UserRole)["id"] for i in range(self.gram.count())]
         if not ids:QMessageBox.information(self,"No posts to order","Refresh Grid. If it remains empty, this site has no published GRAMOFSMACK posts to order.");return
         if ids and time.time()-self.gram_loaded>300:QMessageBox.warning(self,"Refresh before publishing","This grid is more than five minutes old. Refresh it so newer online changes are not overwritten.");return
-        if ids and QMessageBox.question(self,"Publish grid order?",f"Write this order for {len(ids)} posts to\n{self.profile['site_url']}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.gram_order(ids),lambda _:QMessageBox.information(self,"Grid published","The GRAMOFSMACK order is updated."))
+        api=self.api;site_url=self.profile["site_url"]
+        if ids and QMessageBox.question(self,"Publish grid order?",f"Write this order for {len(ids)} posts to\n{site_url}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:api.gram_order(ids),lambda _:QMessageBox.information(self,"Grid published","The GRAMOFSMACK order is updated."))
     def move_gram_selected(self,direction):
         rows=sorted({self.gram.row(item) for item in self.gram.selectedItems()})
         if not rows:return
@@ -927,9 +939,10 @@ class Window(QMainWindow):
     def carousel(self):
         ids=[x.data(Qt.UserRole)["id"] for x in self.gram.selectedItems()]
         if len(ids)<2:QMessageBox.information(self,"Select more posts","Select at least two single posts. The first selected becomes the cover.");return
-        if QMessageBox.question(self,"Make carousel?",f"Combine {len(ids)} posts on\n{self.profile['site_url']}?\n\nThe first selected will be the cover.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.gram_carousel(ids,ids[0]),lambda _:(QMessageBox.information(self,"Carousel made","The selected posts are now one carousel."),self.load_grid()))
-    def _audit_with_thumbs(self):
-        response=self.api.audit(); rows=response.get("images",response.get("items",[])); tdir=snap_home.site_thumbs_dir(self.profile["site_url"])
+        api=self.api;site_url=self.profile["site_url"]
+        if QMessageBox.question(self,"Make carousel?",f"Combine {len(ids)} posts on\n{site_url}?\n\nThe first selected will be the cover.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:api.gram_carousel(ids,ids[0]),lambda _:(QMessageBox.information(self,"Carousel made","The selected posts are now one carousel."),self.still_on(site_url) and self.load_grid()))
+    def _audit_with_thumbs(self,api,site_url):
+        response=api.audit(); rows=response.get("images",response.get("items",[])); tdir=snap_home.site_thumbs_dir(site_url)
         for n,row in enumerate(rows,1):
             url=row.get("thumb_url","")
             if url:
@@ -944,7 +957,9 @@ class Window(QMainWindow):
         return response
     def scan(self):
         if not self.require_api():return
+        api=self.api;site_url=self.profile["site_url"]
         def after(r):
+            if not self.still_on(site_url):return
             self.prompt.setPlainText(r.get("prompt",self.prompt.toPlainText()));self.audit.clear(); wanted={k for k,w in self.fields.items() if w.isChecked()}
             rows=[x for x in r.get("images",r.get("items",[])) if not wanted or wanted.issubset(set(x.get("missing",[])))]
             for x in rows:
@@ -953,21 +968,21 @@ class Window(QMainWindow):
                 pix=QPixmap(x.get("thumb_file", "")); icon=QIcon(pix) if not pix.isNull() else QIcon(); it=QListWidgetItem(icon,detail); it.setToolTip("Double-click to preview"); it.setFlags(it.flags()|Qt.ItemIsUserCheckable); it.setCheckState(Qt.Unchecked); it.setData(Qt.UserRole,x); self.audit.addItem(it)
             self.audit_count()
             if not rows:QMessageBox.information(self,"Nothing matched","No photographs are missing all of the selected fields.")
-        self.run(self._audit_with_thumbs,after)
+        self.run(lambda:self._audit_with_thumbs(api,site_url),after)
     def enrich(self):
         selected=[self.audit.item(i).data(Qt.UserRole) for i in range(self.audit.count()) if self.audit.item(i).checkState()==Qt.Checked];ids=[x["id"] for x in selected];fields=[k for k,w in self.fields.items() if w.isChecked()]
         if not ids or not fields:return
         prompt=self.prompt.toPlainText().strip()
         if not prompt:QMessageBox.information(self,"Prompt needed","Scan the site and provide an image-enrichment prompt first.");return
         if QMessageBox.question(self,"Paid AI calls",f"Process {len(ids)} images one at a time?\n\nThis makes up to {len(ids)} paid AI calls using the provider configured on this site. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
-        overwrite=self.overwrite.isChecked();force=self.force.isChecked();self.cancel=False;self.stop.setEnabled(True)
+        overwrite=self.overwrite.isChecked();force=self.force.isChecked();self.cancel=False;self.stop.setEnabled(True);api=self.api;site_url=self.profile["site_url"]
         def work():
             out=[]
             for n,i in enumerate(ids,1):
                 if self.cancel:break
-                self.worker.progress.emit("Enriching images",n-1,len(ids)); result=self.api.enrich(i,prompt,fields,overwrite,force); self.save_enrichment_local(i,result,next((x for x in selected if x["id"]==i),None)); out.append(result)
+                self.worker.progress.emit("Enriching images",n-1,len(ids)); result=api.enrich(i,prompt,fields,overwrite,force); self.save_enrichment_local(i,result,next((x for x in selected if x["id"]==i),None),site_url); out.append(result)
             return out
-        self.run(work,lambda r:(self.stop.setEnabled(False),QMessageBox.information(self,"Enrichment finished",f"Processed {len(r)} images."),self.scan()))
+        self.run(work,lambda r:(self.stop.setEnabled(False),QMessageBox.information(self,"Enrichment finished",f"Processed {len(r)} images."),self.still_on(site_url) and self.scan()))
     def new_site(self):self.site.setCurrentIndex(0);self.name.clear();self.url.clear();self.key.clear();self.show_page(5)
     def save_site(self):
         url=self.url.text().strip();key=self.key.text().strip();name=self.name.text().strip()
