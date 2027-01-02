@@ -80,6 +80,25 @@ CREATE TABLE IF NOT EXISTS posts (
 
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(wp_status);
 
+-- A WordPress number means one post on one blog only. `posts` above is from
+-- before the blog was recorded; it is read, and never rewritten into this one.
+CREATE TABLE IF NOT EXISTS site_posts (
+    wp_site         TEXT    NOT NULL,
+    wp_id           INTEGER NOT NULL,
+    wp_slug         TEXT,
+    wp_title        TEXT,
+    wp_date         TEXT,
+    wp_status       TEXT    DEFAULT 'publish',
+    snap_post_id    INTEGER DEFAULT NULL,
+    snap_url        TEXT    DEFAULT NULL,
+    migrated_at     TEXT    DEFAULT NULL,
+    hidden_at       TEXT    DEFAULT NULL,
+    notes           TEXT    DEFAULT '',
+    wp_type         TEXT    DEFAULT 'post',
+    from_old        INTEGER DEFAULT 0,  -- 1: copied from `posts`, so its blog is a guess
+    PRIMARY KEY (wp_site, wp_id)
+);
+
 CREATE TABLE IF NOT EXISTS migration_profiles (
     source_url   TEXT PRIMARY KEY,
     profile_json TEXT NOT NULL DEFAULT '{}',

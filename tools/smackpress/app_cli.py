@@ -25,8 +25,14 @@ def execute(args):
             raise ValueError("--limit must be between 1 and 500")
         with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as conn:
             conn.row_factory = sqlite3.Row
-            rows = [dict(row) for row in conn.execute("SELECT * FROM posts WHERE wp_id > ? ORDER BY wp_id LIMIT ?", (args.after, args.limit + 1))]
-        return {"items": rows[:args.limit], "next_after": rows[args.limit - 1]["wp_id"] if len(rows) > args.limit else None}
+            have = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            rows = [dict(row) for table in ("posts", "site_posts") if table in have
+                    for row in conn.execute(f"SELECT * FROM {table} WHERE wp_id > ?", (args.after,))]
+        rows.sort(key=lambda row: (row["wp_id"], row.get("wp_site") or ""))
+        end = args.limit
+        while 0 < end < len(rows) and rows[end]["wp_id"] == rows[end - 1]["wp_id"]:
+            end += 1                    # two blogs can use one number: keep them together
+        return {"items": rows[:end], "next_after": rows[end - 1]["wp_id"] if len(rows) > end else None}
     if args.id <= 0 or len(args.note) > 20000:
         raise ValueError("Invalid note or post ID")
     if not args.apply:
