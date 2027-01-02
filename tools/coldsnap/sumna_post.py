@@ -758,6 +758,10 @@ class SoloPoster:
                     resp = self.conn.session.post(
                         url, data=form, files={"img_file": files["img_file"]}, timeout=120,
                     )
+            if resp.status_code == 422:
+                # SS-1977: the site says why it refused the photograph. Show that,
+                # not "422 Client Error".
+                return SyncResult(False, message=f"Not posted — {_server_reason((resp.text or '').strip())}")
             resp.raise_for_status()
         except requests.RequestException as e:
             return SyncResult(False, message=f"network error: {e}")
