@@ -78,7 +78,7 @@ function renderState(state) {
   if (!state.engine_ok) {
     setStatus("Engine failed to import: " + (state.engine_err || ""), "err");
   }
-  $("#author").value = (state.config && state.config.reply_author) || "SnapSmack";
+  $("#author").value = (state.config && state.config.reply_author) || "";
   $("#one-off-url").value = (state.config && state.config.one_off_url) || "";
   if (state.config && state.config.has_one_off_key) {
     $("#one-off-key").placeholder = "•••••• (saved)";
@@ -253,7 +253,16 @@ async function onSaveReply(itemId, text) {
   }
 }
 
+/* Redrawing the queue replaces every reply box, so save what has been typed. */
+async function saveTypedReplies() {
+  const edits = Object.keys(REPLY_EDITS).map((id) => [id, REPLY_EDITS[id]]);
+  if (!edits.length) return;
+  await call("flush_replies", edits);
+  for (const [id, text] of edits) if (REPLY_EDITS[id] === text) delete REPLY_EDITS[id];
+}
+
 async function reloadQueue() {
+  await saveTypedReplies();
   const queue = await call("load_queue");
   renderQueue(queue);
 }
@@ -268,7 +277,9 @@ async function reloadSessions() {
 function wireStaticControls() {
   $("#session-select").onchange = async (e) => {
     try {
-      const st = await call("select_session", e.target.value);
+      const chosen = e.target.value;
+      await saveTypedReplies();
+      const st = await call("select_session", chosen);
       renderState(st);
       setStatus("Session selected.", "ok");
     } catch (err) { setStatus("Select failed: " + err.message, "err"); }
@@ -276,6 +287,7 @@ function wireStaticControls() {
 
   $("#btn-new-session").onclick = async () => {
     try {
+      await saveTypedReplies();
       renderState(await call("new_session"));
       setStatus("New session created.", "ok");
     } catch (e) { setStatus("New session failed: " + e.message, "err"); }
@@ -339,6 +351,7 @@ function wireStaticControls() {
     const dest = await askFolder("Export moderation batch to this folder:");
     if (!dest) return;
     try {
+      await saveTypedReplies();
       const r = await call("export_session", dest);
       setStatus(r.note, "ok");
     } catch (e) { setStatus("Export failed: " + e.message, "err"); }
@@ -348,6 +361,7 @@ function wireStaticControls() {
     const src = await askFolder("Import a moderation batch from this folder:");
     if (!src) return;
     try {
+      await saveTypedReplies();
       renderState(await call("import_session", src));
       setStatus("Batch imported.", "ok");
     } catch (e) { setStatus("Import failed: " + e.message, "err"); }
@@ -360,10 +374,8 @@ function wireStaticControls() {
 async function onSync() {
   if (BUSY) return;
   // Flush any typed-but-unsaved reply text first (mirrors _flush_unsaved_replies).
-  const edits = Object.keys(REPLY_EDITS).map((id) => [id, REPLY_EDITS[id]]);
   try {
-    if (edits.length) await call("flush_replies", edits);
-    for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
+    await saveTypedReplies();
 
     const prev = await call("sync_preview");
     if (!prev.count) {

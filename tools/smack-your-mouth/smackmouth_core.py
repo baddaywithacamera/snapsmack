@@ -188,12 +188,14 @@ class MouthCore:
         targets = [e for e in self.fleet if e.api_key]
         if not targets:
             return {"added": 0, "errors": [], "note": "No fleet sites with a key to pull."}
+        # The batch on screen now. On Linux another can be chosen while this runs.
+        session = self.session
         added_total, errors = 0, []
         for e in targets:
             try:
                 conn = MouthConnection(e.site_url, e.api_key)
                 rows = conn.pull_pending()
-                added_total += self.session.ingest_pull(e.as_ingest_site(), rows)
+                added_total += session.ingest_pull(e.as_ingest_site(), rows)
             except Exception as ex:
                 errors.append(f"{e.name}: {ex}")
         note = f"Pulled {added_total} new comment(s)."
@@ -211,6 +213,7 @@ class MouthCore:
             raise RuntimeError("Both the one-off SITE URL and HUB-TO-SPOKE KEY are required.")
         if not self.session:
             self.new_session()
+        session = self.session
         # Persist the one-off connection for next time.
         self.one_off_url, self.one_off_key = url, key
         self.config["url"] = url
@@ -229,7 +232,7 @@ class MouthCore:
         site = {"site_url": url, "site_name": url, "site_key": skey, "node_id": 0}
         conn = MouthConnection(url, key)
         rows = conn.pull_pending()
-        added = self.session.ingest_pull(site, rows)
+        added = session.ingest_pull(site, rows)
         return {"added": added, "errors": [],
                 "note": f"Pulled {added} new comment(s) from this site."}
 
@@ -337,7 +340,8 @@ class MouthCore:
             raise RuntimeError(f"engine not available: {ENGINE_ERR}")
         if not self.session:
             raise RuntimeError("no active session")
-        todo = [it for it in self.session.list_items()
+        session = self.session
+        todo = [it for it in session.list_items()
                 if it.has_work() and it.status != mo.ST_SYNCED]
         if not todo:
             return {"ok": 0, "fail": 0,
@@ -362,12 +366,12 @@ class MouthCore:
                 for it in items:
                     it.status = mo.ST_FAILED
                     it.error = "no API key for this site (refresh the fleet)"
-                    self.session.save_item(it)
+                    session.save_item(it)
                     fail += 1
                 continue
             conn = MouthConnection(url, key)
             poster = MouthPoster(conn, hub_author=author)
-            engine = mo.SyncEngine(self.session, poster)
+            engine = mo.SyncEngine(session, poster)
             results = engine.sync_all(items)
             for r in results.values():
                 if r.ok:

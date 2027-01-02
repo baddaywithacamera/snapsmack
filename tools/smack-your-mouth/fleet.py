@@ -69,7 +69,7 @@ class SiteEntry:
     site_key:      str = ""
     api_key:       str = ""
     node_id:       int = 0
-    reachable:     bool = True
+    reachable:     bool = False   # nobody has asked it yet
     pending_count: int = 0
     note:          str = ""
 
