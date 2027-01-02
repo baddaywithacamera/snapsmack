@@ -153,6 +153,60 @@ def test_an_older_autosave_cannot_land_on_a_newer_one(window, tmp_path, monkeypa
     assert saved.adjustments["exposure"] == 0.9
 
 
+@pytest.mark.parametrize("retry", ["waiting", "scheduled"])
+@pytest.mark.parametrize("newest", [0.8, 0.0])
+def test_a_waiting_autosave_is_saved_for_its_own_photograph(
+        window, tmp_path, monkeypatch, retry, newest):
+    """An older autosave is still being written, so the newest edit waits behind
+    it with no timer running. Then the next photograph finishes loading."""
+    first, second = _document(tmp_path, "first.png", 0.3), _document(tmp_path, "second.png")
+    _show(window, first)
+    path = window._recovery_path()
+    started, release = threading.Event(), threading.Event()
+    ui_thread = threading.get_ident()
+    original = editor_engine.EditorDocument.save_recovery
+
+    def slow(self, target):
+        if threading.get_ident() != ui_thread:
+            started.set()
+            assert release.wait(10)
+        return original(self, target)
+
+    monkeypatch.setattr(editor_engine.EditorDocument, "save_recovery", slow)
+    window._write_recovery()
+    assert started.wait(10)
+    if newest:
+        first.adjustments["exposure"] = newest
+        first.record("Exposure")
+    else:
+        first.undo()
+        first.mark_saved()
+    window._recovery_timer.stop()
+    window._write_recovery()       # what the timer does; it has to wait
+    assert window._recovery_pending and not window._recovery_timer.isActive()
+    if retry == "scheduled":
+        release.set()
+        window._recovery_pool.waitForDone()
+        # Deliver only the finished autosave, not the retry it schedules.
+        window._recovery_finished(next(iter(window._recovery_jobs)), path)
+    else:
+        threading.Timer(.3, release.set).start()
+    window._accept_open_job(window._open_generation,
+                            (second, editor_window.inspect_source(second.source_path),
+                             second.source_path, "image", None), type("Job", (), {})())
+    assert window.doc is second
+    second_path = window._recovery_path()
+    for _ in range(3):
+        APP.processEvents()
+        window._recovery_pool.waitForDone()
+    if newest:
+        saved = editor_engine.EditorDocument.load_project(path, trust_external_source=True)
+        assert saved.adjustments["exposure"] == newest
+    else:
+        assert not os.path.isfile(path), "an undone edit came back"
+    assert not os.path.isfile(second_path)
+
+
 def test_moving_two_photographs_with_one_name_follows_the_one_that_moved(
         tmp_path, monkeypatch):
     for name in ("warning", "question", "information"):
