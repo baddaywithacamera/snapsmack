@@ -24,6 +24,13 @@ because that is exactly when somebody wants to look inside.
 
 import os
 import shutil
+import sys
+
+# The source beside these tests, never a TROLL BOOTH installed on this computer.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import troll_booth  # noqa: E402
+
+assert os.path.samefile(os.path.dirname(os.path.dirname(troll_booth.__file__)), sys.path[0]), troll_booth.__file__
 
 _OURS = []
 
