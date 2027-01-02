@@ -90,7 +90,7 @@ def push_b2(archive_dir: str, handle: str, key_id: str, app_key: str, bucket: st
     except (OSError, ValueError):
         ledger = {}
     # What one bucket holds says nothing about another. A list from before the
-    # bucket was written down could be anyone's, so those files go up once more.
+    # bucket was written down could be anyone's, so the bucket itself is asked.
     place = f"{key_id.strip()}/{bucket.strip()}"
     buckets = ledger.get("buckets")
     buckets = buckets if isinstance(buckets, dict) else {}
@@ -109,6 +109,8 @@ def push_b2(archive_dir: str, handle: str, key_id: str, app_key: str, bucket: st
     import hashlib
     with open(os.path.join(archive_dir, "manifest.json"), "rb") as fh:
         wanted["manifest.json"] = hashlib.sha256(fh.read()).hexdigest()
+    if not ledger:
+        _note_what_is_there(client, archive_dir, wanted, ledger, log)
     uploaded = skipped = failed = 0
     total = len(wanted)
     for i, (rel, digest) in enumerate(sorted(wanted.items()), 1):
@@ -132,6 +134,33 @@ def push_b2(archive_dir: str, handle: str, key_id: str, app_key: str, bucket: st
     _save_ledger(ledger_path, everything)
     log(f"B2: {uploaded} uploaded, {skipped} already there, {failed} failed")
     return {"uploaded": uploaded, "skipped": skipped, "failed": failed}
+
+
+def _sha1(path: str) -> str:
+    import hashlib
+    h = hashlib.sha1()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _note_what_is_there(client, archive_dir: str, wanted: dict, ledger: dict, log: LogFn) -> None:
+    """Write down the files the bucket already holds unchanged. B2 keeps the old copy
+    when a name is sent again, and charges for it, so they are not sent twice."""
+    top = client.folder
+    try:
+        for folder in sorted({os.path.dirname(rel) for rel in wanted}):
+            client.folder = f"{top}/{folder}".rstrip("/")
+            for f in client.list_files():
+                rel = f"{folder}/{f['name']}".lstrip("/")
+                path = os.path.join(archive_dir, rel)
+                if wanted.get(rel) and f.get("sha1") and os.path.isfile(path) and _sha1(path) == f["sha1"]:
+                    ledger[rel] = wanted[rel]
+    except Exception as e:
+        log(f"Could not read what the bucket already holds, so every file is sent: {e}")
+    finally:
+        client.folder = top
 
 
 def _save_ledger(path: str, ledger: dict) -> None:

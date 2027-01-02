@@ -238,7 +238,7 @@ class Archive:
         }
         if fetcher.cut_short:
             summary["could_not_fetch"].append(
-                "Some older posts — the server stopped answering part way. The next backup reads on for them.")
+                f"Some older posts — {fetcher.cut_short}. The next backup reads on for them.")
         _write_json(os.path.join(self.dir, "snapshots", snap_name + ".json"), summary)
         files[f"snapshots/{snap_name}.json"] = _sha256(os.path.join(self.dir, "snapshots", snap_name + ".json"))
         manifest = {

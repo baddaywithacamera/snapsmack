@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import html
 import re
+import sys
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterator, List, Optional
@@ -40,6 +41,14 @@ LogFn = Callable[[str], None]
 
 class FetchError(RuntimeError):
     pass
+
+
+class GoneError(FetchError):
+    """The server says the thing is not there, so asking again will not help."""
+
+
+SERVER_STOPPED = "the server stopped answering part way"
+LIMIT_REACHED = "this backup stopped at its limit"
 
 
 @dataclass
@@ -107,7 +116,7 @@ class Fetcher:
 
     def __init__(self, pause: float = 0.35, timeout: int = 25, log: Optional[LogFn] = None,
                  session: Optional[requests.Session] = None):
-        self.cut_short = False
+        self.cut_short = ""        # why the last reading of posts ended before the oldest one
         self.pause = pause
         self.timeout = timeout
         self.log = log or (lambda s: None)
@@ -130,8 +139,8 @@ class Fetcher:
             raise FetchError(f"{url}: {e}") from e
         if r.status_code in (401, 403):
             raise FetchError(f"{url}: HTTP {r.status_code} (this server only answers signed requests)")
-        if r.status_code == 404:
-            raise FetchError(f"{url}: not found (404)")
+        if r.status_code in (404, 410):
+            raise GoneError(f"{url}: not found ({r.status_code})")
         if r.status_code == 429:
             # Some servers (mastodon.social) answer 429 to UNSIGNED collection
             # requests as a soft "no" — no Retry-After, forever. Two honest
@@ -272,6 +281,7 @@ class Fetcher:
     def iter_collection(self, url: str, max_items: int = 100000, max_pages: int = 5000) -> Iterator[dict]:
         """Walk an (Ordered)Collection: embedded items, or first → next pages."""
         seen = 0
+        self._pages_ran_out = False
         page = self.get_json(url)
         if not isinstance(page, dict):
             return
@@ -299,6 +309,7 @@ class Fetcher:
             else:
                 return
             pages += 1
+        self._pages_ran_out = pages >= max_pages
 
     def collection_total(self, url: str) -> Optional[int]:
         try:
@@ -372,12 +383,14 @@ class Fetcher:
         """All public posts, newest first. Stops early on a page made only of ``known_ids``
         (incremental run). REST route first, outbox crawl if the REST route gives nothing.
         ``stop_at_known=False`` reads past the known ones to the end. ``cut_short`` says
-        afterwards whether the server stopped answering before the end."""
-        self.cut_short = False
+        afterwards why it ended before the oldest post; it is empty only when the end, or
+        the previous backup, was really reached."""
+        self.cut_short = ""
+        self._rest_done = False
         known = known_ids or set()
         out: List[Post] = []
         rest = list(self._iter_rest_statuses(prof, known, max_posts, stop_at_known))
-        if rest:
+        if rest or self._rest_done:
             self.log(f"REST route answered — {len(rest)} status(es)")
             for st in rest:
                 p = _post_from_status(st)
@@ -393,8 +406,9 @@ class Fetcher:
         self.log("REST route empty or absent — crawling the outbox")
         if not prof.outbox:
             return out
+        self.cut_short = ""
         page_known = 0; page_seen = 0
-        for act in self.iter_collection(prof.outbox, max_items=max_posts * 3):
+        for act in self._outbox(prof.outbox):
             if not isinstance(act, dict):
                 continue
             if act.get("type") not in ("Create", None) and act.get("type") != "Note":
@@ -403,8 +417,12 @@ class Fetcher:
             if isinstance(obj, str):
                 try:
                     obj = self.get_json(obj)
+                except GoneError as e:
+                    self.log(f"skipped one post: {e}")
+                    continue
                 except FetchError as e:
                     self.log(f"skipped one post: {e}")
+                    self.cut_short = SERVER_STOPPED
                     continue
             if not isinstance(obj, dict) or obj.get("type") not in ("Note", "Article", "Page", "Image"):
                 continue
@@ -418,15 +436,31 @@ class Fetcher:
                 if page_known >= 10 and stop_at_known:
                     break
                 continue
+            if len(out) >= max_posts:
+                self.cut_short = LIMIT_REACHED
+                break
             page_known = 0
             if fetch_replies and p.replies_url:
                 p.replies = self._replies_from_collection(p.replies_url)
             out.append(p)
             if on_post:
                 on_post(p)
-            if len(out) >= max_posts:
-                break
         return out
+
+    def _outbox(self, url: str) -> Iterator[dict]:
+        """The outbox to its end. A page that fails ends it, and what came before is kept."""
+        any_yet = False
+        try:
+            for act in self.iter_collection(url, max_items=sys.maxsize):
+                any_yet = True
+                yield act
+            if self._pages_ran_out:
+                self.cut_short = LIMIT_REACHED
+        except FetchError as e:
+            if not any_yet:
+                raise
+            self.cut_short = SERVER_STOPPED
+            self.log(f"The server stopped answering part way through the posts: {e}")
 
     def _iter_rest_statuses(self, prof: Profile, known: set, max_posts: int, stop_at_known: bool = True) -> Iterator[dict]:
         base = f"https://{prof.domain}"
@@ -448,11 +482,13 @@ class Fetcher:
                 try:
                     rows = self.get_json(url, accept="application/json")
                 except FetchError as e:
-                    rows = []
+                    rows = e
+                if not isinstance(rows, list):
                     if max_id:
-                        self.cut_short = True
-                        self.log(f"The server stopped answering part way through the posts: {e}")
-                if not isinstance(rows, list) or not rows:
+                        self.cut_short = SERVER_STOPPED
+                        self.log(f"The server stopped answering part way through the posts: {rows}")
+                    break
+                if not rows:
                     break
                 got_any = True
                 for st in rows:
@@ -462,17 +498,20 @@ class Fetcher:
                     if pid in known:
                         known_run += 1
                         if known_run >= 10 and stop_at_known:
+                            self._rest_done = True
                             return
                         continue
+                    if yielded >= max_posts:
+                        self.cut_short = LIMIT_REACHED
+                        return
                     known_run = 0
                     yield st
                     yielded += 1
-                    if yielded >= max_posts:
-                        return
                 max_id = str(rows[-1].get("id", ""))
                 if not max_id or len(rows) < 2:
                     break
             if got_any:
+                self._rest_done = not self.cut_short
                 return
 
     def _replies_from_rest(self, host: str, status_id: str, limit: int = 200, account_id: str = "") -> List[dict]:
