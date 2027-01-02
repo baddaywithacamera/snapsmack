@@ -201,9 +201,11 @@
         ]
     },
     "api-site-scope-regression.php": {
-        "assertions": 20,
-        "predicates": 5,
-        "thresholds": []
+        "assertions": 38,
+        "predicates": 12,
+        "thresholds": [
+            17
+        ]
     },
     "api-write-purges-page-cache-regression.php": {
         "assertions": 5,
@@ -4471,6 +4473,26 @@
             2,
             2,
             601
+        ]
+    },
+    "site-lists-name-one-site-regression.php": {
+        "assertions": 20,
+        "predicates": 6,
+        "thresholds": [
+            2,
+            17
+        ]
+    },
+    "site-lists-two-owners-mariadb-regression.php": {
+        "assertions": 31,
+        "predicates": 6,
+        "thresholds": [
+            2,
+            2,
+            3,
+            3,
+            60,
+            100
         ]
     },
     "site-mode-guard-regression.php": {

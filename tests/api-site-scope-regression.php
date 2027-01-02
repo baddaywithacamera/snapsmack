@@ -72,6 +72,50 @@ st(run(['api_site_scope' => 'enforce'], 'POST', $B, 'fallback.example') === null
 st(run($own + ['api_site_scope' => 'enforce'], 'DELETE', $B, 'foundtextures.ca') !== null,
    'enforce: DELETE counts as a write');
 
+// Two sites in folders of one domain, and one at the top, may share a key.
+$at = static fn(string $url): array => ['site_url' => $url, 'api_site_scope' => 'enforce'];
+$alice = $at('https://shared.example/alice/');
+$top = $at('https://shared.example');
+foreach (['shared.example/alice', 'https://Shared.example/alice/', 'shared.example/%61lice', 'https://shared.example/alice/api.php?route=x', 'https://shared.example:443/alice'] as $v) {
+    st(run($alice, 'POST', $B, $v) === null, "one domain: '{$v}' reaches the site in that folder");
+}
+foreach (['shared.example/bob', 'shared.example/', 'shared.example/alice/more', 'shared.example/Alice', 'shared.example:8443/alice'] as $v) {
+    st((run($alice, 'POST', $B, $v)['code'] ?? '') === 'wrong_site', "one domain: '{$v}' is refused by the site in /alice");
+}
+$r = run($alice, 'POST', $B, 'shared.example/bob');
+st($r['declared'] === 'shared.example/bob' && $r['site'] === 'shared.example/alice', 'the refusal names both exact sites');
+st(str_contains($r['error'], 'shared.example/bob') && str_contains($r['error'], 'shared.example/alice') && str_contains($r['error'], 'saved in the tool') && str_contains($r['error'], 'BASE SITE URL'),
+    'on one domain the message names both addresses and where to correct each');
+st(!str_contains(run($alice, 'POST', $B, 'elsewhere.example/')['error'], 'BASE SITE URL'), 'a different domain is simply the wrong site');
+st(str_contains((string)file_get_contents($root . '/smack-settings.php'), '<label>BASE SITE URL</label>'), 'the Configuration page still uses that label');
+st(run($top, 'POST', $B, 'shared.example/') === null && (run($top, 'POST', $B, 'shared.example/alice')['code'] ?? '') === 'wrong_site', 'the site at the top takes its own writes and not a folder\'s');
+st(run($alice, 'POST', $B, 'shared.example') === null && run($top, 'POST', $B, 'shared.example') === null, 'an older tool, which names only the domain, still works on both');
+st(run($alice, 'GET', $B, 'shared.example/bob') === null, 'a read is still never refused');
+st(run(['api_site_scope' => 'enforce'], 'POST', $B, 'fallback.example/alice') === null, 'a site with no address saved compares only the domain');
+
+// The rule the desktop tools use for saved profiles, on the same shared addresses:
+// and a folder's or unusual port's key ends in the SHA-256 of the exact address.
+$addresses = (array)json_decode((string)file_get_contents($root . '/tools/_shared/tests/fixtures/site-addresses.json'), true);
+st(count($addresses) >= 17, 'the shared addresses were read');
+foreach ($addresses as $r) {
+    $site = snap_api_site_scope_site($r['address'] . (str_contains($r['address'], '://') ? '' : '/'));
+    $hash = explode('--', $r['site_key'], 2)[1] ?? '';
+    st($site === $r['site_address'], "shared address rule: {$r['case']} gives {$site}");
+    st($hash === '' ? $site === $r['site_key'] . '/' : hash('sha256', rtrim($site, '/')) === $hash, "the saved profile's key is made from the same address: {$r['case']}");
+}
+foreach (['https://a.example:99999/x', 'https://a.example:port/x', 'https://a.example:-1/'] as $v) {
+    st(snap_api_site_scope_site($v) === '', "a broken port is no address: {$v}");
+}
+foreach ([['https://a.example:80/x', 'a.example:80/x'], ['http://a.example:443/x', 'a.example:443/x'], ['http://a.example:80/x', 'a.example/x'], ['a.example:443/x', 'a.example:443/x'],
+    ['https://a.example/x%2fy', 'a.example/x%2Fy'], ['https://a.example/x/y', 'a.example/x/y'], ["https://a.example/caf\u{e9}", 'a.example/caf%C3%A9']] as [$v, $want]) {
+    st(snap_api_site_scope_site($v) === $want && snap_api_site_scope_site($want) === $want, "exact address: {$v}");
+}
+st((run($at('https://a.example:80'), 'POST', $B, 'a.example/')['code'] ?? '') === 'wrong_site' && run($at('https://a.example:80'), 'POST', $B, 'a.example:80/') === null, 'a site on an unusual port is not the site on the usual one');
+st((run($at('https://a.example/x%2Fy'), 'POST', $B, 'a.example/x/y')['code'] ?? '') === 'wrong_site', 'an encoded slash is not a folder');
+
+// What a new tool sends to a site on the version before this one, which cut everything after the domain.
+st(snap_api_site_scope_host('shared.example/alice') === 'shared.example' && snap_api_site_scope_host('shared.example:8443/') === 'shared.example', 'the domain is still read from an exact name');
+
 // wiring: both API doors include the module and call the check
 $auth = file_get_contents($root . '/core/api-auth.php');
 $api  = file_get_contents($root . '/api.php');

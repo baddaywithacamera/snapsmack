@@ -107,7 +107,7 @@ def test_only_the_selected_sites_report_is_used_when_offline(monkeypatch):
     def connected(url, **options):
         assert url == site["site_url"] + "/sybu-data.php"
         assert options["allow_redirects"] is False
-        assert options["headers"]["X-Snap-Site"] == "fixture.example"
+        assert options["headers"]["X-Snap-Site"] == "fixture.example/"
         return SimpleNamespace(status_code=200, json=lambda: {"publishing_policy": {"image": image}})
 
     monkeypatch.setattr(publishing_contract.requests, "get", connected)
