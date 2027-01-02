@@ -111,8 +111,10 @@ def effective_backup_key(profile: dict) -> str:
             if os.path.isdir(_sd) and _sd not in sys.path:
                 sys.path.insert(0, _sd)
             import snap_discovery
-            hub_url = (shared_cred("hub_url") or "").strip().rstrip("/").lower()
-            is_hub = bool(hub_url and site.rstrip("/").lower() == hub_url)
+            import hub_discovery
+            hub_url = (shared_cred("hub_url") or "").strip()
+            is_hub = bool(hub_url and hub_discovery._site_identity(site)
+                          == hub_discovery._site_identity(hub_url))
             if is_hub:
                 shared = shared_cred("backup_hub_key")
                 fresh = (snap_discovery._provision_hub_backup_key(site, akl, shared)

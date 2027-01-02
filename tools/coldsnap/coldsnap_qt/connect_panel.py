@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 import config as cfg_module
 import profile_manager
+import snap_home
 import snap_location
 import snap_profiles
 
@@ -345,8 +346,11 @@ class ConnectPanel(QWidget):
 
     @staticmethod
     def _norm_url(url: str) -> str:
-        return (url or "").strip().lower().replace("https://", "") \
-                                          .replace("http://", "").rstrip("/")
+        """The exact address. Capitals in a folder's name matter."""
+        try:
+            return snap_home.site_address(url)
+        except ValueError:
+            return ""
 
     def _match_profile(self, url: str):
         """Name of the saved profile whose URL matches, or None."""

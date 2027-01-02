@@ -269,4 +269,20 @@ def test_stalled_profile_read_times_out_and_late_reply_cannot_replace_retry(monk
     assert panel.config["url"] == "https://current.example"
 
 
+def test_a_saved_site_is_matched_by_its_exact_folder(monkeypatch):
+    _app()
+    monkeypatch.setattr(cfg_module, "load", lambda: {"url": "", "api_key": "", "smackpress_key": ""})
+    monkeypatch.setattr(cfg_module, "save", lambda _c: None)
+    monkeypatch.setattr(profile_manager, "list_profiles", lambda: [])
+    panel = ConnectPanel()
+    panel._profile_cache = {"Upper": {"url": "https://member.example/Alice"},
+                            "Lower": {"url": "https://member.example/alice/"}}
+    panel._profiles_loaded = True
+    assert panel._match_profile("https://member.example/alice") == "Lower"
+    assert panel._match_profile("MEMBER.example/Alice/") == "Upper"
+    assert panel._match_profile("https://member.example/ALICE") is None
+    assert panel._match_profile("https://member.example") is None
+    assert panel._match_profile("") is None
+    panel.deleteLater()
+
 # ===== SNAPSMACK EOF =====

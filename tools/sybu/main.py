@@ -75,7 +75,14 @@ from poster import SnapSmackClient, SiteData, WrongSiteModeError
 
 def canonical_site_url(value: str) -> str:
     """Stable identity used to prove the visible profile matches the live client."""
-    return str(value or '').strip().rstrip('/').lower()
+    # Capitals in a folder's name matter: /Alice and /alice are two sites.
+    raw = str(value or '').strip()
+    try:
+        import snap_home
+        scheme = raw.split('://', 1)[0].lower() if '://' in raw else 'https'
+        return scheme + '://' + snap_home.site_address(raw)
+    except ValueError:
+        return ''          # the caller refuses to post without an address
 
 # Shared transport guard (tools/_shared/snap_stepup.py). SECAUDIT 040 recorded
 # SYBU as covered by the shared fix; SECAUDIT 042 found SYBU imports the module
