@@ -312,7 +312,8 @@ async function restoreSessionProfile(session) {
         // Best-effort meta so the edit panel's category dropdown resolves names.
         // Never block resume on it — a cached/offline session must still open.
         try { state.meta = await state.api.meta(); } catch { /* offline — session still opens */ }
-        return 'ok';
+        // Another site may have been chosen while that one answered.
+        return apiTargetsSite(session.site_url) ? 'ok' : 'error';
     } catch {
         return 'error';
     }
@@ -739,6 +740,13 @@ function bindSortTab() {
         renderSortGrid();
     });
 
+    // A photo edited again while it was being sent still has something to send.
+    const sentAsIs = (session, update) => {
+        const p = session.photos.find(ph => ph.id === update.id);
+        return !!p && ['sort_order', 'title', 'description', 'category_id'].every(k => p[k] === update[k])
+            && (p.color_mode || '') === update.color_mode;
+    };
+
     // PUSH CHANGES
     document.getElementById('btn-push')?.addEventListener('click', async () => {
         const session = state.session;
@@ -769,6 +777,7 @@ function bindSortTab() {
             // Mark applied records as clean
             const appliedIds = updates
                 .filter((u, i) => !r.failed.find(f => f.id === u.id) && !r.conflicts.find(c => c.id === u.id))
+                .filter(u => sentAsIs(session, u))
                 .map(u => u.id);
             clearDirty(session, appliedIds);
 
@@ -985,15 +994,16 @@ function closeConflictModal() {
 }
 
 async function resolveConflict(photoId, action) {
-    if (!state.session) return;
-    const conflict = state.session.unresolved_conflicts.find(c => c.id === photoId);
-    const p        = state.session.photos.find(ph => ph.id === photoId);
+    const session = state.session;      // the answer belongs to this one, whatever opens next
+    if (!session) return;
+    const conflict = session.unresolved_conflicts.find(c => c.id === photoId);
+    const p        = session.photos.find(ph => ph.id === photoId);
 
     if (action === 'keep-mine') {
         // Re-push with force:true, to the site this session belongs to.
         if (!p) return;
-        if (await restoreSessionProfile(state.session) !== 'ok') {
-            toast(`Not pushed: could not connect to ${state.session.site_url}.`, 'error');
+        if (await restoreSessionProfile(session) !== 'ok') {
+            toast(`Not pushed: could not connect to ${session.site_url}.`, 'error');
             return;
         }
         try {
@@ -1006,8 +1016,11 @@ async function resolveConflict(photoId, action) {
                 force:       true,
             }];
             await state.api.batchUpdate(updates);
-            clearDirty(state.session, [photoId]);
-            removeConflict(state.session, photoId);
+            const sent = updates[0];
+            if (['sort_order', 'title', 'description', 'category_id'].every(k => p[k] === sent[k])) {
+                clearDirty(session, [photoId]);
+            }
+            removeConflict(session, photoId);
             toast('Your version pushed.', 'ok');
         } catch (err) {
             toast(`Force push failed: ${err.message}`, 'error');
@@ -1023,18 +1036,20 @@ async function resolveConflict(photoId, action) {
             p.original_modified_at = conflict.theirs_snapshot.modified_at;
             p.dirty       = false;
         }
-        removeConflict(state.session, photoId);
+        removeConflict(session, photoId);
         toast('Reverted to live version.', 'ok');
     } else {
         // skip — leave conflict in list
     }
 
-    state.sessionPath = await saveSession(state.session);
+    const path = await saveSession(session);
+    if (state.session !== session) return;
+    state.sessionPath = path;
     renderSortGrid();
 
     // Refresh modal with remaining conflicts
-    if (state.session.unresolved_conflicts.length > 0) {
-        openConflictModal(state.session.unresolved_conflicts);
+    if (session.unresolved_conflicts.length > 0) {
+        openConflictModal(session.unresolved_conflicts);
     } else {
         closeConflictModal();
     }
