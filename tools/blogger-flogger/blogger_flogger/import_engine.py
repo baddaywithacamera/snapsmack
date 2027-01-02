@@ -160,7 +160,9 @@ class ImportEngine:
                     body = {"source_site_id": self.blog.source_id, "source_type": entry.kind,
                             "source_id": entry.source_id, "source_checksum": entry.source_sha256,
                             "title": entry.title or "Untitled", "content": content,
-                            "created_at": _mysql_date(entry.published), "slug": _slug(entry),
+                            # With its time zone: the site turns it into its own.
+                            "created_at": entry.published if _mysql_date(entry.published) else "",
+                            "slug": _slug(entry),
                             "status": self._publication(entry),
                             "tags": " ".join(entry.labels),
                             "bucket_image_ids": image_ids,

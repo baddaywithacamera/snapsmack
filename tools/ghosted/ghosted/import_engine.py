@@ -9,6 +9,7 @@ import html
 import re
 import tempfile
 import threading
+from datetime import datetime, timedelta
 
 from . import archive_reader
 
@@ -41,6 +42,16 @@ def _replace_image(content: str, url: str, code: str, *, every: bool) -> tuple[s
 
     content = re.sub(r"<img\b[^>]*?\bsrc\s*=\s*(['\"])(.*?)\1[^>]*>", swap, content, flags=re.I | re.S)
     return content, done
+
+
+def _same_moment(utc: str, there: str) -> bool:
+    """The site answers in its own time zone, and does not say which. Zones are
+    whole quarter hours from UTC, 14 hours at most."""
+    try:
+        apart = datetime.fromisoformat(there) - datetime.fromisoformat(utc)
+    except ValueError:
+        return False
+    return abs(apart) <= timedelta(hours=14) and not apart % timedelta(minutes=15)
 
 
 class ImportEngine:
@@ -82,6 +93,11 @@ class ImportEngine:
                         "This one gets an address of its own.")
         return None
 
+    def _sent_time(self, entry) -> str:
+        """Marked as UTC, the site turns it into its own time zone."""
+        when = entry.published or entry.created
+        return f"{when}Z" if when and not self.blog.site_times else when
+
     @staticmethod
     def _same_post(entry, there) -> bool:
         """A new export of the same blog has a new export id, so the address is
@@ -89,7 +105,7 @@ class ImportEngine:
         many blogs have an "about". The date came from the export, so it must agree."""
         when = entry.published or entry.created
         if when:
-            return str(there.get("created_at") or "")[:19] == when
+            return _same_moment(when, str(there.get("created_at") or "")[:19])
         return str(there.get("title") or "") == (entry.title or "Untitled")
 
     def dry_run(self, selected_ids=None, *, check_remote: bool = False) -> dict:
@@ -233,7 +249,7 @@ class ImportEngine:
                         "title": entry.title or "Untitled",
                         "content": content,
                         "excerpt": entry.excerpt,
-                        "created_at": entry.published or entry.created,
+                        "created_at": self._sent_time(entry),
                         "slug": entry.slug,
                         "status": self._publication(entry),
                         "tags": " ".join(t.replace(" ", "-") for t in entry.tags if t),

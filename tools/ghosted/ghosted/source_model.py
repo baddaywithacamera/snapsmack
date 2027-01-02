@@ -57,6 +57,7 @@ class SourceBlog:
     warnings: tuple[str, ...] = field(default_factory=tuple)
     media_root: str = ""
     zip_path: str = ""
+    site_times: bool = False      # the times are the old site's own, not UTC
 
     def counts(self) -> dict[str, int]:
         posts = sum(1 for e in self.entries if e.kind == "post")

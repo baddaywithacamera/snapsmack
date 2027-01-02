@@ -243,7 +243,7 @@ def test_import_and_idempotent_rerun(tmp_path):
 
     imported_post = next(iter(client.posts.values()))
     assert imported_post["slug"] == "fog-on-the-bow"
-    assert imported_post["created_at"] == "2026-10-15 13:30:00"
+    assert imported_post["created_at"] == "2026-10-15 13:30:00Z"
     assert imported_post["status"] == "published"
     assert imported_post["tags"] == "Street River"
     assert imported_post["excerpt"] == "Morning mist before sunrise."

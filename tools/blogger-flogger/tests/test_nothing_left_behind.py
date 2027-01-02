@@ -55,6 +55,14 @@ def make(tmp_path, monkeypatch):
         store.close()
 
 
+def test_a_post_time_is_sent_with_its_time_zone(make):
+    from dataclasses import replace
+    times = ["2020-01-02T03:04:05Z", "2020-01-01T20:04:05.000-07:00", "soon", ""]
+    run, client, _store = make(*(replace(entry(f"p{n}"), published=when) for n, when in enumerate(times)))
+    run.run()
+    assert [body["created_at"] for _kind, body in client.created] == [times[0], times[1], "", ""]
+
+
 def test_one_missing_picture_does_not_hold_back_the_other_posts(make, monkeypatch):
     monkeypatch.setattr(media_resolver, "download", lambda *_a: (_ for _ in ()).throw(media_resolver.MediaRefused("gone")))
     run, client, store = make(entry("p1", media=[URL]), entry("p2"), entry("c1", "comment", parent="p2"))

@@ -23,23 +23,25 @@ _SNAP_SHORTCODES = {"img", "mosaic"}
 
 
 def _mysql_date(value: str | None) -> str:
+    """The time in UTC, which is what Ghost keeps even where it does not say so."""
     if not value:
         return ""
     raw = str(value).strip()
     if not raw:
         return ""
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            return datetime.strptime(raw[:19], fmt).strftime("%Y-%m-%d %H:%M:%S")
-        except ValueError:
-            pass
     try:
         dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
         if dt.tzinfo is not None:
             dt = dt.astimezone(timezone.utc)
         return dt.strftime("%Y-%m-%d %H:%M:%S")
     except ValueError:
-        return ""
+        pass
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return datetime.strptime(raw[:19], fmt).strftime("%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            pass
+    return ""
 
 
 def _slugify(value: str, fallback: str) -> str:
@@ -269,6 +271,8 @@ def parse_ghost_json(raw_bytes: bytes, *, source_name: str = "ghost-export",
         title=source_name,
         canonical_url="",
         ghost_version=str(meta.get("version") or ""),
+        # That program copies a SNAPSMACK site's times as the site shows them.
+        site_times="TAKE YOUR SHIT WITH YOU" in str(meta.get("generator") or ""),
         entries=tuple(entries),
         tags=all_tags,
         users=tuple(users_by_id.values()),

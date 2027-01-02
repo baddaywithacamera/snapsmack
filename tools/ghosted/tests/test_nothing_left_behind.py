@@ -69,6 +69,26 @@ def test_a_new_export_of_the_same_blog_makes_no_duplicates(tmp_path):
     assert store.state("p1")["destination_id"] == 7
 
 
+@pytest.mark.parametrize("there, same", [
+    ("2026-01-01 20:04:05", True),       # the same moment on a site in Calgary
+    ("2026-01-02 08:49:05", True),       # and in Nepal, 5 hours 45 minutes ahead
+    ("2026-01-02 03:05:05", False), ("2026-01-03 03:04:05", False), ("", False)])
+def test_an_earlier_import_is_known_by_its_moment_in_any_time_zone(tmp_path, there, same):
+    client = FakeDestinationClient()
+    client.posts[7] = {"slug": "fog", "title": "Fog", "created_at": there}
+    run, _store, _said = engine(tmp_path, [post()], client)
+    assert run.run()["summary"]["created"] == (0 if same else 1)
+
+
+@pytest.mark.parametrize("raw, utc", [
+    ("2026-01-02T03:04:05.000Z", "2026-01-02 03:04:05"), ("2026-01-02 03:04:05", "2026-01-02 03:04:05"),
+    ("2026-01-01T20:04:05-07:00", "2026-01-02 03:04:05"), ("2026-01-02T03:04:05.1Z", "2026-01-02 03:04:05"),
+    ("", ""), ("soon", "")])
+def test_ghost_times_are_read_as_utc(raw, utc):
+    from ghosted.ghost_parser import _mysql_date
+    assert _mysql_date(raw) == utc
+
+
 # -- the right photograph ---------------------------------------------------
 
 def test_a_folder_picture_with_the_same_name_elsewhere_is_not_used(tmp_path):
