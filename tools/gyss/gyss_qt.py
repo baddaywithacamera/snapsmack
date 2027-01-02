@@ -469,7 +469,7 @@ class Window(QMainWindow):
         if not self.require_api():return
         dirty=[photo for photo in self.organizer_photos.values() if photo.get("organization_dirty")]
         if not dirty:QMessageBox.information(self,"Nothing to publish","No category or album memberships have changed.");return
-        if QMessageBox.question(self,"Publish organization?",f"Publish category and album changes for {len(dirty)} photograph(s)?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        if QMessageBox.question(self,"Publish organization?",f"Publish category and album changes for {len(dirty)} photograph(s) to\n{self.profile['site_url']}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         updates=[{"id":photo["id"],"category_ids":photo.get("category_ids",[]),"album_ids":photo.get("album_ids",[]),"expected_modified_at":photo.get("modified_at")} for photo in dirty]
         def finished(result):
             failures=result.get("failed",[]);conflicts=result.get("conflicts",[])
@@ -917,7 +917,7 @@ class Window(QMainWindow):
         ids=[self.gram.item(i).data(Qt.UserRole)["id"] for i in range(self.gram.count())]
         if not ids:QMessageBox.information(self,"No posts to order","Refresh Grid. If it remains empty, this site has no published GRAMOFSMACK posts to order.");return
         if ids and time.time()-self.gram_loaded>300:QMessageBox.warning(self,"Refresh before publishing","This grid is more than five minutes old. Refresh it so newer online changes are not overwritten.");return
-        if ids and QMessageBox.question(self,"Publish grid order?",f"Write this order for {len(ids)} posts?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.gram_order(ids),lambda _:QMessageBox.information(self,"Grid published","The GRAMOFSMACK order is updated."))
+        if ids and QMessageBox.question(self,"Publish grid order?",f"Write this order for {len(ids)} posts to\n{self.profile['site_url']}?",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.gram_order(ids),lambda _:QMessageBox.information(self,"Grid published","The GRAMOFSMACK order is updated."))
     def move_gram_selected(self,direction):
         rows=sorted({self.gram.row(item) for item in self.gram.selectedItems()})
         if not rows:return
@@ -927,7 +927,7 @@ class Window(QMainWindow):
     def carousel(self):
         ids=[x.data(Qt.UserRole)["id"] for x in self.gram.selectedItems()]
         if len(ids)<2:QMessageBox.information(self,"Select more posts","Select at least two single posts. The first selected becomes the cover.");return
-        if QMessageBox.question(self,"Make carousel?",f"Combine {len(ids)} posts? The first selected will be the cover.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.gram_carousel(ids,ids[0]),lambda _:(QMessageBox.information(self,"Carousel made","The selected posts are now one carousel."),self.load_grid()))
+        if QMessageBox.question(self,"Make carousel?",f"Combine {len(ids)} posts on\n{self.profile['site_url']}?\n\nThe first selected will be the cover.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)==QMessageBox.Yes:self.run(lambda:self.api.gram_carousel(ids,ids[0]),lambda _:(QMessageBox.information(self,"Carousel made","The selected posts are now one carousel."),self.load_grid()))
     def _audit_with_thumbs(self):
         response=self.api.audit(); rows=response.get("images",response.get("items",[])); tdir=snap_home.site_thumbs_dir(self.profile["site_url"])
         for n,row in enumerate(rows,1):
