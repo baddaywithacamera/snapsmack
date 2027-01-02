@@ -156,6 +156,20 @@ def site_address(site: str) -> str:
     return authority + (path or "/")
 
 
+def exact_site(site: str) -> str:
+    """The scheme and exact address, for telling one destination from another.
+
+    http and https on their usual ports can be two different sites. Text that is
+    not an address yet is returned as typed.
+    """
+    raw = str(site or "").strip()
+    try:
+        scheme = raw.split("://", 1)[0].lower() if "://" in raw else "https"
+        return f"{scheme}://{site_address(raw)}"
+    except ValueError:
+        return raw
+
+
 def site_name(site: str, fallback: str = "your site") -> str:
     """How a question names a site: the domain, plus the folder when it has one."""
     raw = str(site or "").strip()

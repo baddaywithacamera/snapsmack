@@ -576,6 +576,15 @@ def _wire_backup_engine(jid, engine):
         _jobs[jid]["engine"] = engine
 
 
+def _record_backup_date(name):
+    """Read the site again first: it may have been edited while it was backed up,
+    and saving the copy from the start would undo that."""
+    profile = profile_manager.load_profile(name)
+    if profile:
+        profile["last_backup_date"] = datetime.now(timezone.utc).isoformat()
+        profile_manager.save_profile(profile)
+
+
 def start_backup(profile_name, mode="differential", include_settings=True, resume=False):
     """Start one blog's backup on a thread (BackupTab._start). Returns job_id."""
     profile = profile_manager.load_profile(profile_name)
@@ -614,8 +623,7 @@ def start_backup(profile_name, mode="differential", include_settings=True, resum
         try:
             result = engine.run()
             if result.get("success"):
-                profile["last_backup_date"] = datetime.now(timezone.utc).isoformat()
-                profile_manager.save_profile(profile)
+                _record_backup_date(profile_name)
             _finish(jid, result=result)
         except Exception as e:
             _log(jid, "\u2717 %s" % e)
@@ -675,8 +683,7 @@ def start_backup_all(mode="differential", include_settings=True):
                     continue
                 if result.get("success"):
                     ok += 1
-                    p["last_backup_date"] = datetime.now(timezone.utc).isoformat()
-                    profile_manager.save_profile(p)
+                    _record_backup_date(name)
                     _log(jid, "    \u2713 done — %s downloaded, %s skipped, %s failed"
                          % (result.get("files_downloaded", 0),
                             result.get("files_skipped", 0),

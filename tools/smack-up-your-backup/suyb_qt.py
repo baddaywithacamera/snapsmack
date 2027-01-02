@@ -67,7 +67,6 @@ class Bridge(QObject):
     stats = Signal(str, int, int, int, 'qint64', 'qint64', 'qint64')
     log = Signal(str)
     finished = Signal(object)
-    tested = Signal(bool, str)
     restoreProgress = Signal(str, float)
     restoreLog = Signal(str)
     restoreFinished = Signal(object)
@@ -94,7 +93,6 @@ class SuybWindow(QMainWindow):
         self.bridge.stats.connect(self._on_stats)
         self.bridge.log.connect(self._on_log)
         self.bridge.finished.connect(self._backup_done)
-        self.bridge.tested.connect(self._test_done)
         self.bridge.restoreProgress.connect(self._on_restore_progress)
         self.bridge.restoreLog.connect(self._on_restore_log)
         self.bridge.restoreFinished.connect(self._restore_done)
@@ -114,6 +112,9 @@ class SuybWindow(QMainWindow):
         self._cloud_file_id = ""
         self._cloud_restore_provider = ""
         self._cloud_check_request = 0
+        self._connection_request = 0
+        self._retry_backup = self._run_backup
+        self._retry_restore = self._run_restore
         self._cloud_preflight_active = False
         self._quitting = False
         self._build()
@@ -587,6 +588,7 @@ class SuybWindow(QMainWindow):
         self._profile_changed(self.profile_combo.currentText())
 
     def _profile_changed(self, name):
+        previous = profile_manager.which_site(self.current_profile)
         self.current_profile = profile_manager.load_profile(name) if name else None
         self.selected_profile_names = [name] if name else []
         p = self.current_profile or {}
@@ -596,9 +598,15 @@ class SuybWindow(QMainWindow):
         self.connection.setText("● Ready to verify" if p else "Choose a site")
         self.connection.setObjectName("StatusGood" if p else "StatusWarn"); self.connection.style().unpolish(self.connection); self.connection.style().polish(self.connection)
         self.run_btn.setEnabled(bool(p) and not self.engine); self._update_backup_selection(); self._refresh_backups()
+        self._connection_request += 1  # a test still running is about the last site
         self._cloud_file_id = ""
         self._cloud_restore_provider = ""
         self.cloud_choice.setText("No package selected")
+        if profile_manager.which_site(self.current_profile) != previous:
+            # Like the cloud package above: a backup chosen for one site must not
+            # still be chosen when another site is the one being restored.
+            for chosen in (self.restore_path, self.kit_path, self.media_path):
+                chosen.clear()
         if name:
             self._remember_last_profile(name)
         self.profileChanged.emit(self.current_profile)
@@ -792,18 +800,22 @@ class SuybWindow(QMainWindow):
         if not p:
             return
         set_status(self.connection, "Checking…", "warn")
+        self._connection_request += 1
+        request = self._connection_request
         def work():
-            try:
-                key = self._resolved_key(p)
-                if not key: raise RuntimeError("No usable backup key is available")
-                session = backup_engine.SnapSmackSession(p["site_url"], api_key=key)
-                response = session.session.get(p["site_url"].rstrip("/") + "/suyb-export.php?type=schema", timeout=20, allow_redirects=False, stream=True)
-                code = response.status_code; ctype = response.headers.get("Content-Type", ""); response.close()
-                if code != 200 or "sql" not in ctype.lower(): raise RuntimeError(f"Site returned HTTP {code}")
-                self.bridge.tested.emit(True, "Connected · database export ready")
-            except Exception as exc:
-                self.bridge.tested.emit(False, str(exc))
-        threading.Thread(target=work, daemon=True).start()
+            key = self._resolved_key(p)
+            if not key: raise RuntimeError("No usable backup key is available")
+            session = backup_engine.SnapSmackSession(p["site_url"], api_key=key)
+            response = session.session.get(p["site_url"].rstrip("/") + "/suyb-export.php?type=schema", timeout=20, allow_redirects=False, stream=True)
+            code = response.status_code; ctype = response.headers.get("Content-Type", ""); response.close()
+            if code != 200 or "sql" not in ctype.lower(): raise RuntimeError(f"Site returned HTTP {code}")
+
+        def finish(ok, message):
+            if request == self._connection_request:
+                self._test_done(ok, message)
+        run_in_thread(self.relay, work,
+                      lambda _none: finish(True, "Connected · database export ready"),
+                      lambda exc: finish(False, str(exc)))
 
     def _test_done(self, ok, message):
         set_status(self.connection, ("● " if ok else "⚠ ") + message, "good" if ok else "warn")
@@ -1087,6 +1099,9 @@ class SuybWindow(QMainWindow):
             include_settings = self.settings_check.isChecked()
             global_config = self._global_config_dict() if include_settings else None
             exit_package = self.exit_check.isChecked()
+        # Accepting a changed certificate retries these sites, not whichever
+        # site is selected by then.
+        self._retry_backup = lambda: self._start_backup(list(names), force_full=force_full)
         global_cloud = self._global_cloud()
         self._unattended = unattended
         self._cancel_requested = False
@@ -1369,7 +1384,7 @@ class SuybWindow(QMainWindow):
         if cancelled and not ok:
             return
         if not ok:
-            if not unattended and self._offer_certificate_change(result, self._run_backup):
+            if not unattended and self._offer_certificate_change(result, self._retry_backup):
                 return
             errors = "\n".join((result or {}).get("errors", [])) or "The backup did not complete."
             if self.isVisible() and not unattended:
@@ -1447,12 +1462,18 @@ class SuybWindow(QMainWindow):
                 QMessageBox.warning(self, "Missing folder", "Choose a valid media folder."); return
             source = f"{os.path.basename(kit)} + {media}"
             work = lambda engine: engine.restore_from_kit(kit, media)
-        if QMessageBox.question(self, "Restore files and media?", f"Restore {self.current_profile['name']} from:\n{source}?\n\n{restore_engine.MEDIA_RESTORE_NOTICE}", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        self._start_restore(dict(self.current_profile), source, work)
+
+    def _start_restore(self, profile, source, work):
+        if self.engine:
+            return
+        if QMessageBox.question(self, "Restore files and media?", f"Restore {profile['name']} from:\n{source}?\n\n{restore_engine.MEDIA_RESTORE_NOTICE}", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         self.restore_btn.setEnabled(False); self.restore_btn.setText("RESTORING…"); self.restore_cancel_btn.setEnabled(True)
         self.restore_log.clear(); self.restore_progress.setValue(0); self.restore_text.setText("Starting restore…")
         self.run_btn.setEnabled(False)
-        restore_profile = dict(self.current_profile)
+        self._retry_restore = lambda: self._start_restore(profile, source, work)
+        restore_profile = dict(profile)
         restore_profile["api_key"] = self._resolved_key(restore_profile)
         self._restoring = True
         self.engine = restore_engine.RestoreEngine(
@@ -1499,7 +1520,7 @@ class SuybWindow(QMainWindow):
             self.restore_log.append(database_notice)
             for error in result.get("errors", [])[:10]:
                 self.restore_log.append(f"✗ {error}")
-            if self._offer_certificate_change(result, self._run_restore):
+            if self._offer_certificate_change(result, self._retry_restore):
                 return
             errors = "\n".join(result.get("errors", [])) or "The restore did not complete."
             QMessageBox.warning(self, "Restore needs attention", database_notice + "\n\n" + errors[:1800])

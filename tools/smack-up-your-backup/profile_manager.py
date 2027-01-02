@@ -214,6 +214,16 @@ def list_profiles() -> List[str]:
     return sorted(names, key=lambda n: (n.casefold(), n))
 
 
+def which_site(profile) -> tuple:
+    """Tells one site from another: the saved name and the address together.
+
+    The address can be edited under the same name, and that is another site.
+    """
+    import snap_home
+    profile = profile or {}
+    return str(profile.get("name", "") or ""), snap_home.exact_site(profile.get("site_url", ""))
+
+
 def load_profile(name: str) -> Optional[Dict]:
     """Load a profile by display name. Returns dict with plain-text passwords."""
     path = _profile_path(name)

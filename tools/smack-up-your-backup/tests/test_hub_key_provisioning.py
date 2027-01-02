@@ -20,22 +20,31 @@ if str(SHARED_DIR) not in sys.path:
 # Keep this pure unit test runnable in the repository's dependency-light test
 # environment. The real packaged application supplies requests and the shared
 # stores; every network/store interaction below is mocked explicitly.
+_stand_ins = []
 if "requests" not in sys.modules:
+    _stand_ins.append("requests")
     requests_stub = types.ModuleType("requests")
     requests_stub.post = None
     requests_stub.RequestException = Exception
     sys.modules["requests"] = requests_stub
 if "snap_creds" not in sys.modules:
+    _stand_ins.append("snap_creds")
     creds_stub = types.ModuleType("snap_creds")
     creds_stub.get = lambda key, default="": default
     creds_stub.set = lambda key, value: None
     sys.modules["snap_creds"] = creds_stub
 if "snap_profiles" not in sys.modules:
+    _stand_ins.append("snap_profiles")
     profiles_stub = types.ModuleType("snap_profiles")
     profiles_stub.save = lambda profile: None
     sys.modules["snap_profiles"] = profiles_stub
 
 import snap_discovery
+
+# snap_discovery keeps the stand-ins it was given. Later test files in the same
+# run must import the real modules, not these.
+for _name in _stand_ins:
+    del sys.modules[_name]
 
 
 class _Response:
