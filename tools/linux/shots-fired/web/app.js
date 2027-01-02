@@ -21,6 +21,7 @@ function swatch(key) {
 
 let _loading = false;
 let _movePost = null;   // the post currently open in the MOVE dialog
+let _moving = false;            // a move has been sent and not answered yet
 
 function setStatus(text) { $("#status").textContent = text; }
 
@@ -134,7 +135,10 @@ function closeMoveDialog() {
 
 async function confirmMove() {
   const p = _movePost;
-  if (!p) return;
+  if (!p || _moving) return;
+  _moving = true;
+  // CANCEL may close this box, and another post's box may open, before the answer.
+  const stillOpen = () => _movePost === p;
   const dateS = $("#move-date").value;
   const timeS = $("#move-time").value;
   const confirm = $("#move-confirm");
@@ -143,21 +147,24 @@ async function confirmMove() {
   try {
     const res = await blink.call("reschedule_post", p.site_url, p.snap_id, dateS, timeS);
     if (res.ok) {
-      closeMoveDialog();
+      if (stillOpen()) closeMoveDialog();
       setStatus(`Moved “${p.title || "post"}” to ${res.new_when}.`);
       await doRefresh();
     } else if (res.status === "error" && /valid date/i.test(res.message)) {
       // Bad field entry — keep the dialog open and show the error inline.
-      $("#move-err").textContent = res.message;
+      if (stillOpen()) $("#move-err").textContent = res.message;
+      else setStatus(`“${p.title || "post"}” was not moved — ` + res.message);
     } else {
       // Not-deployed / unauthorized / server error — close and report on status.
-      closeMoveDialog();
+      if (stillOpen()) closeMoveDialog();
       setStatus("Reschedule failed — " + res.message);
       window.alert(res.message);
     }
   } catch (e) {
-    $("#move-err").textContent = "Reschedule failed: " + e.message;
+    if (stillOpen()) $("#move-err").textContent = "Reschedule failed: " + e.message;
+    else setStatus(`“${p.title || "post"}”: reschedule failed: ` + e.message);
   } finally {
+    _moving = false;
     confirm.disabled = false;
   }
 }
@@ -203,7 +210,8 @@ async function boot() {
   document.addEventListener("keydown", (e) => {
     if ($("#move-backdrop").hidden) return;
     if (e.key === "Escape") closeMoveDialog();
-    if (e.key === "Enter") { e.preventDefault(); confirmMove(); }
+    // Enter in a field moves the post. On a button it presses that button.
+    if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); confirmMove(); }
   });
 
   // Help modal — static; open/close only.
