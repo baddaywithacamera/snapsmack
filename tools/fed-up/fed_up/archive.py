@@ -155,13 +155,17 @@ class Archive:
             for key, url in (("avatar", prof.icon_url), ("header", prof.image_url)):
                 if url:
                     rel = f"media/profile-{key}{_ext_for(url, '')}"
-                    if self._fetch_media(fetcher, url, rel, media_index, log):
+                    # A new picture usually keeps this file name, so go by its address.
+                    if self._fetch_media(fetcher, url, rel, media_index, log, same_url=True) or rel in media_index:
                         profile_doc[key] = rel
         _write_json(os.path.join(self.dir, "profile.json"), profile_doc)
         files["profile.json"] = _sha256(os.path.join(self.dir, "profile.json"))
 
         # 2. posts
-        log("Reading posts…" + (f" (stopping at the {len(known)} already archived)" if known else ""))
+        # Stopping at the archived ones is only right once a run has reached the
+        # oldest post; otherwise everything older would be missed for good.
+        reached_end = bool(previous.get("reached_end"))
+        log("Reading posts…" + (f" (stopping at the {len(known)} already archived)" if known and reached_end else ""))
         new_posts: List[Post] = []
         counted = [0]
 
@@ -169,7 +173,8 @@ class Archive:
             counted[0] += 1
             progress(counted[0], 0, f"post {counted[0]}: {p.published[:10]}")
 
-        posts = fetcher.posts(prof, known_ids=known, max_posts=max_posts, on_post=on_post, fetch_replies=want_replies)
+        posts = fetcher.posts(prof, known_ids=known, max_posts=max_posts, on_post=on_post, fetch_replies=want_replies,
+                              stop_at_known=reached_end)
         media_failures = 0
         for i, p in enumerate(posts, 1):
             key = post_key(p.id)
@@ -191,6 +196,9 @@ class Archive:
             posts_index[p.id] = rel
             new_posts.append(p)
             progress(i, len(posts), f"saved {rel}")
+        if want_media:
+            media_failures += self._fetch_missing_media(
+                fetcher, {k: v for k, v in posts_index.items() if k in known}, files, media_index, log)
 
         # 3. graph
         graph_summary = {}
@@ -199,7 +207,14 @@ class Archive:
                 log(f"Reading {name}…")
                 g: Graph = fetcher.graph(url, max_items=max_graph, prof=prof, which=name)
                 rel = f"graph/{name}.json"
-                if g.unavailable and not g.items:
+                saved = self._saved_list(rel)
+                if saved and (g.unavailable and not g.items or g.partial and len(g.items) < saved):
+                    # Less than last time because the server would not say: keep the fuller list.
+                    why = g.unavailable or f"only {len(g.items)} of {g.total} given"
+                    graph_summary[name] = {"unavailable": f"{why}; the saved list of {saved} is kept",
+                                           "total_reported": g.total}
+                    log(f"{name}: {why}. The saved list of {saved} is kept.")
+                elif g.unavailable and not g.items:
                     _write_json(os.path.join(self.dir, rel), {"unavailable": g.unavailable, "total_reported": g.total})
                     graph_summary[name] = {"unavailable": g.unavailable, "total_reported": g.total}
                     log(f"{name}: unavailable — {g.unavailable}")
@@ -221,12 +236,16 @@ class Archive:
             "graph": graph_summary, "fetched_replies": want_replies, "fetched_media": want_media,
             "could_not_fetch": self._limits(prof, want_media, want_graph, graph_summary),
         }
+        if fetcher.cut_short:
+            summary["could_not_fetch"].append(
+                f"Some older posts — {fetcher.cut_short}. The next backup reads on for them.")
         _write_json(os.path.join(self.dir, "snapshots", snap_name + ".json"), summary)
         files[f"snapshots/{snap_name}.json"] = _sha256(os.path.join(self.dir, "snapshots", snap_name + ".json"))
         manifest = {
             "format": "fed-up-archive", "format_version": FORMAT_VERSION,
             "handle": prof.handle, "actor_url": prof.actor_url, "domain": prof.domain, "software": prof.software,
             "first_snapshot": (previous.get("first_snapshot") or started.isoformat()),
+            "reached_end": not fetcher.cut_short,
             "last_snapshot": finished.isoformat(), "snapshot_count": int(previous.get("snapshot_count") or 0) + 1,
             "counts": {"posts": len(posts_index), "media": len(media_index),
                        "followers": (graph_summary.get("followers") or {}).get("count"),
@@ -238,10 +257,44 @@ class Archive:
             f"{len(media_index)} media file(s)" + (f", {media_failures} media fetch(es) FAILED" if media_failures else ""))
         return summary
 
-    def _fetch_media(self, fetcher: Fetcher, url: str, rel: str, media_index: dict, log: LogFn) -> bool:
+    def _saved_list(self, rel: str) -> int:
+        """How many accounts the saved followers/following list names."""
+        try:
+            with open(os.path.join(self.dir, rel), encoding="utf-8") as fh:
+                return len(json.load(fh).get("items") or [])
+        except (OSError, ValueError, AttributeError):
+            return 0
+
+    def _fetch_missing_media(self, fetcher: Fetcher, posts: dict, files: dict, media_index: dict, log: LogFn) -> int:
+        """Photos an earlier run could not fetch, or was told not to. Returns how many are still missing."""
+        missing = 0
+        for rel in posts.values():
+            path = os.path.join(self.dir, rel)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    doc = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            had = doc.get("media_files") or []
+            now = []
+            for n, a in enumerate(doc.get("attachments") or [], 1):
+                have = had[n - 1] if n <= len(had) else ""
+                if not have:
+                    mrel = f"media/{os.path.splitext(os.path.basename(rel))[0]}-{n}{_ext_for(a['url'], a['media_type'])}"
+                    have = mrel if self._fetch_media(fetcher, a["url"], mrel, media_index, log) else ""
+                    missing += not have
+                now.append(have)
+            if any(now) and now != had:
+                doc["media_files"] = now
+                _write_json(path, doc)
+                files[rel] = _sha256(path)
+        return missing
+
+    def _fetch_media(self, fetcher: Fetcher, url: str, rel: str, media_index: dict, log: LogFn,
+                     same_url: bool = False) -> bool:
         dest = os.path.join(self.dir, rel)
         rec = media_index.get(rel)
-        if rec and os.path.isfile(dest) and os.path.getsize(dest) == rec.get("bytes", -1):
+        if rec and (not same_url or rec.get("url") == url) and os.path.isfile(dest) and os.path.getsize(dest) == rec.get("bytes", -1):
             return True
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         try:
@@ -296,7 +349,7 @@ class Archive:
 
     def mirror_to_folder(self, dest_root: str, log: Optional[LogFn] = None) -> int:
         """Copy the archive into another folder (a synced cloud folder, an external
-        drive). Only files whose size differs or that are missing are copied. Returns count."""
+        drive). Only files that are missing, newer or a different size are copied. Returns count."""
         log = log or (lambda s: None)
         dest = os.path.join(dest_root, self.handle)
         copied = 0
@@ -307,7 +360,8 @@ class Archive:
                 src = os.path.join(base, name)
                 rel = os.path.relpath(src, self.dir)
                 dst = os.path.join(dest, rel)
-                if os.path.isfile(dst) and os.path.getsize(dst) == os.path.getsize(src):
+                if (os.path.isfile(dst) and os.path.getsize(dst) == os.path.getsize(src)
+                        and os.path.getmtime(src) - os.path.getmtime(dst) <= 2):
                     continue
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.copy2(src, dst)

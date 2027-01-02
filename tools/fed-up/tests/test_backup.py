@@ -16,6 +16,7 @@ for p in (ROOT, os.path.join(ROOT, "..", "_shared"), os.path.join(ROOT, "..", "u
 
 from _fakes import FakeSession, mastodon_like, pixelfed_like  # noqa: E402
 from fed_up import archive as archive_mod  # noqa: E402
+from fed_up import cloud  # noqa: E402
 from fed_up import restore  # noqa: E402
 from fed_up.fetch import Fetcher, FetchError  # noqa: E402
 
@@ -167,6 +168,201 @@ class ArchiveTest(unittest.TestCase):
         self.assertNotEqual(a, b)
         self.assertEqual(a, archive_mod.post_key("https://h/users/x/statuses/1"))
         self.assertTrue(a.startswith("1-"))
+
+
+class NothingIsLostTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="fedup-test-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def run_it(self, arc, routes, **kw):
+        return arc.run(fetcher(routes), log=lambda m: None, **kw)
+
+    def test_posts_past_a_failed_page_come_with_the_next_backup(self):
+        routes, _ = pixelfed_like()
+        base = "https://pix.test/api/pixelfed/v1/accounts/77/statuses?limit=20"
+        rows = routes[base]
+        older = [dict(rows[2], id=str(n), uri=f"https://pix.test/p/sean/{n}", media_attachments=[])
+                 for n in range(330, 300, -1)]
+        routes[base + "&max_id=400"] = 403
+        arc = archive_mod.Archive(self.tmp, "sean@pix.test")
+        first = self.run_it(arc, routes)
+        self.assertEqual(first["total_posts"], 3)
+        self.assertTrue(any("older posts" in x for x in first["could_not_fetch"]))
+        newer = [dict(rows[0], id=str(n), uri=f"https://pix.test/p/sean/{n}", media_attachments=[], replies_count=0)
+                 for n in range(620, 600, -1)]
+        routes[base] = newer + rows
+        self.run_it(arc, routes)                # twenty more are known now, and the page still fails
+        routes[base + "&max_id=400"] = older
+        routes[base + "&max_id=301"] = []
+        last = self.run_it(arc, routes)
+        self.assertEqual(last["total_posts"], 3 + 20 + 30)
+        self.assertTrue(arc.manifest()["reached_end"])
+
+    def test_a_run_that_stopped_at_its_limit_is_read_on_later(self):
+        mastodon, _ = mastodon_like(n_posts=25)
+        pixelfed, _ = pixelfed_like()
+        base = "https://pix.test/api/pixelfed/v1/accounts/77/statuses?limit=20"
+        row = pixelfed[base][1]
+        rows = [dict(row, id=str(n), uri=f"https://pix.test/p/sean/{n}", media_attachments=[]) for n in range(525, 500, -1)]
+        pixelfed.update({base: rows[:20], base + "&max_id=506": rows[20:], base + "&max_id=501": []})
+        for handle, routes in (("leo@masto.test", mastodon), ("sean@pix.test", pixelfed)):
+            with self.subTest(handle):
+                arc = archive_mod.Archive(self.tmp, handle)
+                first = self.run_it(arc, routes, max_posts=12)
+                self.assertEqual(first["total_posts"], 12)
+                self.assertFalse(arc.manifest()["reached_end"])
+                self.assertTrue(any("its limit" in x for x in first["could_not_fetch"]))
+                self.assertEqual(self.run_it(arc, routes)["total_posts"], 25)
+                self.assertTrue(arc.manifest()["reached_end"])
+                self.run_it(arc, routes)
+                self.assertTrue(arc.manifest()["reached_end"])
+
+    def test_a_limit_met_exactly_at_the_last_post_is_the_end(self):
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.run_it(arc, mastodon_like(n_posts=12)[0], max_posts=12)
+        self.assertTrue(arc.manifest()["reached_end"])
+
+    def test_an_outbox_page_or_post_that_fails_is_read_on_later(self):
+        routes, actor = mastodon_like(n_posts=25)
+        page = routes.pop(actor + "/outbox?page=2")
+        routes[actor + "/outbox?page=2"] = 503
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.assertEqual(self.run_it(arc, routes)["total_posts"], 10)
+        self.assertFalse(arc.manifest()["reached_end"])
+        routes[actor + "/outbox?page=2"] = page
+        # One post given only as an address, which the server will not hand over yet.
+        note = page["orderedItems"][4]["object"]
+        page["orderedItems"][4]["object"] = note["id"]
+        routes[note["id"]] = 503
+        self.assertEqual(self.run_it(arc, routes)["total_posts"], 24)
+        self.assertFalse(arc.manifest()["reached_end"])
+        routes[note["id"]] = note
+        self.assertEqual(self.run_it(arc, routes)["total_posts"], 25)
+        self.assertTrue(arc.manifest()["reached_end"])
+
+    def test_a_photo_that_failed_is_fetched_next_time(self):
+        routes, _ = mastodon_like(n_posts=3)
+        photo = routes.pop("https://masto.test/media/2.jpg")
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.assertEqual(self.run_it(arc, routes)["media_failures"], 1)
+        self.assertEqual(self.run_it(arc, routes)["media_failures"], 1)
+        routes["https://masto.test/media/2.jpg"] = photo
+        self.assertEqual(self.run_it(arc, routes)["media_failures"], 0)
+        self.assertEqual(len(arc.manifest()["media"]), 4)
+        self.assertTrue(arc.verify()["ok"])
+
+    def test_photos_left_out_at_first_can_be_added(self):
+        routes, _ = mastodon_like(n_posts=3)
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.run_it(arc, routes, want_media=False)
+        self.run_it(arc, routes)
+        self.assertEqual(len(arc.manifest()["media"]), 4)
+
+    def test_a_list_the_server_now_hides_is_kept(self):
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.run_it(arc, mastodon_like(n_posts=1)[0])
+        said = self.run_it(arc, mastodon_like(n_posts=1, hidden_graph=True)[0])
+        self.assertEqual(len(restore.followers_to_tell(arc.dir)), 2)
+        self.assertTrue(any("saved list of 2 is kept" in x for x in said["could_not_fetch"]))
+        self.assertTrue(arc.verify()["ok"])
+
+    def test_a_new_profile_picture_replaces_the_old_one(self):
+        routes, actor = mastodon_like(n_posts=1)
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.run_it(arc, routes)
+        routes[actor]["icon"]["url"] = "https://masto.test/media/new.png"
+        picture = os.path.join(arc.dir, "media", "profile-avatar.png")
+        self.run_it(arc, routes)                # not there yet: the old one stays
+        self.assertTrue(arc.verify()["ok"])
+        with open(os.path.join(arc.dir, "profile.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["avatar"], "media/profile-avatar.png")
+        routes["https://masto.test/media/new.png"] = b"NEWAVATAR"
+        self.run_it(arc, routes)
+        with open(picture, "rb") as fh:
+            self.assertEqual(fh.read(), b"NEWAVATAR")
+
+    def test_the_mirror_gets_a_changed_file_of_the_same_size(self):
+        arc = archive_mod.Archive(self.tmp, "leo@masto.test")
+        self.run_it(arc, mastodon_like(n_posts=1)[0])
+        dest = os.path.join(self.tmp, "mirror")
+        arc.mirror_to_folder(dest)
+        path = os.path.join(arc.dir, "profile.json")
+        with open(path, "rb") as fh:
+            body = fh.read()
+        with open(path, "wb") as fh:
+            fh.write(body.replace(b"photos", b"PHOTOS"))
+        later = os.path.getmtime(path) + 60
+        os.utime(path, (later, later))
+        self.assertEqual(arc.mirror_to_folder(dest), 1)
+
+
+class BucketTest(unittest.TestCase):
+    """Each bucket gets every file, whatever another bucket already holds."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        with open(os.path.join(self.dir, "post.json"), "w", encoding="utf-8") as fh:
+            fh.write("{}")
+        with open(os.path.join(self.dir, "manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump({"files": {"post.json": "abc"}}, fh)
+        self.sent = sent = []
+        self.held = held = {}
+
+        class Client:
+            def __init__(self, _key, _app, bucket, folder=""):
+                self.bucket, self.folder = bucket, folder
+
+            def list_files(self):
+                if isinstance(held.get(self.bucket), Exception):
+                    raise held[self.bucket]
+                at = self.folder + "/"
+                return [{"name": n[len(at):], "sha1": s} for n, s in held.get(self.bucket, {}).items()
+                        if n.startswith(at) and "/" not in n[len(at):]]
+
+            def upload_file(self, _path, rel):
+                sent.append((self.bucket, rel))
+
+        from types import SimpleNamespace
+        from unittest import mock
+        patch = mock.patch.object(cloud, "_b2_module", lambda: SimpleNamespace(B2Client=Client))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def push(self, bucket):
+        self.sent.clear()
+        cloud.push_b2(self.dir, "me", "key", "app", bucket)
+        return sorted(rel for where, rel in self.sent if where == bucket)
+
+    def test_a_new_bucket_gets_everything_and_the_old_one_is_remembered(self):
+        both = ["manifest.json", "post.json"]
+        self.assertEqual(self.push("first"), both)
+        self.assertEqual(self.push("second"), both)
+        self.assertEqual(self.push("first"), [])
+        self.assertEqual(self.push("second"), [])
+
+    def test_what_the_bucket_already_holds_is_not_sent_again(self):
+        import hashlib
+        os.makedirs(os.path.join(self.dir, "media"))
+        for name, body in (("same.jpg", b"same"), ("other.jpg", b"new")):
+            with open(os.path.join(self.dir, "media", name), "wb") as fh:
+                fh.write(body)
+        with open(os.path.join(self.dir, "manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump({"files": {"post.json": "abc"},
+                       "media": {"media/same.jpg": {"sha256": "1"}, "media/other.jpg": {"sha256": "2"}}}, fh)
+        sha1 = lambda b: hashlib.sha1(b).hexdigest()
+        self.held["first"] = {"fed-up/me/post.json": sha1(b"{}"), "fed-up/me/media/same.jpg": sha1(b"same"),
+                              "fed-up/me/media/other.jpg": sha1(b"old")}
+        self.assertEqual(self.push("first"), ["manifest.json", "media/other.jpg"])
+        self.assertEqual(self.push("first"), [])
+        self.held["second"] = PermissionError("this key may not list files")
+        self.assertEqual(len(self.push("second")), 4)
+
+    def test_an_old_list_with_no_bucket_is_not_trusted(self):
+        with open(os.path.join(self.dir, ".b2-ledger.json"), "w", encoding="utf-8") as fh:
+            json.dump({"post.json": "abc"}, fh)
+        self.assertEqual(self.push("first"), ["manifest.json", "post.json"])
 
 
 if __name__ == "__main__":
