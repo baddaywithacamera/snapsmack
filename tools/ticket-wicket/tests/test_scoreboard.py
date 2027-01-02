@@ -655,6 +655,7 @@ def test_sync_forum_calls_the_scoreboard_last(tmp_path, monkeypatch, capsys):
 
 def test_sync_forum_dry_run_makes_the_scoreboard_a_dry_run(tmp_path, monkeypatch, capsys):
     calls = _sync_fixture(tmp_path, monkeypatch)
+    _forum(monkeypatch)             # the dry run reads the threads it plans for
     rc = tw.cmd_sync_forum(_sync_args(tmp_path, dry_run=True))
     assert rc == 0
     assert calls[-1] == ("scoreboard", True, tw.SCOREBOARD_THREAD), calls

@@ -424,9 +424,12 @@ def test_dry_run_publishes_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(tw, "cmd_reply", lambda a: calls.append(("reply", a.id)) or 0)
     monkeypatch.setattr(tw, "cmd_deliver_forum",
                         lambda a: calls.append(("deliver", None)) or 0)
+    monkeypatch.setattr(tw.forummod, "Forum", _RecordingForum)
 
     rc = tw.cmd_sync_forum(_args(_db(tmp_path), dry_run=True))
     assert rc == 0
+    # It reads the closed ticket's thread, to see whether it says so already.
+    assert _RecordingForum.calls == [("thread", 79)]
 
     # post IS consulted on a dry run: it is what prints the composed body that
     # WOULD go up, and it publishes nothing of its own accord when dry_run is
@@ -439,6 +442,160 @@ def test_dry_run_publishes_nothing(tmp_path, monkeypatch):
     # sender and cmd_reply delivers on sight when it has the key, so neither
     # can be allowed to run behind a --dry-run.
     assert not [c for c in calls if c[0] in ("reply", "deliver")], calls
+
+
+# ── SS-1639: the dry run's counts are the real run's counts ─────────────────
+
+class _Board:
+    """A board that remembers, so a dry run and a real run can be compared."""
+
+    def __init__(self):
+        self.threads_ = {}
+        self.writes = []
+        self.reads = 0
+        self.down = ""
+        self.gone = set()
+
+    def __call__(self, *a, **k):
+        return self
+
+    def _read(self):
+        self.reads += 1
+        if self.down:
+            raise tw.forummod.ForumError(self.down)
+
+    def thread(self, tid):
+        self._read()
+        if tid in self.gone:
+            raise tw.forummod.ForumError("404 not found")
+        said = self.threads_[tid]
+        return {"thread": {"id": tid, "title": said[0], "body": said[1]},
+                "replies": [{"body": b} for b in said[2:]]}
+
+    def search(self, text):
+        self._read()
+        return {"threads": [{"id": i, "title": t[0]} for i, t in self.threads_.items()
+                            if text in t[0]]}
+
+    def reply(self, tid, body):
+        self.writes.append(("reply", tid))
+        self.threads_[tid].append(body)
+        return 900 + len(self.writes)
+
+    def add(self, tid, title, body):
+        self.threads_[tid] = [title, body]
+
+
+def _a_mixed_board(tmp_path, monkeypatch):
+    """Updates and closures, some on their threads already and some not."""
+    board = _Board()
+    monkeypatch.setattr(tw.forummod, "Forum", board)
+    s = _store(tmp_path)
+
+    def ticket(title, thread, state=None):
+        t = s.create(title=title, body="The archive page takes a long time to open.")
+        fields = {"forum_thread": thread} if thread else {}
+        if state:
+            fields["state"] = state
+        if fields:
+            s.update(t.id, **fields)
+        if thread:
+            board.add(thread, f"{t.id} {title}", "The opening post.")
+        return s.get(t.id)
+
+    def queue(t, text):
+        s.enqueue(t.id, "forum", text + "\n\nclaude")
+
+    queue(ticket("new update", 11), "The archive page now opens at once.")
+    there = ticket("update already there", 12)
+    queue(there, "The borders are back where they were.")
+    board.threads_[12].append("The borders are back where they were.")
+    queue(ticket("never published", 0), "An update nobody can see yet, as it has no thread.")
+    found = ticket("published by another tool", 0)
+    board.add(13, f"{found.id} published by another tool", "The opening post.")
+    queue(found, "This one is found by the number in its title.")
+    ticket("closed, not said", 21, model.RESOLVED)
+    said = ticket("closed, said", 22, model.RESOLVED)
+    board.threads_[22].append(tw._closure_note(said))
+    waiting = ticket("closed, note still queued", 23, model.RESOLVED)
+    queue(waiting, tw._closure_note(waiting))
+    s.close()
+    return board
+
+
+def _counts(tmp_path, capsys, **over):
+    capsys.readouterr()
+    rc = tw.cmd_sync_forum(_args(_db(tmp_path), **over))
+    got = json.loads(capsys.readouterr().out)
+    names = lambda rows: sorted(r["ticket"] if isinstance(r, dict) else r for r in rows)
+    return rc, {k: names(got[k]) for k in ("added", "updated", "closed", "already")}, got
+
+
+@pytest.mark.parametrize("phase", ["all", "update", "close"])
+def test_a_dry_run_counts_what_the_real_run_then_does(tmp_path, monkeypatch, capsys, phase):
+    board = _a_mixed_board(tmp_path, monkeypatch)
+    monkeypatch.setattr(tw, "cmd_post", lambda a: 0)
+    hold = []
+    if phase == "all":      # the stand-in post gives no thread, so leave it out
+        s = _store(tmp_path)
+        hold = [t.id for t in s.queue(open_only=True) if not t.forum_thread]
+        s.close()
+    _, plan, got = _counts(tmp_path, capsys, dry_run=True, phase=phase, hold=hold)
+    assert board.writes == [], "a dry run wrote to the board"
+    assert not got.get("not_checked")
+    _, real, _ = _counts(tmp_path, capsys, phase=phase, hold=hold)
+    assert plan == real
+    if phase == "update":
+        assert (len(plan["updated"]), len(plan["already"])) == (3, 2)
+    if phase == "close":
+        assert (len(plan["closed"]), len(plan["already"])) == (2, 1)
+
+
+def test_a_dry_run_changes_nothing_in_the_store(tmp_path, monkeypatch, capsys):
+    """A real run records the thread it found and marks rows sent. This must not."""
+    _a_mixed_board(tmp_path, monkeypatch)
+    monkeypatch.setattr(tw, "cmd_post", lambda a: 0)
+
+    def state():
+        s = _store(tmp_path)
+        got = ([(t.id, t.forum_thread, t.state) for t in s.queue(open_only=False)],
+               [(r["rowid_"], r["ticket"]) for r in s.outbox("queued")])
+        s.close()
+        return got
+
+    before = state()
+    _counts(tmp_path, capsys, dry_run=True)
+    assert state() == before
+
+
+def test_an_update_to_a_ticket_this_run_would_publish_is_counted(tmp_path, monkeypatch, capsys):
+    _a_mixed_board(tmp_path, monkeypatch)
+    monkeypatch.setattr(tw, "cmd_post", lambda a: 0)
+    _, plan, _ = _counts(tmp_path, capsys, dry_run=True)
+    new = [i for i in plan["added"] if i in plan["updated"]]
+    assert len(new) == 2, plan
+
+
+@pytest.mark.parametrize("how", ["down", "no address"])
+def test_a_board_that_cannot_be_read_is_unknown_and_not_work(tmp_path, monkeypatch, capsys, how):
+    board = _a_mixed_board(tmp_path, monkeypatch)
+    over = {"forum_url": ""} if how == "no address" else {}
+    board.down = "timed out"
+    _, plan, got = _counts(tmp_path, capsys, dry_run=True, phase="close", **over)
+    assert plan["closed"] == [] and plan["already"] == []
+    assert len(got["not_checked"]) == 3
+    assert board.reads <= 1, "a board that is down was asked again for every ticket"
+    capsys.readouterr()
+    tw.cmd_sync_forum(_args(_db(tmp_path), dry_run=True, phase="close", json=False, **over))
+    assert "NOT CHECKED             : 3" in capsys.readouterr().out
+
+
+def test_one_unreadable_thread_does_not_hide_the_others(tmp_path, monkeypatch, capsys):
+    board = _a_mixed_board(tmp_path, monkeypatch)
+    board.gone = {21}
+    _, plan, got = _counts(tmp_path, capsys, dry_run=True, phase="close")
+    assert len(got["not_checked"]) == 1
+    assert (len(plan["closed"]), len(plan["already"])) == (1, 1)
 
 
 # ── 5. one bad ticket does not end the run ──────────────────────────────────

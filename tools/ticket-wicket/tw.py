@@ -362,6 +362,20 @@ def _title_is_for_ticket(title, ticket_id):
     return rest == "" or not (rest[0].isalnum() or rest[0] in "-_")
 
 
+def _find_thread(f, ticket_id):
+    """The thread on the board titled for this ticket, or 0. Raises if the board
+    cannot be asked. Reads only."""
+    data = f.search(ticket_id)
+    items = (data.get("threads") or data.get("items") or data.get("results")
+             or (data if isinstance(data, list) else []))
+    for th in items:
+        if _title_is_for_ticket(th.get("title"), ticket_id):
+            tid = int(th.get("id") or 0)
+            if tid > 0:
+                return tid
+    return 0
+
+
 def _resolve_thread(s, f, ticket_id):
     """The ticket's forum thread id, backfilling the store when the DB lost it.
 
@@ -378,18 +392,13 @@ def _resolve_thread(s, f, ticket_id):
     if thread > 0:
         return thread
     try:
-        data = f.search(ticket_id)
-        items = (data.get("threads") or data.get("items") or data.get("results")
-                 or (data if isinstance(data, list) else []))
-        for th in items:
-            if _title_is_for_ticket(th.get("title"), ticket_id):
-                tid = int(th.get("id") or 0)
-                if tid > 0:
-                    try:
-                        s.update(ticket_id, forum_thread=tid)
-                    except Exception:
-                        pass
-                    return tid
+        tid = _find_thread(f, ticket_id)
+        if tid > 0:
+            try:
+                s.update(ticket_id, forum_thread=tid)
+            except Exception:
+                pass
+            return tid
     except Exception:
         pass
     return 0
@@ -469,14 +478,36 @@ def _already_on_thread(f, thread, body):
     thread 77 that way). Reposting it would double it on a PUBLIC board, so we
     read the thread first and match on a distinctive line of the body.
     """
-    collapse = lambda t: " ".join((t or "").split())   # whitespace-insensitive
+    probe = _probe_line(body)
+    if not probe:
+        return False
+    try:
+        return probe in _thread_text(f, thread)
+    except Exception:
+        return False   # cannot read the thread: do not block delivery on it
+
+
+def _collapse(text):
+    return " ".join((text or "").split())   # whitespace-insensitive
+
+
+def _thread_text(f, thread):
+    """Everything said on a thread, as one line. Raises if it cannot be read."""
+    data = f.thread(thread)
+    texts = [(data.get("thread") or {}).get("body", "")]
+    texts += [x.get("body", "") for x in (data.get("replies") or [])]
+    return _collapse("\n".join(texts))
+
+
+def _probe_line(body):
+    """The line that says whether a thread already carries this update."""
     # Probe on the TEXT, never the signature. Every reply ends with a fixed
     # signature, and the ASSISTANT one is exactly 24 chars, so a short
     # --as assistant reply would otherwise probe on the signature line and match
     # ANY earlier assistant-signed reply -- suppressing a genuinely new one
     # (Muse, 989D re-pass). Drop any line that is a known signature.
-    sigs = {collapse(s) for s in model.SIGNATURES.values()}
-    content = [c for c in (collapse(l) for l in (body or "").splitlines()) if c and c not in sigs]
+    sigs = {_collapse(s) for s in model.SIGNATURES.values()}
+    content = [c for c in (_collapse(l) for l in (body or "").splitlines()) if c and c not in sigs]
     probe = ""
     for line in content:                              # prefer a distinctive text line
         if len(line) >= 24:
@@ -484,15 +515,77 @@ def _already_on_thread(f, thread, body):
             break
     if not probe:                                     # short reply: all the text, signature excluded
         probe = " ".join(content)[:80]
-    if not probe:
-        return False
-    try:
-        data = f.thread(thread)
-        texts = [(data.get("thread") or {}).get("body", "")]
-        texts += [x.get("body", "") for x in (data.get("replies") or [])]
-        return probe in collapse("\n".join(texts))
-    except Exception:
-        return False   # cannot read the thread: do not block delivery on it
+    return probe
+
+
+class _DryBoard:
+    """What a real sync would find on the board. Reads only (SS-1639).
+
+    The dry run used to count every queued update and every closed ticket as
+    work, because only the real run looked at the threads: it once promised 44
+    closing notes and then posted none. So it looks too. What a real run would
+    have posted by then counts as being there, because a later phase of the
+    same run would see it. When the board cannot be read the answer is None,
+    which is reported as NOT CHECKED and never as work.
+    """
+
+    def __init__(self, args):
+        self.f = (forummod.Forum(args.forum_url, args.forum_key)
+                  if args.forum_url else None)
+        self.new = {}          # ticket id -> what this run would have put there
+        self.down = ""
+
+    def _ask(self, fn, *a):
+        if self.f is None or self.down:
+            return None
+        try:
+            return fn(self.f, *a)
+        except (forummod.ForumError, OSError) as exc:
+            # One unreadable thread is that thread. A board that cannot be
+            # reached is not worth waiting for again on every ticket.
+            if not re.match(r"(404|410)\b", str(exc)):
+                self.down = _first_line(str(exc)) or type(exc).__name__
+            return None
+
+    def would_add(self, ticket_id):
+        self.new.setdefault(ticket_id, "")
+
+    def thread_of(self, ticket):
+        """The ticket's thread, 0 if it has none, None if that is not known."""
+        if (ticket.forum_thread or 0) > 0:
+            return int(ticket.forum_thread)
+        return self._ask(_find_thread, ticket.id)
+
+    def carries(self, ticket, body):
+        """True, False, or None when it could not be checked."""
+        probe = _probe_line(body)
+        said = self.new.get(ticket.id, "")
+        found = bool(probe) and probe in said
+        if not found and not (ticket.id in self.new and not ticket.forum_thread):
+            thread = self.thread_of(ticket)
+            text = self._ask(_thread_text, thread) if thread else None
+            if text is None:
+                return None
+            found = bool(probe) and probe in text
+        if not found:
+            self.new[ticket.id] = said + " " + _collapse(body)
+        return found
+
+
+def _outbox_fate(ticket, row, held_out, include_security):
+    """What the armed sender does with one queued row, before the board is asked:
+    "hold", "security", "mail", or "send"."""
+    if row.get("ticket") in held_out:
+        return "hold"
+    if (not include_security
+            and getattr(ticket, "band", "") == "DOOR OPEN"
+            and getattr(ticket, "state", "") in model.OPEN_STATES):
+        return "security"
+    if row.get("channel") == "forum":
+        return "send"
+    if row.get("channel") == "email" and "@" not in (getattr(ticket, "reporter", "") or ""):
+        return "send"
+    return "mail"
 
 
 def cmd_deliver_forum(args):
@@ -528,10 +621,11 @@ def cmd_deliver_forum(args):
         # released. SS-1284's updates were the first use: fixed issue, but they
         # name a live spoke and its tampered-file count, which its thread does
         # not already say.
-        if ticket_id in held_out:
+        ticket = s.get(ticket_id)
+        fate = _outbox_fate(ticket, r, held_out, include_security)
+        if fate == "hold":
             skipped.append({"ticket": ticket_id, "why": "held out by --hold"})
             continue
-        ticket = s.get(ticket_id)
         # AN OPEN HOLE IS NOT ANNOUNCED BY ITS UPDATES EITHER.
         #
         # Codex's review, 24 November 2026. sync held an OPEN DOOR OPEN ticket
@@ -546,23 +640,17 @@ def cmd_deliver_forum(args):
         # same rule the ADD phase uses -- hold while open, publish when fixed,
         # so a closure note on a security ticket that HAS been fixed still goes
         # out. The row stays queued; nothing is marked sent.
-        if (not include_security
-                and getattr(ticket, "band", "") == "DOOR OPEN"
-                and getattr(ticket, "state", "") in model.OPEN_STATES):
+        if fate == "security":
             held_security.append({"ticket": ticket_id,
                                   "why": "open DOOR OPEN; --include-security overrules"})
             continue
-        reporter = (getattr(ticket, "reporter", "") or "")
         # Decide candidacy BEFORE touching the board. A genuine email row (a real
         # address) is never searched, so its ticket's forum_thread can never be
         # backfilled as a side effect (Muse, 989D pass). A forum row, or an email
         # row for a public ticket with no inbox, is a candidate; nothing else is.
-        if channel == "forum":
-            rescued = False
-        elif channel == "email" and "@" not in reporter:
-            rescued = True
-        else:
+        if fate == "mail":
             continue                        # genuine mail: the owner's to send
+        rescued = channel == "email"
         thread = _resolve_thread(s, f, ticket_id)
         if thread <= 0:
             skipped.append({"ticket": ticket_id, "why": "ticket not published to the forum"})
@@ -1137,6 +1225,8 @@ def cmd_sync_forum(args):
     # Delivery problems only -- see the note on the return at the end.
     delivery_failed = []
     held_security, held_pulse, refused, already = [], [], [], []
+    board_now = _DryBoard(args) if args.dry_run else None
+    unchecked = []          # dry run only: the board could not be read
     # A ticket named with --hold is left out of every phase, not just the
     # updates: if it is not ready to be published it is not ready to be
     # posted or closed in public either.
@@ -1169,6 +1259,8 @@ def cmd_sync_forum(args):
                 args, id=t.id, board=board, again=False, json=False))
             if rc == 0:
                 added.append(t.id)
+                if board_now:
+                    board_now.would_add(t.id)
             else:
                 refused.append((t.id, "post", _first_line(err, out)))
 
@@ -1206,8 +1298,20 @@ def cmd_sync_forum(args):
         already += [r if isinstance(r, str) else str(r.get("ticket", r))
                     for r in (payload.get("skipped") or [])]
     elif want_upd:
-        updated = [r.get("ticket") for r in s.outbox("queued")
-                   if r.get("channel") == "forum"]
+        for r in s.outbox("queued"):
+            tid = r.get("ticket")
+            t = s.get(tid)
+            fate = _outbox_fate(t, r, held_out, bool(args.include_security))
+            if fate == "hold":
+                already.append(tid)
+            elif fate == "security":
+                held_security.append(tid)
+            elif fate == "send":
+                if tid not in board_now.new and board_now.thread_of(t) == 0:
+                    already.append(tid)     # not on the board: the sender skips it
+                    continue
+                there = board_now.carries(t, r.get("body", ""))
+                (unchecked if there is None else already if there else updated).append(tid)
 
     # ── 3. CLOSE: a closed ticket whose thread does not say so ───────────────
     if want_cls:
@@ -1220,8 +1324,9 @@ def cmd_sync_forum(args):
             if t.id in held_out:
                 already.append(t.id)
                 continue
-            if args.dry_run:
-                closed.append(t.id)
+            if board_now:
+                there = board_now.carries(t, _closure_note(t))
+                (unchecked if there is None else already if there else closed).append(t.id)
                 continue
             rc, out, err = _quietly(cmd_reply, _sub(
                 args, id=t.id, text=_closure_note(t), text_file="",
@@ -1262,7 +1367,7 @@ def cmd_sync_forum(args):
     data = {"board": board, "dry_run": bool(args.dry_run), "phase": args.phase,
             "added": added, "updated": updated, "closed": closed,
             "held_security": held_security, "held_pulse": held_pulse,
-            "already": already, "scoreboard": scoreboard,
+            "already": already, "not_checked": unchecked, "scoreboard": scoreboard,
             "refused": [{"ticket": a, "phase": b, "why": c}
                         for a, b, c in refused]}
 
@@ -1280,7 +1385,14 @@ def cmd_sync_forum(args):
               "HELD, pulse             : %d  (a human answers these; escalate)"
               % len(held_pulse),
               "ALREADY in place        : %d" % len(already),
-              "REFUSED                 : %d" % len(refused),
+              "REFUSED                 : %d" % len(refused)]
+    if unchecked:
+        lines.append("NOT CHECKED             : %d  (%s; these may need an update "
+                     "or a closing note, or may have it already)"
+                     % (len(unchecked),
+                        "no --forum-url given" if board_now.f is None else
+                        "the board could not be read"))
+    lines += [
               "SCOREBOARD thread %-5d : %s" % (SCOREBOARD_THREAD, scoreboard)]
     for a, b, c in refused[:12]:
         lines.append("    %-9s %-6s %s" % (a, b, c[:96]))
