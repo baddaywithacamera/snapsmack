@@ -210,7 +210,7 @@ _RX = {
     "image":   re.compile(
         r"^\[img:\s*(?:(g)\s*(\d+)|([^|\]]+?))"
         r"(?:\s*\|\s*(small|wall|full))?"
-        r"(?:\s*\|\s*(left|center|right))?"
+        r"(?:\s*\|\s*(left|center|right|none))?"
         r"(?:\s*\|\s*(\d{1,3})(?:%)?)?"
         r"(?:\s*\|\s*(decorative))?"
         r"(?:\s*\|\s*caption=([^|\]]+))?\s*\]$",
@@ -334,7 +334,8 @@ def _classify(seg: str) -> dict:
         if m.group(4):
             blk["size"] = m.group(4).lower()
         if m.group(5):
-            blk["align"] = m.group(5).lower()
+            # Old posts can hold "none"; the site shows it centred (SS-1314).
+            blk["align"] = m.group(5).lower().replace("none", "center")
         if m.group(6):
             blk["width"] = m.group(6)
         if m.group(7):
