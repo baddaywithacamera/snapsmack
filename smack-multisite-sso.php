@@ -33,6 +33,10 @@ $fedboard_site = fb_base_url((string)($_GET['fedboard_site'] ?? ''));
 
 if ($fedboard_site !== '') {
     $destination = 'fedboard';
+    // The hub's own links carry this session's token. That is exact, and works
+    // for a hub in a folder, whose full address the check below never matches.
+    $own_token = (string)($_SESSION['csrf_token'] ?? '');
+    $from_this_hub = $own_token !== '' && is_string($_GET['t'] ?? null) && hash_equals($own_token, $_GET['t']);
     // A spoke cannot possess the hub session's CSRF secret. For a same-tab
     // fleet switch, accept only a browser navigation whose HTTPS referrer is
     // the hub itself or an active registered fleet member. The requested target
@@ -42,7 +46,7 @@ if ($fedboard_site !== '') {
     if ($ref !== '') {
         $ref_origin = fb_base_url((string)parse_url($ref, PHP_URL_SCHEME) . '://' . (string)parse_url($ref, PHP_URL_HOST));
     }
-    $allowed_ref = $ref_origin !== '' && hash_equals(fb_base_url((string)($settings['site_url'] ?? '')), $ref_origin);
+    $allowed_ref = $from_this_hub || ($ref_origin !== '' && hash_equals(fb_base_url((string)($settings['site_url'] ?? '')), $ref_origin));
     if (!$allowed_ref && $ref_origin !== '') {
         $rq = $pdo->query("SELECT site_url FROM snap_multisite_nodes WHERE status='active'");
         foreach ($rq->fetchAll(PDO::FETCH_COLUMN) as $known) {

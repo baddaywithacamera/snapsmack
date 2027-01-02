@@ -141,6 +141,11 @@ function fb_roster(PDO $pdo, array $settings): array {
                 $r['switch_url'] = rtrim($r['site_url'], '/') . '/gateway.php';
             } elseif ($hub_url !== '') {
                 $r['switch_url'] = rtrim($hub_url, '/') . '/smack-multisite-sso.php?fedboard_site=' . rawurlencode($r['site_url']);
+                // The hub's own page can prove itself with this session's token,
+                // as Remote Login does. Another site's page never gets one.
+                if ($hub_url === $current_url && function_exists('csrf_url')) {
+                    $r['switch_url'] = csrf_url($r['switch_url']);
+                }
             }
         }
     }
