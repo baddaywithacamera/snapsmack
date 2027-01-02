@@ -12,10 +12,10 @@ const A = 'https://host.test/Alice', B = 'https://host.test/alice';
 // The page's own session rules; only saving to disk is left out.
 const rules = vm.runInNewContext(fs.readFileSync(path.join(path.dirname(file), 'session.js'), 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export /gm, '')
-    + '\n;({ createSession, dirtyCount, clearDirty, rememberOriginals, revertPhoto })');
+    + '\n;({ createSession, dirtyCount, clearDirty, addConflicts, rememberOriginals, revertPhoto })');
 const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
 
-async function page({ pingGate, pushGate } = {}) {
+async function page({ pingGate, pushGate, theirs } = {}) {
     const sent = [], updates = [], questions = [], elements = new Map(), started = [];
     const element = id => {
         if (!elements.has(id)) elements.set(id, {
@@ -42,7 +42,9 @@ async function page({ pingGate, pushGate } = {}) {
         }
         async meta() { return { categories: [], albums: [] }; }
         async photos() { return { total: 1, photos: [{ id: 7, title: 'x', sort_order: 1 }] }; }
-        async batchUpdate(u) { sent.push(['push', this.baseUrl, u[0].id]); updates.push(...u); if (pushGate) await pushGate; return { applied: 1, failed: [], conflicts: [] }; }
+        async batchUpdate(u) { sent.push(['push', this.baseUrl, u[0].id]); updates.push(...u); if (pushGate) await pushGate;
+            return { applied: 1, failed: [], conflicts: theirs && !u[0].force
+                ? [{ id: 7, theirs, mine: {}, current_modified_at: 'later' }] : [] }; }
         async enrichmentAudit() { return { items: [{ id: 9, missing: ['title'] }], ai_ready: true, prompt: 'p' }; }
         async enrichOne(id) { sent.push(['repair', this.baseUrl, id]); return { applied: ['title'] }; }
         async gramPosts() { return { total: 0, posts: [] }; }
@@ -62,7 +64,7 @@ async function page({ pingGate, pushGate } = {}) {
         },
         './session.js': {
             ...rules, markDirty() {},
-            addConflicts() {}, saveSession: async s => { saved.push(s); return 'saved'; },
+            saveSession: async s => { saved.push(s); return 'saved'; },
             removeConflict: (s, id) => { s.unresolved_conflicts = s.unresolved_conflicts.filter(c => c.id !== id); },
             listSessions: async () => [], loadSession: async path => path === 's2' ? second : session, deleteSession: async () => {},
         },
@@ -196,6 +198,21 @@ async function page({ pingGate, pushGate } = {}) {
         else assert.deepEqual(now(q), ['theirs', null, null, null, 1, null]);
     }
     console.log('PASS  both conflict answers deal with the colour choice and the next REVERT');
+
+    // What the site has now is used, even for a batch saved without originals.
+    for (const pushed of [true, false]) {
+        p = await page({ theirs: { ...site, title: 'theirs', color_mode: 'color' } });
+        Object.assign(p.session.photos[0], site, edit);
+        const { color_mode, ...older } = { ...site, title: 'theirs' };
+        p.session.unresolved_conflicts = [{ id: 7, theirs_snapshot: older }];
+        await p.resume();
+        if (pushed) await p.fire('btn-push');
+        await p.takeTheirs();
+        const q = p.session.photos[0];
+        assert.deepEqual([q.title, q.color_mode, q.dirty], pushed ? ['theirs', 'color', false] : ['typed', 'bw', true]);
+        assert.equal(p.session.unresolved_conflicts.length, pushed ? 0 : 1);
+    }
+    console.log('PASS  TAKE THEIRS uses the colour choice the site has now, or changes nothing');
 
     p = await page();
     for (let i = 0; i < 3; i++) await p.resume();

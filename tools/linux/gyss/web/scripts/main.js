@@ -1026,13 +1026,19 @@ async function resolveConflict(photoId, action) {
         }
     } else if (action === 'take-theirs') {
         if (p && conflict?.theirs_snapshot) {
+            // Saved before the site's colour choice was kept: another push brings it.
+            const colour = conflict.theirs_snapshot.color_mode ?? p._orig_color_mode;
+            if (colour === undefined) {
+                toast('Not changed. Push again first to get the live version.', 'error');
+                return;
+            }
             p.title       = conflict.theirs_snapshot.title;
             p.description = conflict.theirs_snapshot.description;
             p.category_id = conflict.theirs_snapshot.category_id;
             p.sort_order  = conflict.theirs_snapshot.sort_order;
             p.modified_at = conflict.theirs_snapshot.modified_at;
             p.original_modified_at = conflict.theirs_snapshot.modified_at;
-            if ('_orig_color_mode' in p) p.color_mode = p._orig_color_mode;   // the site's answer leaves it out
+            p.color_mode  = colour;
             rememberOriginals(p);
             p.dirty       = false;
         }

@@ -110,6 +110,7 @@ export function addConflicts(session, conflicts) {
                 description: c.theirs.description,
                 category_id: c.theirs.category_id,
                 sort_order:  c.theirs.sort_order,
+                color_mode:  c.theirs.color_mode,
                 modified_at: c.current_modified_at,
             },
             mine_snapshot:   c.mine,
