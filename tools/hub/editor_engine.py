@@ -1678,6 +1678,7 @@ class EditorDocument:
         self.history_limit_handler = None
         self.record("Open image")
         self.saved_snapshot = self.snapshot()
+        self.neutral_snapshot = self.snapshot()
 
     def attach_raw_source(self, original_path, developed_path, profile_path,
                           producer_build="RawTherapee"):

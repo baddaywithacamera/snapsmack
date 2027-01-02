@@ -6,7 +6,7 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
 const CRED_KEYS = ["hub_url", "hub_key", "gemini_api_key", "google_credentials", "drive_folder_id"];
 
-let STATE = { profiles: {}, prompt_sites: [], pool: {} }; // profiles keyed by site-key for the prompt card
+let STATE = { profiles: {}, prompt_sites: [], prompt_names: {}, pool: {} }; // profiles keyed by site-key for the prompt card
 
 function log(msg, kind) {
   const el = document.createElement("div");
@@ -45,6 +45,7 @@ async function boot() {
   fillCreds(state.creds || {});
   renderProfiles(state.profiles || [], state.skipped_profiles || []);
   STATE.prompt_sites = state.prompt_sites || [];
+  STATE.prompt_names = state.prompt_names || {};
   STATE.pool = state.pool || {};
   renderPromptSites();
   wireSetup();
@@ -139,6 +140,7 @@ async function onDiscover() {
   fillCreds(r.creds || {});
   renderProfiles(r.profiles || [], r.skipped_profiles || []);
   STATE.prompt_sites = r.prompt_sites || [];
+  STATE.prompt_names = r.prompt_names || {};
   STATE.pool = r.pool || {};
   renderPromptSites();
   const saved = `Saved ${r.count || 0} site(s) into the shared store.`;
@@ -175,7 +177,7 @@ function renderPromptSites() {
   const prev = sel.value;
   sel.innerHTML = "";
   STATE.prompt_sites.forEach((k) => {
-    const o = document.createElement("option"); o.value = k; o.textContent = k; sel.appendChild(o);
+    const o = document.createElement("option"); o.value = k; o.textContent = siteName(k); sel.appendChild(o);
   });
   if (STATE.prompt_sites.indexOf(prev) >= 0) sel.value = prev;
   onSiteSelected();
@@ -192,16 +194,21 @@ function wirePrompts() {
 }
 
 function currentSite() { return $("#psite").value; }
+// A folder site's key ends in a long code, so questions and lists use its address.
+function siteName(key) { return STATE.prompt_names[key] || key; }
 
 async function onSiteSelected() {
   const key = currentSite();
   setStat($("#psync_status"), true, "");
-  if (!key) { $("#ptext").value = ""; return; }
+  // Never leave the last site's prompt beside this site's name.
+  $("#ptext").value = "";
+  if (!key) return;
   // pool is already loaded client-side, but confirm through the handler to match Windows behaviour
   try {
     const r = await blink.call("load_prompt", key);
+    if (currentSite() !== key) return;
     $("#ptext").value = r.prompt || "";
-  } catch (e) { $("#ptext").value = STATE.pool[key] || ""; }
+  } catch (e) { if (currentSite() === key) $("#ptext").value = STATE.pool[key] || ""; }
 }
 
 async function onPullAll() {
@@ -211,6 +218,7 @@ async function onPullAll() {
   try { r = await blink.call("pull_all"); }
   catch (e) { setStat(el, false, e.message); log("Pull failed: " + e.message, "err"); return; }
   STATE.prompt_sites = r.prompt_sites || STATE.prompt_sites;
+  STATE.prompt_names = r.prompt_names || STATE.prompt_names;
   STATE.pool = r.pool || STATE.pool;
   renderPromptSites();
   const rep = r.report || {};
@@ -230,9 +238,13 @@ async function onPullOne() {
   setBusy(el, "fetching this site's live prompt…");
   try {
     const r = await blink.call("pull_one", key);
+    if (currentSite() !== key) return; // another site is shown now
     $("#ptext").value = r.prompt || "";
     setStat(el, true, "showing the live prompt — PUSH to keep it, or edit first");
-  } catch (e) { setStat(el, false, e.message); log("Fetch failed: " + e.message, "err"); }
+  } catch (e) {
+    if (currentSite() === key) setStat(el, false, e.message);
+    log("Fetch failed for " + siteName(key) + ": " + e.message, "err");
+  }
 }
 
 async function onPushOne() {
@@ -240,7 +252,7 @@ async function onPushOne() {
   if (!key) { setStat($("#psync_status"), false, "choose a site first"); return; }
   const text = $("#ptext").value.trim();
   const ok = window.confirm(
-    "Send this prompt to " + key + "?\n\nIt becomes the prompt that blog's one-call AI fill " +
+    "Send this prompt to " + siteName(key) + "?\n\nIt becomes the prompt that blog's one-call AI fill " +
     "uses for every new image. An empty prompt resets that blog to its built-in default.");
   if (!ok) return;
   const el = $("#psync_status");
@@ -248,9 +260,12 @@ async function onPushOne() {
   try {
     const r = await blink.call("push_one", key, text);
     STATE.pool = r.pool || STATE.pool;
-    if (r.pushed) setStat(el, true, "pushed to " + key + " and saved to the shared pool");
-    else setStat(el, false, "push rejected — check the site key (re-run Discover Fleet)");
-  } catch (e) { setStat(el, false, e.message); log("Push failed: " + e.message, "err"); }
+    if (r.pushed) setStat(el, true, "pushed to " + siteName(key) + " and saved to the shared pool");
+    else setStat(el, false, siteName(key) + " rejected the push — check the site key (re-run Discover Fleet)");
+  } catch (e) {
+    setStat(el, false, siteName(key) + ": " + e.message);
+    log("Push to " + siteName(key) + " failed: " + e.message, "err");
+  }
 }
 
 // COPY FROM… modal
@@ -262,7 +277,7 @@ function openCopyModal() {
   ul.innerHTML = "";
   others.forEach((k) => {
     const li = document.createElement("li");
-    li.textContent = k; li.setAttribute("data-key", k);
+    li.textContent = siteName(k); li.setAttribute("data-key", k);
     li.addEventListener("click", () => {
       $$("#copy_list li").forEach((x) => x.classList.remove("sel"));
       li.classList.add("sel");
@@ -276,10 +291,12 @@ async function useCopyModal() {
   const sel = $("#copy_list li.sel");
   if (!sel) { closeCopyModal(); return; }
   const src = sel.getAttribute("data-key");
+  const key = currentSite();
   try {
     const r = await blink.call("copy_from", src);
+    if (currentSite() !== key) { closeCopyModal(); return; }
     $("#ptext").value = r.prompt || "";
-    setStat($("#psync_status"), true, "copied " + src + "'s prompt into the editor — review, then PUSH");
+    setStat($("#psync_status"), true, "copied " + siteName(src) + "'s prompt into the editor — review, then PUSH");
   } catch (e) { log("Copy failed: " + e.message, "err"); }
   closeCopyModal();
 }
