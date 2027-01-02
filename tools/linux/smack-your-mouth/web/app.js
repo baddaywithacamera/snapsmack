@@ -8,6 +8,8 @@ let BUSY = false;
 // Track live reply-box edits so we can flush them before a sync (mirrors the
 // tkinter shell saving typed-but-unsaved reply text before it syncs).
 const REPLY_EDITS = {}; // item_id -> current textarea value
+let replyBoxes = [];     // the boxes on screen
+let batch = 0;           // goes up when another batch is drawn
 
 /* ── status line ─────────────────────────────────────────────────────────── */
 function setStatus(text, kind) {
@@ -86,6 +88,9 @@ function renderState(state) {
   renderSessions(state.sessions, state.current_session);
   renderFleet(state.fleet);
   renderProfileWarning(state.skipped_profiles || []);
+  // Another batch: nothing typed for the last one belongs to it.
+  batch++;
+  for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
   renderQueue(state.queue);
   if (state.note) setStatus(state.note, "");
 }
@@ -137,7 +142,7 @@ const STATUS_COLORS = {
 function renderQueue(queue) {
   const q = $("#queue");
   q.innerHTML = "";
-  for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
+  replyBoxes = [];
   const counts = (queue && queue.counts) || {};
   $("#queue-count").textContent =
     `   ${counts.total || 0} total · ${counts.ready || 0} ready · `
@@ -212,7 +217,10 @@ function renderItem(it) {
   const ta = document.createElement("textarea");
   ta.className = "qreply";
   ta.rows = 2;
-  ta.value = it.reply_text || "";
+  // Typed while the queue was loading: newer than what was loaded.
+  const typed = REPLY_EDITS[it.item_id];
+  ta.value = typed === undefined ? it.reply_text || "" : typed;
+  replyBoxes.push(ta);
   ta.oninput = () => { REPLY_EDITS[it.item_id] = ta.value; };
   saveBtn.onclick = () => onSaveReply(it.item_id, ta.value);
   rrow.appendChild(saveBtn);
@@ -244,7 +252,7 @@ async function onDecision(itemId, action) {
 async function onSaveReply(itemId, text) {
   try {
     await call("save_reply", itemId, text, $("#author").value.trim());
-    delete REPLY_EDITS[itemId];
+    if (REPLY_EDITS[itemId] === text) delete REPLY_EDITS[itemId];
     await reloadQueue();
     await reloadSessions();
     setStatus("Reply saved.", "ok");
@@ -262,9 +270,23 @@ async function saveTypedReplies() {
 }
 
 async function reloadQueue() {
+  const mine = batch;
   await saveTypedReplies();
   const queue = await call("load_queue");
-  renderQueue(queue);
+  if (mine === batch) renderQueue(queue);
+}
+
+/* Leaving a batch: hold the boxes still, save them, then draw the other one. */
+async function leaveBatch(name, ...args) {
+  const boxes = replyBoxes;
+  batch++;               // a redraw of this batch still on its way is dropped
+  boxes.forEach((box) => { box.readOnly = true; });
+  try {
+    await saveTypedReplies();
+    renderState(await call(name, ...args));
+  } finally {
+    boxes.forEach((box) => { box.readOnly = false; });
+  }
 }
 
 async function reloadSessions() {
@@ -277,18 +299,14 @@ async function reloadSessions() {
 function wireStaticControls() {
   $("#session-select").onchange = async (e) => {
     try {
-      const chosen = e.target.value;
-      await saveTypedReplies();
-      const st = await call("select_session", chosen);
-      renderState(st);
+      await leaveBatch("select_session", e.target.value);
       setStatus("Session selected.", "ok");
     } catch (err) { setStatus("Select failed: " + err.message, "err"); }
   };
 
   $("#btn-new-session").onclick = async () => {
     try {
-      await saveTypedReplies();
-      renderState(await call("new_session"));
+      await leaveBatch("new_session");
       setStatus("New session created.", "ok");
     } catch (e) { setStatus("New session failed: " + e.message, "err"); }
   };
@@ -361,8 +379,7 @@ function wireStaticControls() {
     const src = await askFolder("Import a moderation batch from this folder:");
     if (!src) return;
     try {
-      await saveTypedReplies();
-      renderState(await call("import_session", src));
+      await leaveBatch("import_session", src);
       setStatus("Batch imported.", "ok");
     } catch (e) { setStatus("Import failed: " + e.message, "err"); }
   };
