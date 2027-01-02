@@ -1150,15 +1150,11 @@ class Hub(tk.Tk):
         self._refresh_profiles()
         n = summary.get("count", 0)
         skipped = summary.get("skipped_profiles") or []
-        if skipped:
-            messagebox.showwarning(
-                "Saved sites skipped during discovery",
-                "Could not read these saved sites: " + ", ".join(skipped),
-                parent=self)
+        skipped_note = (". Skipped unreadable saved sites: " + ", ".join(skipped)) if skipped else ""
         native_failed = summary.get("native_credential_failures") or []
         if native_failed:
             self._setup_status.configure(
-                text=f"saved {n} site(s), but {len(native_failed)} native app credential(s) failed Ã¢â‚¬â€ details shown",
+                text=f"saved {n} site(s), but {len(native_failed)} native app credential(s) failed Ã¢â‚¬â€ details shown" + skipped_note,
                 fg="#ff5555")
             messagebox.showerror(
                 "Some app credentials were not saved",
@@ -1166,7 +1162,7 @@ class Hub(tk.Tk):
                     f"{row['site_url']} Ã¢â‚¬â€ {row['key_type']}" for row in native_failed),
                 parent=self)
         else:
-            self._setup_status.configure(text=f"Ã¢Å“â€œ saved + {n} site(s) into the shared store", fg=ACCENT)
+            self._setup_status.configure(text=f"Ã¢Å“â€œ saved + {n} site(s) into the shared store" + skipped_note, fg=ACCENT)
 
     # Ã¢â€â‚¬Ã¢â€â‚¬ shared profiles list Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     def _build_profiles(self, parent):
