@@ -609,6 +609,9 @@ class ManagePage(QWidget):
         self.progress.setVisible(True); self.progress.setValue(max(0, min(100, int(pct))))
         set_status(self.status_lbl, text, "warn")
 
+    def _site_name(self):
+        return str((self.window.current_profile or {}).get("name", "") or "")
+
     def _default_folder(self):
         folder = str((self.window.current_profile or {}).get("backup_dir", "") or "")
         return folder if os.path.isdir(folder) else os.path.expanduser("~")
@@ -694,6 +697,7 @@ class ManagePage(QWidget):
             QMessageBox.critical(self, "No cloud", "Could not open the cloud source to download from.")
             return
         self._set_busy(True)
+        asked_for = self._site_name()
         count = len(jobs)
         self._progress(0, f"Downloading {count} backup(s)…")
 
@@ -731,7 +735,13 @@ class ManagePage(QWidget):
                 where = done[0] if count == 1 else os.path.dirname(done[0])
                 set_status(self.status_lbl, f"Downloaded {len(done)} backup(s) to {where}", "good")
             if restore_after and done and not errors:
-                if self._listening("restoreRequested(QString)"):
+                if self._site_name() != asked_for:
+                    # Restore works on the site shown now, and this package was
+                    # picked for the one shown before.
+                    set_status(self.status_lbl,
+                               f"Downloaded to {done[0]}. Not opened in Restore because you "
+                               f"switched sites: it was picked for {asked_for or 'no site'}.", "warn")
+                elif self._listening("restoreRequested(QString)"):
                     self.restoreRequested.emit(done[0])
                 else:
                     QMessageBox.information(self, "Open Restore yourself",

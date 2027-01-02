@@ -245,6 +245,30 @@ def test_a_backup_list_is_read_again_when_the_site_changed(window, monkeypatch):
     assert [backup["id"] for backup in page.visible_backups()] == ["two"]
 
 
+@pytest.mark.parametrize("switched", [True, False])
+def test_a_downloaded_package_is_not_handed_to_another_site(window, sites, monkeypatch, switched):
+    later = Later()
+    monkeypatch.setattr(manage, "run_in_thread", later)
+    monkeypatch.setattr(manage, "make_client", lambda source, profile, cloud: object())
+    page = next(p for p in window._page_widgets if isinstance(p, manage.ManagePage))
+    # Only Backblaze packages are downloaded first, and its list is not per site.
+    monkeypatch.setattr(page, "selected_source", lambda: {"kind": "b2", "label": "Backblaze"})
+    page._listed_from = page._shown_source()
+    package = sites / "one.zip"
+    package.write_bytes(b"package")
+    page._start_download([({"id": "1", "name": "one.zip"}, str(package))], restore_after=True)
+    if switched:
+        window.profile_combo.setCurrentText("two")
+    later.answer(0, ([str(package)], []))
+    assert package.read_bytes() == b"package"
+    assert window.restore_path.text() == ("" if switched else str(package))
+    if switched:
+        assert "picked for one" in page.status_lbl.text()
+        assert str(package) in page.status_lbl.text()
+    else:
+        assert window.src_local.isChecked()
+
+
 def test_a_finished_backup_keeps_edits_made_while_it_ran(sites, monkeypatch):
     class Engine:
         def __init__(self, profile, **_kwargs):
