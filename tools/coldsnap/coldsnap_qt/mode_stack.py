@@ -25,7 +25,7 @@ import sumna_offline as O
 from sumna_post import SumnaConnection, GramPoster, InsecureTransportError
 
 from . import theme
-from .widgets import (Accordion, Card, build_rail, hint, field_label,
+from .widgets import (Accordion, Card, breakable, build_rail, hint, field_label,
                       big_button, thumb_label, load_pixmap, SliderRow,
                       status_badge)
 from .body_editor import BodyEditor
@@ -226,7 +226,9 @@ class StackMode(QWidget):
 
         # ---- OPTIONS — a rail section ----------------------------------------
         self.options_sec = Accordion("OPTIONS — date · status · download")
-        self.options_sec.add(field_label("Date (YYYY-MM-DD HH:MM:SS, blank = now)"))
+        date_label = field_label("Date (YYYY-MM-DD HH:MM:SS, blank = now)")
+        date_label.setWordWrap(True)
+        self.options_sec.add(date_label)
         self.date_edit = QLineEdit()
         self.options_sec.add(self.date_edit)
         opt_row = QHBoxLayout()
@@ -476,17 +478,14 @@ class StackMode(QWidget):
                     tag.setObjectName("CardTitle")
                     tag.setFixedWidth(96)
                     row.addWidget(tag)
-                    self._render_image_row(row, slot, slot_idx=i)
                     add = QPushButton("+ photos")
                     add.clicked.connect(lambda _=False, i=i: self._add_to_slot(i))
                     row.addWidget(add)
                     row.addStretch(1)
                     self.strip_col.addLayout(row)
+                    self._render_image_row(self.strip_col, slot, slot_idx=i)
         else:
-            row = QHBoxLayout()
-            self._render_image_row(row, self._work_images, slot_idx=None)
-            row.addStretch(1)
-            self.strip_col.addLayout(row)
+            self._render_image_row(self.strip_col, self._work_images, slot_idx=None)
         self._render_band()
         self._reflect_ctrl_enabled()   # every photo mutation lands here
         n = (sum(len(s) for s in self._trig_slots) if self._kind() == "trigram"
@@ -498,6 +497,11 @@ class StackMode(QWidget):
         if not images:
             lay.addWidget(hint("(no photos)"))
             return
+        # Two to a line is what the rail has room for. In one long line the
+        # third photo and its buttons were off the edge of the window.
+        grid = QGridLayout()
+        grid.setColumnStretch(2, 1)
+        lay.addLayout(grid)
         for i, im in enumerate(images):
             cell = QVBoxLayout()
             holder = QFrame()
@@ -524,7 +528,7 @@ class StackMode(QWidget):
             rm.clicked.connect(lambda _=False, im=im, s=slot_idx: self._remove(im, s))
             brow.addWidget(left); brow.addWidget(right); brow.addWidget(rm)
             cell.addLayout(brow)
-            lay.addLayout(cell)
+            grid.addLayout(cell, i // 2, i % 2)
 
     def _render_band(self):
         self._clear_layout(self.band_host)
@@ -787,7 +791,7 @@ class StackMode(QWidget):
             mid.addWidget(status_badge(st))
         err = next((m.error for m in members if m.error), "")
         if err:
-            e = QLabel(err)
+            e = QLabel(breakable(err))
             e.setWordWrap(True)
             e.setStyleSheet(f"color: {theme.DANGER}; font-size: 11px; background: transparent;")
             mid.addWidget(e)

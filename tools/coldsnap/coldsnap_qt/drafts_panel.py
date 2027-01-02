@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 import sumna_offline as O
 
 from . import theme
-from .widgets import (Accordion, Card, hint, big_button, confirm_post,
+from .widgets import (Accordion, Card, breakable, hint, big_button, confirm_post,
                       status_badge, thumb_label)
 
 
@@ -441,14 +441,15 @@ def default_draft_row(session, draft, refresh_cb, *, edit_cb=None,
     lay.addWidget(thumb_label(cover.thumb_square if cover else "", 48))
 
     mid = QVBoxLayout()
-    title = QLabel(draft.title or "(untitled)")
+    title = QLabel(breakable(draft.title or "(untitled)"))
+    title.setWordWrap(True)
     title.setStyleSheet(f"color: {theme.INK}; font-weight: 700; background: transparent;")
     mid.addWidget(title)
     if subtitle:
         mid.addWidget(hint(subtitle))
     mid.addWidget(status_badge(draft.status))
     if draft.error:
-        err = QLabel(draft.error)
+        err = QLabel(breakable(draft.error))
         err.setTextFormat(Qt.PlainText)
         err.setWordWrap(True)
         err.setStyleSheet(f"color: {theme.DANGER}; font-size: 11px; background: transparent;")

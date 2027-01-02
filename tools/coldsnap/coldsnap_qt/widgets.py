@@ -7,6 +7,7 @@
 """
 
 import os
+import re
 
 import snap_home
 
@@ -14,7 +15,8 @@ from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QPixmap, QIntValidator, QImageReader
 from PySide6.QtWidgets import (
     QFrame, QLabel, QLineEdit, QScrollArea, QSizePolicy, QVBoxLayout,
-    QHBoxLayout, QMessageBox, QPushButton, QSlider, QWidget,
+    QHBoxLayout, QMessageBox, QPushButton, QSlider, QStyle,
+    QStyleOptionButton, QStylePainter, QWidget,
 )
 
 from . import theme
@@ -43,6 +45,13 @@ def hint(text: str) -> QLabel:
     lbl.setObjectName("Hint")
     lbl.setWordWrap(True)
     return lbl
+
+
+def breakable(text: str) -> str:
+    """Let a long name with no spaces wrap. One that cannot is wider than the
+    rail, and pushes every control below it off the right edge (SS-1665)."""
+    text = re.sub(r"([_.\-/])(?=\S)", "\\1\u200b", text)
+    return re.sub(r"([^\s\u200b]{16})(?=[^\s\u200b])", "\\1\u200b", text)
 
 
 def field_label(text: str) -> QLabel:
@@ -200,6 +209,21 @@ class SliderRow(QWidget):
 
 # --- Accordion rail (same design as SNAP SLAPPER) -----------------------------
 
+class _Header(QPushButton):
+    """A section header that shortens its words to fit instead of widening
+    the rail. text() is always the whole title."""
+
+    def minimumSizeHint(self):
+        return QSize(60, super().minimumSizeHint().height())
+
+    def paintEvent(self, _event):
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        room = self.style().subElementRect(QStyle.SE_PushButtonContents, option, self).width()
+        option.text = self.fontMetrics().elidedText(self.text(), Qt.ElideRight, room)
+        QStylePainter(self).drawControl(QStyle.CE_PushButton, option)
+
+
 class Accordion(QWidget):
     """A collapsible titled section — SNAP SLAPPER's rail idiom, verbatim
     (tools/hub/slapper_qt/widgets.py). Click the header to open/close."""
@@ -210,7 +234,9 @@ class Accordion(QWidget):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        self.header = QPushButton(title)
+        self.header = _Header(title)
+        # A button's usual rule is never to be narrower than its words.
+        self.header.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.header.setObjectName("AccordionHeader")
         self.header.setCheckable(True)
         self.header.setChecked(expanded)
@@ -240,7 +266,7 @@ class Accordion(QWidget):
         self.body.setVisible(checked)
 
 
-def build_rail(sections, bottom_widgets=(), width: int = 310) -> QWidget:
+def build_rail(sections, bottom_widgets=(), width: int = 320) -> QWidget:
     """The right-hand control rail, SNAP SLAPPER-style: a fixed-width column
     where the accordion sections scroll and `bottom_widgets` (SEND, status)
     stay pinned and always visible."""
