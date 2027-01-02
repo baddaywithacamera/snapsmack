@@ -152,7 +152,15 @@ class ImportCheckpoint:
     def comments_due(self, flickr_id: str) -> bool:
         return flickr_id in self.data.get('comments_due', [])
 
+    def comments_sent(self, flickr_id: str) -> list:
+        return list(self.data.get('comments_sent', {}).get(flickr_id, []))
+
+    def record_comment_sent(self, flickr_id: str, comment: str) -> None:
+        self.data.setdefault('comments_sent', {}).setdefault(flickr_id, []).append(comment)
+        self._write()
+
     def record_comments_done(self, flickr_id: str) -> None:
+        self.data.get('comments_sent', {}).pop(flickr_id, None)
         self.data['comments_due'] = [f for f in self.data.get('comments_due', []) if f != flickr_id]
         self._write()
 

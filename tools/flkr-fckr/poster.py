@@ -403,15 +403,20 @@ def _in_peak(peak_start: int, peak_end: int) -> bool:
     return h >= peak_start or h < peak_end
 
 
-def _send_comments(client, photo, image_id: int, checkpoint, again: bool = False) -> None:
+def _send_comments(client, photo, image_id: int, checkpoint) -> None:
     """Send a photo's Flickr comments. Any that did not arrive but still could
-    leave the photo due, and carrying on sends them again. The site keeps one
-    copy of a dated comment; one without a date would be doubled, so it is only
-    ever sent once."""
+    leave the photo due, and carrying on sends only those. The site cannot tell
+    a second copy of a comment without a date, so that one is recorded before it
+    goes and is never sent twice."""
+    import hashlib
     posted, due = 0, False
+    sent = checkpoint.comments_sent(photo.flickr_id)
     for cm in photo.comments:
-        if again and not cm.get('date'):
+        mark = hashlib.sha256(repr([cm.get(k, '') for k in ('author_name', 'date', 'text')]).encode()).hexdigest()[:16]
+        if mark in sent:
             continue
+        if not cm.get('date'):
+            checkpoint.record_comment_sent(photo.flickr_id, mark)
         try:
             if client.import_comment(
                 image_id=image_id,
@@ -421,6 +426,8 @@ def _send_comments(client, photo, image_id: int, checkpoint, again: bool = False
                 comment_date=cm.get('date', ''),
             ):
                 posted += 1
+                if cm.get('date'):
+                    checkpoint.record_comment_sent(photo.flickr_id, mark)
                 continue
             final = False
         except Exception as ce:
@@ -527,7 +534,7 @@ def run_import(
             )
             results.append(result)
             if checkpoint.comments_due(photo.flickr_id):
-                _send_comments(client, photo, result.image_id, checkpoint, again=True)
+                _send_comments(client, photo, result.image_id, checkpoint)
             # The best-of collections are rebuilt from scratch and the covers set
             # once at the end, so a photo from an earlier run still counts.
             if result.image_id:
