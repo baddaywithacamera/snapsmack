@@ -267,7 +267,7 @@ if (isset($_GET['delete'])) {
     $del_id = (int)$_GET['delete'];
     $pdo->prepare("DELETE FROM snap_post_cat_map WHERE post_id = ?")->execute([$del_id]);
     $pdo->prepare("DELETE FROM snap_post_album_map WHERE post_id = ?")->execute([$del_id]);
-    $pdo->prepare("DELETE FROM snap_image_tags WHERE image_id = ?")->execute([$del_id]);
+    snap_forget_post_tags($pdo, $del_id);
     $pdo->prepare("DELETE FROM snap_posts WHERE id = ? AND post_type = 'longform'")->execute([$del_id]);
     require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $del_id); // 1015D: no orphaned alternate text
     require_once __DIR__ . '/core/page-cache.php';
@@ -386,7 +386,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
         foreach ($selected_albums as $aid) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$post_id, (int)$aid]);
         }
-        snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
+        snap_sync_post_tags($pdo, $post_id, $title, $manual_tags);
         // 1015D THE OTHER SIDE: the box's fields exist only on a crossover skin.
         if ($xo_editor_enabled) {
             snapsmack_post_alternates_save($pdo, (int)$post_id, $_POST, 'smack_autop_long');
@@ -419,7 +419,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
         foreach ($selected_albums as $aid) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$new_id, (int)$aid]);
         }
-        snap_sync_tags($pdo, $new_id, $title . ' ' . $manual_tags);
+        snap_sync_post_tags($pdo, $new_id, $title, $manual_tags);
         if ($xo_editor_enabled) {
             snapsmack_post_alternates_save($pdo, (int)$new_id, $_POST, 'smack_autop_long');
         }
@@ -463,10 +463,7 @@ if (isset($_GET['edit'])) {
         $ea->execute([$ep_id]);
         $edit_albums = array_column($ea->fetchAll(PDO::FETCH_ASSOC), 'album_id');
         // Load existing tags
-        $et = $pdo->prepare("SELECT t.tag FROM snap_image_tags it JOIN snap_tags t ON t.id = it.tag_id WHERE it.image_id = ?");
-        $et->execute([$ep_id]);
-        $edit_tags_arr = array_column($et->fetchAll(PDO::FETCH_ASSOC), 'tag');
-        $edit_tags_str = implode(' ', array_map(fn($t) => '#' . $t, $edit_tags_arr));
+        $edit_tags_str = implode(' ', array_map(fn($t) => '#' . $t, snap_get_post_tags($pdo, $ep_id)));
     }
 }
 

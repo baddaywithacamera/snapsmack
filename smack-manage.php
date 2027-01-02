@@ -106,6 +106,7 @@ function snap_manage_delete_post(PDO $pdo, int $pid): void {
     $pdo->prepare("DELETE FROM snap_collection_items WHERE item_type = 'post' AND item_id = ?")
         ->execute([$pid]);
     $pdo->prepare("DELETE FROM snap_posts WHERE id = ?")->execute([$pid]);
+    require_once __DIR__ . '/core/snap-tags.php'; snap_forget_post_tags($pdo, $pid);
     require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $pid); // 1015D: no orphaned alternate text
 }
 
