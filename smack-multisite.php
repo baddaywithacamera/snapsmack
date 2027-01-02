@@ -8,6 +8,7 @@
  */
 
 require_once 'core/auth-smack.php';
+require_once __DIR__ . '/core/site-list.php';
 require_once __DIR__ . '/core/public-address.php'; // SS-2205: the one public-address check
 
 // FALLBACK for installs whose core/constants.php does not define
@@ -283,7 +284,7 @@ if (isset($_POST['register_spoke'])) {
         if (!preg_match('~^https?://~i', $spoke_url)) {
             $spoke_url = 'https://' . $spoke_url;
         }
-        $spoke_url = rtrim($spoke_url, '/');
+        $spoke_url = snap_site_list_address(rtrim($spoke_url, '/'));
 
         // SSRF guard — reject private/loopback addresses
         if (snap_is_private_url($spoke_url)) {

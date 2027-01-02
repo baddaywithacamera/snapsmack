@@ -213,7 +213,7 @@ if ($resource === 'handshake' && $method === 'POST') {
                 site_name      = VALUES(site_name),
                 status         = 'active',
                 connected_at   = NOW()
-        ")->execute([$remote_url, $remote_name, $api_key_local, $api_key_remote, $api_key_backup]);
+        ")->execute([snap_site_list_address($remote_url), $remote_name, $api_key_local, $api_key_remote, $api_key_backup]);
 
         // Burn the one-time token
         $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, '') ON DUPLICATE KEY UPDATE setting_val = ''")->execute(['multisite_reg_token']);

@@ -22,6 +22,7 @@
  *   These map to the boolean columns added in migration 054.
  */
 
+require_once __DIR__ . '/site-list.php';
 require_once __DIR__ . '/public-address.php'; // SS-2205: the one public-address check
 
 /**
@@ -150,7 +151,7 @@ function ms_build_roster(PDO $pdo, string $exclude_url = ''): array
     // SECURITY: the roster is DISCOVERY DATA ONLY (names/URLs/roles). It must
     // NEVER carry api_key_local — that is the hub->spoke credential, and
     // broadcasting it let one leaked spoke key compromise the whole fleet.
-    $exclude_norm = preg_replace('~^https?://~i', '', rtrim($exclude_url, '/'));
+    $exclude_norm = preg_replace('~^https?://~i', '', rtrim(snap_site_list_address($exclude_url), '/'));
     $rows = $pdo->query(
         "SELECT site_url, site_name, role, status, maintenance_mode,
                 software_version, fediverse_enabled, fedboard_sso_enabled
@@ -159,7 +160,7 @@ function ms_build_roster(PDO $pdo, string $exclude_url = ''): array
     )->fetchAll(PDO::FETCH_ASSOC);
     $out = [];
     foreach ($rows as $r) {
-        $r_norm = preg_replace('~^https?://~i', '', rtrim($r['site_url'], '/'));
+        $r_norm = preg_replace('~^https?://~i', '', rtrim(snap_site_list_address((string)$r['site_url']), '/'));
         if ($exclude_norm !== '' && $r_norm === $exclude_norm) continue;
         $out[] = [
             'site_url'  => $r['site_url'],
@@ -238,7 +239,7 @@ function ms_ingest_roster(PDO $pdo, string $hub_url, array $peers): array
     }
 
     foreach ($peers as $p) {
-        $url = trim($p['site_url']     ?? '');
+        $url = snap_site_list_address((string)($p['site_url'] ?? ''));
         if ($url === '') continue;
         if (!filter_var($url, FILTER_VALIDATE_URL)) continue;
 

@@ -21,6 +21,11 @@
             20
         ]
     },
+    "addresses-keep-folder-capitals-regression.php": {
+        "assertions": 25,
+        "predicates": 1,
+        "thresholds": []
+    },
     "admin-buttons-are-styled-real-install-regression.php": {
         "assertions": 16,
         "predicates": 4,

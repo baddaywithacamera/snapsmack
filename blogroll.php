@@ -19,6 +19,7 @@ ini_set('log_errors', 1);
 error_reporting(E_ALL);
 
 require_once __DIR__ . '/core/db.php';
+require_once __DIR__ . '/core/site-list.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
 
@@ -106,9 +107,9 @@ try {
             "SELECT site_url FROM snap_multisite_nodes WHERE maintenance_mode = 1"
         )->fetchAll(PDO::FETCH_COLUMN);
         if ($maint_rows) {
-            $maint = array_map(function ($u) { return strtolower(rtrim((string)$u, '/')); }, $maint_rows);
+            $maint = array_map(function ($u) { return snap_site_list_address(rtrim((string)$u, '/')); }, $maint_rows);
             $peers = array_values(array_filter($peers, function ($p) use ($maint) {
-                return !in_array(strtolower(rtrim((string)($p['peer_url'] ?? ''), '/')), $maint, true);
+                return !in_array(snap_site_list_address(rtrim((string)($p['peer_url'] ?? ''), '/')), $maint, true);
             }));
         }
     } catch (Exception $e) { /* no mesh table / standalone — leave $peers as-is */ }

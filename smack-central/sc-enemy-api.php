@@ -107,8 +107,8 @@ if ($route === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         ste_json(['ok' => false, 'error' => 'Valid site_url required.'], 400);
     }
 
-    // Normalise URL — strip trailing slash
-    $site_url = rtrim($site_url, '/');
+    // One spelling: the domain in small letters, the folder as given, no trailing slash
+    $site_url = preg_replace_callback('#^https?://[^/?\#]+#i', static fn(array $m): string => strtolower($m[0]), rtrim($site_url, '/'));
 
     // Check if already registered
     $existing = $pdo->prepare("SELECT id, status FROM ste_sites WHERE site_url = ?");

@@ -36,6 +36,7 @@
 if (is_file(__DIR__ . '/photochallenge.php')) require_once __DIR__ . '/photochallenge.php';  // FEDISTRUCTURE photo-challenge profile — inert unless enabled
 if (is_file(__DIR__ . '/smackcast-relay.php')) require_once __DIR__ . '/smackcast-relay.php'; // FEDISTRUCTURE 4.0 hub policy — inert unless explicitly enabled
 if (is_file(__DIR__ . '/curator-directory.php')) require_once __DIR__ . '/curator-directory.php'; // consent-directory curator — identity gated
+require_once __DIR__ . '/site-list.php';       // SS-2263: one spelling for an account address
 require_once __DIR__ . '/public-address.php';  // SS-2205: the one public-address check
 require_once __DIR__ . '/client-ip.php';  // mandatory security boundary — SECAUDIT 035
 require_once __DIR__ . '/alt-text.php';   // raw ALT resolver for JSON-LD attachments
@@ -1149,7 +1150,7 @@ function sv_fetch_ap(string $url, ?array $settings = null): ?array {
         if (!is_array($doc)) {
             return [null, 'non-JSON/non-object body (' . json_last_error_msg() . ') ctype=' . ($ctype !== '' ? $ctype : '?')];
         }
-        return [$doc, ''];
+        return [snap_site_list_accounts($doc), ''];
     };
 
     list($doc, $why) = $attempt($hdrs);
@@ -4974,7 +4975,7 @@ function sv_unsend_dm(PDO $pdo, array $settings, int $dm_id): array {
 // path — no new inbound code. See projects/photoblogs-relay/.
 
 function sv_relay_actor_url(array $settings): string {
-    $u = trim($settings['photoblogs_relay_url'] ?? '');
+    $u = snap_site_list_address((string)($settings['photoblogs_relay_url'] ?? ''));
     // THE SnapSmack network relay is photoblogs.fyi itself (the smackcast CMS hub):
     // its actor at /ap/actor has a real inbox and turns a Follow of as:Public into a
     // relay JOIN. Every SnapSmack install points here — it populates the LOCAL reader
@@ -5175,7 +5176,7 @@ function sv_reconcile_mesh_follows(PDO $pdo, array $settings, int $limit = 1): a
         foreach ($pdo->query(
             "SELECT actor_url, state, followed_at FROM snap_ap_following"
         )->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $existing[(string)$r['actor_url']] = $r;
+            $existing[snap_site_list_address((string)$r['actor_url'])] = $r;
         }
     } catch (Throwable $e) {
         $result['message'] = 'mesh roster unavailable';
@@ -5186,7 +5187,7 @@ function sv_reconcile_mesh_follows(PDO $pdo, array $settings, int $limit = 1): a
     // handshake that is simply still in flight.
     $stale_pending_secs = 3600;
     $now  = time();
-    $self = rtrim(sv_actor_url($settings), '/');
+    $self = snap_site_list_address(rtrim(sv_actor_url($settings), '/'));
     // 716D: a peer that cannot be reached (not built yet, down, blocking) used
     // to be retried EVERY tick, forever — a webfinger + actor fetch sitting in
     // its timeouts, on every site missing that edge, 144 times a day. Failures
@@ -5197,7 +5198,7 @@ function sv_reconcile_mesh_follows(PDO $pdo, array $settings, int $limit = 1): a
     if (!is_array($backoff)) $backoff = [];
     $backoff_dirty = false;
     foreach ($sites as $site_url) {
-        $actor = rtrim((string)$site_url, '/') . '/ap/actor';
+        $actor = snap_site_list_address(rtrim((string)$site_url, '/')) . '/ap/actor';
         if ($actor === $self) continue;
         if (isset($existing[$actor])) {
             $st = (string)$existing[$actor]['state'];
@@ -5880,7 +5881,7 @@ function sv_proxy_client_items(array $items): array {
 function sv_account_actor_id(array $acct): string {
     foreach (['uri', 'url'] as $key) {
         $candidate = trim((string)($acct[$key] ?? ''));
-        if (stripos($candidate, 'https://') === 0) return $candidate;
+        if (stripos($candidate, 'https://') === 0) return snap_site_list_address($candidate);
     }
     return '';
 }

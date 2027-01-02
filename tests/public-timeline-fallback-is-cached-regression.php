@@ -44,6 +44,7 @@ function sv_fetch_json(string $url) {
 }
 function sv_client_plain_text(string $html): string { return strip_tags($html); }
 
+require_once $root . '/core/site-list.php';
 $src = (string)file_get_contents($root . '/core/fediverse.php');
 $start = strpos($src, 'function sv_public_timeline(');
 if ($start === false) { fwrite(STDERR, "missing sv_public_timeline\n"); exit(1); }
