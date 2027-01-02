@@ -278,6 +278,18 @@ class TestProtectThePackage(unittest.TestCase):
                     self.assertIn("open in another program", result.message)
                     self.assertEqual(before, {p.name: p.read_bytes() for p in Path(tmp).iterdir()})
 
+    def test_a_copy_left_by_an_interrupted_build_is_never_replaced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {**_PIXELIX_FIXTURE, "index.php": b"<?php // one"}
+            self.assertTrue(self._build(tmp, files).ok)
+            left = {"release.zip.ptp-old": b"the last good ZIP", "release.zip.ptp-old2": b"one before it",
+                    "release.zip.release.json.ptp-old": b"its manifest"}
+            for name, data in left.items():
+                (Path(tmp) / name).write_bytes(data)
+            (Path(tmp) / "release.zip.release.json").write_text("signed for the first ZIP", encoding="utf-8")
+            self.assertTrue(self._build(tmp, {**files, "index.php": b"<?php // two"}).ok)
+            self.assertEqual(left, {p.name: p.read_bytes() for p in Path(tmp).iterdir() if ".ptp-old" in p.name})
+
     @unittest.skipUnless(os.name == "nt", "only Windows refuses to move an open file")
     def test_a_zip_really_held_open_keeps_the_old_set(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

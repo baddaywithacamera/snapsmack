@@ -545,7 +545,10 @@ def _replace_together(moves: list[tuple[Path, Path]], stale: list[Path]) -> None
     try:
         for path in [target for _, target in moves] + stale:
             if path.exists():
-                old = path.with_name(path.name + ".ptp-old")
+                # One left by an interrupted build may be the only good copy.
+                old, n = path.with_name(path.name + ".ptp-old"), 2
+                while old.exists():
+                    old, n = path.with_name(f"{path.name}.ptp-old{n}"), n + 1
                 os.replace(path, old)
                 aside.append((old, path))
         for source, target in moves:
