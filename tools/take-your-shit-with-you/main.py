@@ -707,7 +707,7 @@ class App(tk.Tk):
         self.log_box.config(state='normal')
         self.log_box.delete('1.0', 'end')
         self.log_box.config(state='disabled')
-        self.b_cancel.config(state='normal', text='STOP')
+        self.b_cancel.config(state='normal', text='STOP', command=self._on_cancel)
         self._show('progress')
         self._set_title('collect')
         self.log(f'TAKE YOUR SHIT WITH YOU v{BUILD_VERSION}', ACCENT)
@@ -719,18 +719,18 @@ class App(tk.Tk):
             courtesy_wordpress=bool(self.v_wp.get()),
             compress=bool(self.v_zip.get()))
 
-        url, key = self.v_url.get().strip(), self.v_key.get().strip()
-        allow_http = bool(self.cfg.get('allow_http'))
+        # The connected site. The address box can have been edited since, and
+        # every download has to come from the same site.
+        client = self.client
+        self.log(f'Site: {client.site_url}')
 
         def work():
             try:
                 engine = ExportEngine(
-                    self.client, dest, options=options, app_version=BUILD_VERSION,
+                    client, dest, options=options, app_version=BUILD_VERSION,
                     on_progress=lambda s, m, f: self.events.put(('progress', (s, m, f))),
                     on_log=lambda m: self.events.put(('log', m)),
-                    cancel_event=self.cancel_evt,
-                    client_factory=lambda: TyswyClient(
-                        url, key, app_version=BUILD_VERSION, allow_http=allow_http))
+                    cancel_event=self.cancel_evt)
                 report = engine.run()
                 self.events.put(('finished', report))
             except Cancelled:
@@ -834,8 +834,11 @@ class App(tk.Tk):
         if not report.complete:
             self.f_delete.pack(fill='x', pady=(10, 0))
 
+    def _offer_back(self):
+        self.b_cancel.config(state='normal', text='BACK', command=self._reset)
+
     def _on_failed(self, err, tb):
-        self.b_cancel.config(state='disabled')
+        self._offer_back()
         self.log('', None)
         self.log('EXPORT STOPPED: ' + str(err), TEXT_ERR)
         safe = ('Nothing has been deleted. Everything already downloaded and '
@@ -955,7 +958,7 @@ class App(tk.Tk):
                 elif kind == 'finished':
                     self._on_finished(payload)
                 elif kind == 'cancelled':
-                    self.b_cancel.config(state='disabled', text='STOPPED')
+                    self._offer_back()
                     self.log('Stopped. Your completed downloads are safe. '
                              'Reconnect to resume.', TEXT_WARN)
                     messagebox.showinfo(
@@ -973,7 +976,8 @@ class App(tk.Tk):
                     messagebox.showerror('Compress', str(payload), parent=self)
         except queue.Empty:
             pass
-        self.after(120, self._poll)
+        finally:
+            self.after(120, self._poll)     # one bad event must not end the updates
 
     def _on_close(self):
         if self.worker and self.worker.is_alive():
