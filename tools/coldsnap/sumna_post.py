@@ -1927,9 +1927,18 @@ class SmacktalkPoster:
             return SyncResult(False, message="No SMACKTALK key set for this site (needs a 'smackpress' API key).")
         is_page = getattr(draft, "destination_type", "post") == "page"
         owner = str(getattr(draft, "destination_url", "") or "").strip()
-        if getattr(draft, "remote_post_id", 0) and owner:
+        if getattr(draft, "remote_post_id", 0):
             # The number names a post on that site only. Sent to another site it
-            # would rewrite whatever post has the same number there.
+            # would rewrite whatever post has the same number there. Drafts
+            # saved before the site was kept say nothing, so nobody can tell.
+            if not owner:
+                kind = "page" if is_page else "post"
+                return SyncResult(False, cancelled=True, message=(
+                    f"Not sent: this updates a published {kind}, but the draft is "
+                    f"older than COLD SNAP's record of which site that {kind} is on. "
+                    "The draft is safe. Pick the right site at the top, then use "
+                    "Open published… to open the post again, or to attach this "
+                    "draft to it."))
             if snap_home.site_address(owner) != snap_home.site_address(self.base_url):
                 return SyncResult(False, cancelled=True, message=(
                     f"Not sent: this edits a post on {snap_home.site_name(owner)}, "

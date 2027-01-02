@@ -31,7 +31,7 @@ def test_legacy_saved_twiggy_link_survives_visual_and_update(tmp_path, monkeypat
     draft = O.Draft(draft_id="legacy-0764", kind=O.KIND_SMACKTALK,
                     mode=O.MODE_SMACKTALK, title="Legacy essay", caption=legacy,
                     body_blocks=biggie.blocks_to_json(biggie.parse_body(legacy)),
-                    remote_post_id=4, slug="the-original-url")
+                    remote_post_id=4, destination_url="https://example.test", slug="the-original-url")
     requests = []
 
     class FakeSite:

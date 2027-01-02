@@ -25,7 +25,7 @@ def test_visual_link_survives_captioned_image_send(tmp_path, monkeypatch):
     ]
     draft = O.Draft(draft_id="link-test", kind=O.KIND_SMACKTALK,
                     mode=O.MODE_SMACKTALK, title="Essay", colophon="Camera notes",
-                    body_blocks=biggie.blocks_to_json(blocks), remote_post_id=4,
+                    body_blocks=biggie.blocks_to_json(blocks), remote_post_id=4, destination_url="https://example.test",
                     slug="original-slug")
     requests = []
 

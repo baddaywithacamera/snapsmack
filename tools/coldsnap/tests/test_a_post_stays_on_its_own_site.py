@@ -135,6 +135,42 @@ def test_a_sent_post_remembers_where_it_went(take):
     assert sent == [] and not result.ok
 
 
+@pytest.mark.parametrize("site", [A, B])
+def test_an_older_draft_that_names_no_site_is_kept_but_not_sent(take, site):
+    mode, session, config = take
+    draft = _opened(mode, session)
+    draft.destination_url = ""            # as saved before the site was kept
+    session.save_draft(draft)
+    mode._edit(session.load_draft(draft.draft_id))
+    config["url"] = site
+    draft = mode._build_draft(session)
+    draft.status = O.ST_READY
+    session.save_draft(draft)
+    result, sent = _send(session, draft, site)
+    assert sent == [] and not result.ok
+    assert "Open published" in result.message
+    kept = session.load_draft(draft.draft_id)
+    assert (kept.status, kept.title, kept.remote_post_id, kept.destination_url) == (
+        O.ST_READY, "About light", 42, "")
+
+
+def test_an_older_draft_is_sent_after_it_is_attached_again(take):
+    mode, session, _config = take
+    draft = _opened(mode, session)
+    draft.destination_url = ""
+    session.save_draft(draft)
+    mode._edit(session.load_draft(draft.draft_id))
+    mode._published_post_loaded({
+        "post": {"id": 42, "slug": "about-light"}, "draft": None, "action": "attach",
+        "session": session, "active_id": draft.draft_id, "selected_site": A})
+    draft = mode._build_draft(session)
+    draft.status = O.ST_READY
+    session.save_draft(draft)
+    result, sent = _send(session, draft, A)
+    assert result.ok, result.message
+    assert sent[-1][1]["post_id"] == 42
+
+
 def test_a_list_that_arrives_after_a_site_change_is_not_offered(take, monkeypatch):
     mode, _session, config = take
     workers = []

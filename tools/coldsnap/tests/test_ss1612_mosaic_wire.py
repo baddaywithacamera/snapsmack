@@ -44,6 +44,7 @@ def test_visual_insertion_preserves_selected_shortcode_on_send(names, expected, 
         try:
             mode.title_edit.setText("Shortcode wire fixture")
             mode._remote_post_id = 4
+            mode._remote_site = "https://example.test"
             mode.body.bar.shortcode_names = names
             mode.body._set_biggie(True)
             mode.body.canvas.insert_spacer(24)
@@ -69,7 +70,7 @@ def test_authored_mosaic_goes_over_the_wire_between_top_level_paragraphs(monkeyp
     poster = SmacktalkPoster("https://example.test", "fixture", session=site)
     monkeypatch.setattr(poster, "_record_to_library", lambda *_: None)
     draft = Draft(draft_id="test", kind=KIND_SMACKTALK, mode=MODE_SMACKTALK,
-                  title="Test", remote_post_id=4, slug="start-your-engines",
+                  title="Test", remote_post_id=4, destination_url="https://example.test", slug="start-your-engines",
                   caption='Before 1 < 2\n\n[mosaic=1 layout=asymmetric]\n\n'
                           'After <a href="https://example.test/">link</a>',
                   images=[DraftImage(local_path="fixture.jpg", remote_image_id=81)])
@@ -126,7 +127,7 @@ def test_imported_pair_roundtrip_and_half_edits(change, expected, monkeypatch):
     poster = SmacktalkPoster("https://example.test", "fixture", session=site)
     monkeypatch.setattr(poster, "_record_to_library", lambda *_: None)
     draft = Draft(draft_id="test-import", kind=KIND_SMACKTALK, mode=MODE_SMACKTALK,
-                  title="Test", remote_post_id=4, slug="start-your-engines",
+                  title="Test", remote_post_id=4, destination_url="https://example.test", slug="start-your-engines",
                   caption="<p>Stale caption cache.</p>", body_blocks=json.dumps(blocks),
                   images=[DraftImage(local_path="fixture.jpg", remote_image_id=81)])
     result = poster.sync_smacktalk(draft)
@@ -228,7 +229,7 @@ def test_published_mosaic_reuses_site_id_and_does_not_add_mosaic_only_photo_to_p
                                  "img_title": "Extra", "img_alt": "", "width": 3, "height": 2,
                                  "url": "https://example.test/img_uploads/extra%20photo.jpg"}]
     draft = Draft(draft_id="edit", kind=KIND_SMACKTALK, mode=MODE_SMACKTALK,
-                  title="Test", remote_post_id=4, caption=content,
+                  title="Test", remote_post_id=4, destination_url="https://example.test", caption=content,
                   body_blocks=biggie.blocks_to_json(blocks), images=images)
     result = poster.sync_smacktalk(draft)
     assert result.ok, result.message
@@ -276,7 +277,7 @@ def test_imported_mosaic_opens_the_existing_visual_editor(monkeypatch, tmp_path)
             "references": {"posts": 2, "shared": True},
         }}, images)
         draft = Draft(draft_id="edit", kind=KIND_SMACKTALK, mode=MODE_SMACKTALK,
-                      title="Mosaic fixture", remote_post_id=4, caption="[mosaic:753]",
+                      title="Mosaic fixture", remote_post_id=4, destination_url="https://example.test", caption="[mosaic:753]",
                       body_blocks=biggie.blocks_to_json(blocks), images=images)
         mode._edit(draft)
         mode.resize(1440, 900)

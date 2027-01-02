@@ -96,7 +96,7 @@ def test_visual_link_survives_save_disk_send_and_reopened_update(
                    body_blocks=biggie.blocks_to_json(blocks),
                    images=[O.DraftImage(local_path=str(photo), filename="camera.jpg",
                                         remote_image_id=81)],
-                   remote_post_id=4, slug="the-original-url")
+                   remote_post_id=4, destination_url="https://example.test", slug="the-original-url")
 
     with isolated_settings(tmp_path):
         # 1. Add the link in Visual and save the draft the way _save does.

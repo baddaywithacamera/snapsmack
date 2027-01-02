@@ -208,7 +208,8 @@ def test_signature_block_fields_reach_post_request_and_preserve_unedited_posts()
     poster = P.SmacktalkPoster("https://smacktalk.example", "fixture", session=fake,
                                signature_image_id=413)
     draft = Draft(draft_id="signature", kind=KIND_SMACKTALK, mode=MODE_SMACKTALK,
-                  title="Signature", caption="Body text", remote_post_id=777)
+                  title="Signature", caption="Body text", remote_post_id=777,
+                  destination_url="https://smacktalk.example")
     paragraph = {"type": "para", "text": "Body text"}
     fields = ("signature_image_id", "signature_light_image_id", "signature_dark_image_id")
 
