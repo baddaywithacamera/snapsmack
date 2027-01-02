@@ -255,9 +255,13 @@ def _slot(qdt):
 
 
 def _alberta(qdt_utc):
-    # Alberta has stayed at UTC-6 all year since 2026. Older zone data, such as
-    # Qt's, still moves America/Edmonton to UTC-7 in winter (SS-1973).
-    return qdt_utc.toTimeZone(QTimeZone(-6 * 3600)).toString("ddd d MMM HH:mm")
+    # Alberta has stayed at UTC-6 all year since 1 November 2026. Older zone
+    # data, such as Qt's, still moves America/Edmonton to UTC-7 each winter
+    # (SS-1973). Dates before then did change, and the zone data is right.
+    tz = QTimeZone(b"America/Edmonton")
+    if qdt_utc.toSecsSinceEpoch() >= 1793491200 or not tz.isValid():   # 2026-11-01 00:00 UTC
+        tz = QTimeZone(-6 * 3600)
+    return qdt_utc.toTimeZone(tz).toString("ddd d MMM HH:mm")
 
 
 class Window(QMainWindow):
