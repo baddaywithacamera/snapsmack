@@ -578,14 +578,14 @@ def build_release_from_git(
                 )
                 if not ok:
                     return BuildResult(ok=False, message=message)
-                if distribution == "fedistructure":
-                    fedup = finalize_fedistructure(str(package), setup_public_key)
-                    fedup_out = output.with_name(f"{output.name}.fedup.php")
-                    fedup_out.write_bytes(fedup)
-                    result.fedup_path = str(fedup_out)
+            if distribution == "fedistructure":
+                staged_fedup = staged / "fedup.php"
+                staged_fedup.write_bytes(finalize_fedistructure(str(package), setup_public_key))
+            if stamp_version is not None or distribution == "fedistructure":
                 result.checksum_sha256 = sha256_file(str(package))
                 result.size_bytes = package.stat().st_size
 
+            if stamp_version is not None:
                 if distribution == "blog" and not files:
                     schema, metadata = _publication_files(package, git_ref, version, result)
                     publication = staged / "publication"
@@ -604,7 +604,15 @@ def build_release_from_git(
                                 raise ValueError(f"Publication draft is inconsistent: {destination}") from None
                     result.publication_dir = str(destination)
 
+            # Signed manifests beside the ZIP describe the one being replaced.
+            if output.is_file() and sha256_file(str(output)) != sha256_file(str(package)):
+                for stale in (".release.json", ".release-v2.json"):
+                    output.with_name(output.name + stale).unlink(missing_ok=True)
             os.replace(package, output)
+            if distribution == "fedistructure":
+                fedup_out = output.with_name(f"{output.name}.fedup.php")
+                os.replace(staged_fedup, fedup_out)
+                result.fedup_path = str(fedup_out)
             result.zip_path = zip_dest
             return result
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:

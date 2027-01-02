@@ -231,6 +231,37 @@ class TestProtectThePackage(unittest.TestCase):
             draft = json.loads((Path(result.publication_dir) / "release-publication-draft.json").read_bytes())
             self.assertEqual(draft["canonical_schema"]["missing"], ["snap_posts"])
 
+    def _build(self, tmp, files, **kwargs):
+        with patch("ptp_packager.resolve_git_commit", return_value="a" * 40), patch(
+            "ptp_packager.export_git_archive_zip",
+            side_effect=lambda _repo, _commit, source: _make_source_zip(source, files),
+        ):
+            return build_release_from_git(tmp, "HEAD", str(Path(tmp) / "release.zip"), **kwargs)
+
+    def test_a_new_zip_never_keeps_the_old_ones_signed_manifests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {**_PIXELIX_FIXTURE, "index.php": b"<?php // one"}
+            sidecars = [Path(tmp) / f"release.zip{end}" for end in (".release.json", ".release-v2.json")]
+            self.assertTrue(self._build(tmp, files).ok)
+            for sidecar in sidecars:
+                sidecar.write_text("signed for the first ZIP", encoding="utf-8")
+            # A build that fails leaves the old ZIP and its manifests together.
+            self.assertFalse(self._build(tmp, {"index.php": b"<?php"}).ok)
+            self.assertTrue(all(s.exists() for s in sidecars))
+            self.assertTrue(self._build(tmp, {**files, "index.php": b"<?php // two"}).ok)
+            self.assertFalse(any(s.exists() for s in sidecars))
+
+    def test_fedistructure_is_finished_without_a_version_stamp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._build(tmp, {"index.php": b"<?php", "fedup.php": b"<?php // setup"}, distribution="fedistructure")
+            self.assertTrue(result.ok, result.message)
+            built = Path(tmp) / "release.zip"
+            with zipfile.ZipFile(built) as archive:
+                self.assertNotIn("fedup.php", archive.namelist())
+                self.assertIn("core/fedistructure-package.php", archive.namelist())
+            self.assertEqual(result.checksum_sha256, hashlib.sha256(built.read_bytes()).hexdigest())
+            self.assertEqual(b"<?php // setup", Path(result.fedup_path).read_bytes())
+
     def test_schema_check_agrees_with_central(self) -> None:
         """SS-2232: a stable build was refused over a comment and the directory's own tables."""
         central = (Path(_TOOL_DIR).parents[1] / "smack-central" / "sc-release.php").read_text(encoding="utf-8")
