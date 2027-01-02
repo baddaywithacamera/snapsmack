@@ -1169,9 +1169,10 @@ class MainWindow(QMainWindow):
         self._set_run_button('Pause')
         self._progress.setValue(0)
 
-    def _on_import_done(self):
+    def _on_import_done(self, finished=True):
         self._set_run_button('Start Import')
-        self._progress.setValue(100)
+        if finished:
+            self._progress.setValue(100)
 
     # ------------------------------------------------------------------
     # Grid / filter / sidebar
@@ -1296,7 +1297,7 @@ class MainWindow(QMainWindow):
             self._progress.setValue(int(ev['pct']))
             self._log_write(ev['text'], LEVEL_COLOUR.get(ev.get('level'), INK))
         elif kind == 'done':
-            self._on_import_done()
+            self._on_import_done(ev.get('finished', True))
         # 'started' / 'auth_expired' need nothing beyond the log line core emits.
 
     # ------------------------------------------------------------------

@@ -45,7 +45,6 @@ async function boot() {
     $("#version").textContent = "v" + (state.version || "");
     fillSelectors();
     applySettings(state.settings);
-    reflectVault(state.vault);
     wireEvents();
     startPolling();
     if (state.resume) offerResume(state.resume);
@@ -425,13 +424,13 @@ function handleEvent(ev) {
     case "parse_failed": $("#grid-count").textContent = "Parse failed"; break;
     case "started": setRunning(true, false); break;
     case "auth_expired": setRunning(false, false); break;
-    case "done": onImportDone(); break;
+    case "done": onImportDone(ev.finished); break;
     default: break;
   }
 }
-function onImportDone() {
+function onImportDone(finished) {
   setRunning(false, false);
-  setProgress(100);
+  if (finished) setProgress(100);
 }
 
 /* ── modals ────────────────────────────────────────────────────────────────── */
