@@ -89,6 +89,13 @@ def push_b2(archive_dir: str, handle: str, key_id: str, app_key: str, bucket: st
             ledger = {}
     except (OSError, ValueError):
         ledger = {}
+    # What one bucket holds says nothing about another. A list from before the
+    # bucket was written down could be anyone's, so those files go up once more.
+    place = f"{key_id.strip()}/{bucket.strip()}"
+    buckets = ledger.get("buckets")
+    buckets = buckets if isinstance(buckets, dict) else {}
+    everything = {"buckets": buckets}
+    ledger = buckets.setdefault(place, {})
     try:
         with open(os.path.join(archive_dir, "manifest.json"), encoding="utf-8") as fh:
             manifest = json.load(fh)
@@ -121,8 +128,8 @@ def push_b2(archive_dir: str, handle: str, key_id: str, app_key: str, bucket: st
             failed += 1
             log(f"B2 upload failed for {rel}: {e}")
         if i % 25 == 0:
-            _save_ledger(ledger_path, ledger)
-    _save_ledger(ledger_path, ledger)
+            _save_ledger(ledger_path, everything)
+    _save_ledger(ledger_path, everything)
     log(f"B2: {uploaded} uploaded, {skipped} already there, {failed} failed")
     return {"uploaded": uploaded, "skipped": skipped, "failed": failed}
 

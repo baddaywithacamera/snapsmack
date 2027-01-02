@@ -296,7 +296,7 @@ class BackupTab(QWidget):
             f = Fetcher(log=log)
             summary = arc.run(f, want_media=media, want_graph=graph, want_replies=replies, log=log, progress=progress)
             if copy_after:
-                self._do_copies(arc, mirror, b2, log, progress)
+                summary["not_copied"] = self._do_copies(arc, mirror, b2, log, progress)["failed"]
             return summary
 
         buttons = (self.go, self.verify, self.copy_now)
@@ -305,7 +305,8 @@ class BackupTab(QWidget):
 
     def _backup_done(self, s: dict):
         limits = "\n".join("  • " + x for x in (s.get("could_not_fetch") or []))
-        self.job.state.setText(f"Done — {s.get('new_posts', 0)} new post(s), {s.get('total_posts', 0)} in the archive.")
+        self.job.state.setText(f"Done — {s.get('new_posts', 0)} new post(s), {s.get('total_posts', 0)} in the archive."
+                               + self._not_copied(s.get("not_copied", 0)))
         self.job.log("Not in this archive:\n" + limits)
         self._check(self.handle.currentText())
 
@@ -355,15 +356,21 @@ class BackupTab(QWidget):
         mirror = self.mirror.text().strip(); b2 = self._b2_params()
         if not mirror and not b2:
             self.job.log("Set a mirror folder and/or B2 first."); return
-        self.job.start(lambda log, progress: self._do_copies(arc, mirror, b2, log, progress) or {},
-                       lambda d: self.job.state.setText("Copies done."), buttons=(self.go, self.verify, self.copy_now))
+        self.job.start(lambda log, progress: self._do_copies(arc, mirror, b2, log, progress),
+                       lambda d: self.job.state.setText(
+                           self._not_copied(d["failed"]).strip() or "Copies done."), buttons=(self.go, self.verify, self.copy_now))
+
+    @staticmethod
+    def _not_copied(count: int) -> str:
+        return f" {count} file(s) did not reach B2. See the log." if count else ""
 
     @staticmethod
     def _do_copies(arc, mirror, b2, log, progress):
         if mirror:
             arc.mirror_to_folder(mirror, log=log)
         if b2:
-            cloud.push_b2(arc.dir, arc.handle, *b2, log=log, progress=progress)
+            return cloud.push_b2(arc.dir, arc.handle, *b2, log=log, progress=progress)
+        return {"failed": 0}
 
 
 # ── RESTORE ──────────────────────────────────────────────────────────────────

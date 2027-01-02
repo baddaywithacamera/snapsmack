@@ -107,6 +107,7 @@ class Fetcher:
 
     def __init__(self, pause: float = 0.35, timeout: int = 25, log: Optional[LogFn] = None,
                  session: Optional[requests.Session] = None):
+        self.cut_short = False
         self.pause = pause
         self.timeout = timeout
         self.log = log or (lambda s: None)
@@ -366,12 +367,16 @@ class Fetcher:
 
     # ── posts ──
     def posts(self, prof: Profile, known_ids: Optional[set] = None, max_posts: int = 100000,
-              on_post: Optional[Callable[[Post], None]] = None, fetch_replies: bool = True) -> List[Post]:
+              on_post: Optional[Callable[[Post], None]] = None, fetch_replies: bool = True,
+              stop_at_known: bool = True) -> List[Post]:
         """All public posts, newest first. Stops early on a page made only of ``known_ids``
-        (incremental run). REST route first, outbox crawl if the REST route gives nothing."""
+        (incremental run). REST route first, outbox crawl if the REST route gives nothing.
+        ``stop_at_known=False`` reads past the known ones to the end. ``cut_short`` says
+        afterwards whether the server stopped answering before the end."""
+        self.cut_short = False
         known = known_ids or set()
         out: List[Post] = []
-        rest = list(self._iter_rest_statuses(prof, known, max_posts))
+        rest = list(self._iter_rest_statuses(prof, known, max_posts, stop_at_known))
         if rest:
             self.log(f"REST route answered — {len(rest)} status(es)")
             for st in rest:
@@ -410,7 +415,7 @@ class Fetcher:
             if p.id in known:
                 page_known += 1
                 # Ten known posts in a row = we've reached the previous snapshot.
-                if page_known >= 10:
+                if page_known >= 10 and stop_at_known:
                     break
                 continue
             page_known = 0
@@ -423,7 +428,7 @@ class Fetcher:
                 break
         return out
 
-    def _iter_rest_statuses(self, prof: Profile, known: set, max_posts: int) -> Iterator[dict]:
+    def _iter_rest_statuses(self, prof: Profile, known: set, max_posts: int, stop_at_known: bool = True) -> Iterator[dict]:
         base = f"https://{prof.domain}"
         try:
             look = self.get_json(base + "/api/v1/accounts/lookup?acct=" + quote(prof.preferred_username), accept="application/json")
@@ -442,8 +447,11 @@ class Fetcher:
                 url = f"{route}?limit={REST_PAGE}" + (f"&max_id={max_id}" if max_id else "")
                 try:
                     rows = self.get_json(url, accept="application/json")
-                except FetchError:
+                except FetchError as e:
                     rows = []
+                    if max_id:
+                        self.cut_short = True
+                        self.log(f"The server stopped answering part way through the posts: {e}")
                 if not isinstance(rows, list) or not rows:
                     break
                 got_any = True
@@ -453,7 +461,7 @@ class Fetcher:
                     pid = str(st.get("uri") or st.get("url") or "")
                     if pid in known:
                         known_run += 1
-                        if known_run >= 10:
+                        if known_run >= 10 and stop_at_known:
                             return
                         continue
                     known_run = 0
