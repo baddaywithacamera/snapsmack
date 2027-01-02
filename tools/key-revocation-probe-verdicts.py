@@ -58,6 +58,17 @@ CASES = [
 
 SECRET = 'KEYVALUE-must-never-appear'
 fails = 0
+for site, want in [
+    ('site.example', 'https://site.example/api.php?route=x'),
+    ('https://site.example/', 'https://site.example/api.php?route=x'),
+    ('https://site.example/Alice', 'https://site.example/Alice/api.php?route=x'),
+    ('site.example/alice/blog/', 'https://site.example/alice/blog/api.php?route=x'),
+    ('https://site.example/alice/index.php', 'https://site.example/alice/api.php?route=x'),
+]:
+    got = probe._api_url(site, 'x')
+    if got != want:
+        fails += 1
+        print('FAIL address %s -> %s' % (site, got))
 for http, payload, ctype, text, route, want_exit, want_text in CASES:
     probe.requests.get = lambda *a, **k: FakeResp(http, payload, ctype, text)
     buf = io.StringIO()
