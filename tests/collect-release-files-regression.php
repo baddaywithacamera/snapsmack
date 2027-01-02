@@ -72,6 +72,23 @@ try {
     srf_write($good, $tmp . '/out');
     $check('written out byte for byte, with set.json', file_get_contents($tmp . '/out/sc-assets/fonts/Old Type/old.ttf') === 'font'
         && json_decode(file_get_contents($tmp . '/out/releases/set.json'), true) === $set);
+    // GitHub: every package is kept on a Release, and the pages and lists are joined into one folder.
+    $aside = srf_collect("http://127.0.0.1:{$port}", null, $pub, $rootPub, false, true); $big = $aside['set']['oversize'];
+    $check('--packages-aside sets every package apart and nothing else', $aside['refused'] === [] && isset($big['releases/skins/a-1.0.zip'], $big['releases/snapsmack-0.7.12D.zip'])
+        && preg_grep('~\.zip$~', array_keys($big), PREG_GREP_INVERT) === [] && preg_grep('~\.zip$~', array_keys($aside['set']['files'])) === [], $big);
+    srf_write($aside, $tmp . '/set'); $site = $tmp . '/site'; mkdir($site . '/img', 0777, true);
+    foreach (['.snapsmack-pages-build' => 'x', 'index.php' => 'home', 'img/a.png' => 'png', '_worker.js' => 'x', '_headers' => 'x', '_routes.json' => '{}',
+              '_redirects' => "/ /index.php 200\n/faq-why.php /brass-tacks.php#faq-why 301\n"] as $f => $body) file_put_contents("{$site}/{$f}", $body);
+    $join = static function () use ($site, $tmp): int { exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__) . '/tools/_build/join-github-site.php') . ' ' . escapeshellarg($site) . ' ' . escapeshellarg($tmp . '/set') . ' 2>&1', $o, $c); return $c; };
+    file_put_contents($site . '/404.html', 'mine');
+    $check('two files with one name: refused, nothing changed', $join() === 1 && !is_dir($site . '/releases') && is_file($site . '/_redirects')); unlink($site . '/404.html');
+    $check('the pages and the update files are joined', $join() === 0 && file_get_contents($site . '/index.php') === 'home' && file_get_contents($site . '/releases/latest.json') === $good['files']['releases/latest.json']
+        && is_file($site . '/sc-assets/fonts/Old Type/old.ttf') && !is_file($site . '/releases/skins/a-1.0.zip'));
+    $sent = (string)file_get_contents($site . '/router-redirects.txt');
+    $check('one list of redirects, for the router', str_contains($sent, "/faq-why.php /brass-tacks.php#faq-why 301\n") && !str_contains($sent, ' 200')
+        && str_contains($sent, '/releases/skins/a-1.0.zip ' . SRF_OVERSIZE_BASE . hash('sha256', 'skin a') . ".zip 302\n"), $sent);
+    $check('what only Cloudflare Pages reads is gone', array_filter(['_redirects', '_headers', '_routes.json', '_worker.js'], static fn($f) => file_exists("{$site}/{$f}")) === []);
+    $check('joining twice is refused', $join() === 1);
     $check('nothing changed: it says so and holds no files', ($same = $collect($set, true))['unchanged'] && $same['files'] === []);
     $publish(static function (array &$f): void { $f['releases/skins/big.zip'] = str_repeat('x', SRF_MAX_FILE + 1); $f['releases/latest.json']['extra'] = SRF_SITE . '/releases/skins/big.zip'; });
     $big = $collect($set, true);

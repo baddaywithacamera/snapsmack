@@ -1,0 +1,93 @@
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the YAML SNAPSMACK EOF marker.
+#
+# snapsmack.ca on GitHub: the pages and public update lists on GitHub Pages,
+# the packages on a GitHub Release. An alternative to the two Cloudflare jobs
+# (snapsmack-ca-pages.yml and release-files.yml), which stay as they are.
+# It signs nothing and holds no signing key; SMACK CENTRAL stays the only place
+# to publish, and this follows it.
+#
+# SWITCHED OFF with `if: false`. Turning it on is Sean's decision and a
+# reviewed commit, and needs:
+#   1. Settings > Pages > Source: GitHub Actions.
+#   2. origin.snapsmack.ca answering (reading snapsmack.ca would read this
+#      job's own output back).
+#   3. This file on the repository's DEFAULT branch: timed jobs and the "Run
+#      workflow" button work only from there. On 2 January 2027 it was master.
+# Visitors see nothing of it until the router in tools/_build/pages/
+# github-router.js has a route on snapsmack.ca, which is a separate step.
+
+name: snapsmack.ca on GitHub
+
+on:
+  schedule:
+    - cron: '11,26,41,56 * * * *'
+  workflow_dispatch:
+    inputs:
+      first_run:
+        description: 'Nothing has been published here before'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # the GitHub Release that holds the packages
+  pages: write
+  id-token: write   # how GitHub Pages checks the deploy came from this job
+
+concurrency:
+  group: snapsmack-ca-github
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: false   # switched off; see the header
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+    env:
+      LIVE_SET: https://baddaywithacamera.github.io/snapsmack/releases/set.json
+      FIRST_RUN: ${{ inputs.first_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, sodium, mbstring, dom
+          coverage: none
+      # Refused = this step fails, GitHub emails, and the site now live stays.
+      # A timed run stops here when no list changed. A run started by hand
+      # always publishes, which is how a changed page goes out.
+      - name: Collect and check the update files
+        id: collect
+        run: |
+          if [ "$FIRST_RUN" = "true" ]; then since=--first-run; else since="--previous=$LIVE_SET"; fi
+          quiet=; if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then quiet=--if-changed; fi
+          php tools/_build/collect-release-files.php set --origin=https://origin.snapsmack.ca --packages-aside $quiet "$since"
+          if [ -f set/releases/set.json ]; then echo "changed=yes" >> "$GITHUB_OUTPUT"; fi
+      # Before the deploy: each package is uploaded under a name made from its
+      # checksum, then downloaded again. A failure stops here.
+      - name: Keep the packages on a GitHub Release
+        if: steps.collect.outputs.changed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: php tools/_build/keep-oversize-files.php set.oversize
+      - name: Build the pages and join the two
+        if: steps.collect.outputs.changed == 'yes'
+        run: |
+          php tools/_build/render-snapsmack-ca-static.php site
+          php tools/_build/join-github-site.php site set
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.collect.outputs.changed == 'yes'
+        with:
+          path: site
+          include-hidden-files: true   # .well-known/security.txt
+      - name: Publish the site, all at once
+        if: steps.collect.outputs.changed == 'yes'
+        uses: actions/deploy-pages@v5
+
+# ===== SNAPSMACK EOF =====

@@ -67,6 +67,10 @@ foreach (glob($root . '/projects/snapsmack-ca/faq-*.php') ?: [] as $f) {
     $check(basename($f) . ' has a 301 the build can copy',
         (bool)preg_match("/header\\('Location: brass-tacks\\.php#faq-[a-z]+', true, 301\\)/", (string)file_get_contents($f)));
 }
+$audits = $list('AUDITS_SENT_TO_PDF');
+$check('the four audit pages the live server sends to their PDFs are listed, and the PDFs are there', count($audits) === 4
+    && array_filter($audits, static fn(string $a): bool => !is_file($root . "/projects/snapsmack-ca/{$a}.pdf")) === []
+    && str_contains($script, '"/{$audit}.html /{$audit}.pdf 301"'));
 // BEHAVIOUR: the build refuses to empty a folder it did not make. The guard
 // runs before any page is built or any network call.
 $tmp = sys_get_temp_dir() . '/pages-guard-' . bin2hex(random_bytes(4));
