@@ -169,6 +169,7 @@ async function onConnect() {
       if (!ok) { setConn("Not connected", "warn"); setStatus("Connection cancelled — site URL is not https://.", "warn"); return; }
       res = await blink.call("connect", url, key, true);
     }
+    if (res.stale) return;   // a later Connect is the one on screen
     setConn(`Connected — ${res.cats} cats, ${res.albums} albums`, "ok");
     setStatus("Connected. Ready to transfer & post.", "ok");
   } catch (e) {
@@ -205,7 +206,7 @@ async function onParse() {
     resume = await modalConfirm(
       "Resume job?",
       `A saved job "${info.existing_job.job_name}" exists for this folder with ` +
-      `${info.existing_job.upload_count} post(s) already uploaded.\n\n` +
+      `${info.existing_job.upload_count} post(s) already uploaded${info.existing_job.site ? " to " + info.existing_job.site : ""}.\n\n` +
       `Resume from where you left off?`);
   }
 
@@ -493,6 +494,7 @@ async function onPost() {
     const r = await blink.call("start_migration");
     if (r.error) { modalAlert("Cannot post", r.error); return; }
     setPosting(true);
+    r.posts.forEach((c) => { S.cells[c.index] = c; const el = cellEl(c.index); if (el) { applyCellState(el, c); updateCellDecor(el, c); } });
     $("#prog").max = r.total; $("#prog").value = 0;
     $("#prog-label").textContent = `0 / ${r.total}`;
     setStatus("Migrating…", "warn");

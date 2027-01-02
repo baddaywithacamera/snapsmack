@@ -102,6 +102,10 @@ class Session:
 
         # Migration
         self.posting: bool = False
+        self._connect_ticket = 0
+        self._asked = None                   # (client, site data) the question named
+        self._run_posts: List[ParsedPost] = []
+        self._run_job: Optional[job_state.JobState] = None
         self.queue: "queue.Queue" = queue.Queue()
 
         # Security: only these on-disk paths may be turned into thumbnails.
@@ -210,12 +214,25 @@ class Session:
         if not url.lower().startswith('https://') and not allow_insecure:
             return {'needs_confirm': True, 'reason': 'not_https', 'url': url}
 
-        client = UnzuckerClient(url, api_key)
-        ok, msg = client.ping()
-        if not ok:
-            raise RuntimeError(msg)
+        # The window says "Connecting" from here, so the site before this one
+        # must not still be the one a post would go to.
+        self._connect_ticket += 1
+        ticket = self._connect_ticket
+        self.client = None
+        self.site_data = None
 
-        site_data = client.fetch_site_data()
+        try:
+            client = UnzuckerClient(url, api_key)
+            ok, msg = client.ping()
+            if not ok:
+                raise RuntimeError(msg)
+            site_data = client.fetch_site_data()
+        except Exception:
+            if ticket != self._connect_ticket:
+                return {'stale': True}
+            raise
+        if ticket != self._connect_ticket:
+            return {'stale': True}
         self.client = client
         self.site_data = site_data
 
@@ -266,6 +283,7 @@ class Session:
             existing_out = {
                 'job_name': existing.job_name,
                 'upload_count': existing.upload_count,
+                'site': snap_home.site_name(existing.site_url, ''),
             }
 
         return {
@@ -465,7 +483,7 @@ class Session:
                        for ni, p in enumerate(new_posts) if id(p) in old_status_by_id}
 
         if self.job:
-            self.job.save_ordering([p.original_index for p in self.posts])
+            self.job.follow_reorder(old_posts, new_posts)
 
     def remove_trigram(self, index: int) -> dict:
         for grp in list(self.tg_groups):
@@ -504,8 +522,10 @@ class Session:
             if all(orig_to_active.get(i, -1) >= 0 for i in grp['indices']):
                 tg_count += 1
 
-        u = (self.config.get('url') or '').strip()
-        dest = snap_home.site_name(u)
+        # The connected site, not the address box: the box can be edited after
+        # connecting, and the posts go where the connection goes.
+        self._asked = (self.client, self.site_data)
+        dest = snap_home.site_name(self.client.base_url)
         return {'count': len(active), 'dest': dest, 'trigram_count': tg_count}
 
     def start_migration(self) -> dict:
@@ -513,7 +533,9 @@ class Session:
             return {'error': "Already migrating."}
         if not self.posts:
             return {'error': "Parse an export first."}
-        if not self.client or not self.site_data:
+        client, site_data = self._asked or (self.client, self.site_data)
+        self._asked = None
+        if not client or not site_data:
             return {'error': "Click Connect first."}
 
         active_with_orig = [(i, p) for i, p in enumerate(self.posts) if not p.excluded]
@@ -547,17 +569,22 @@ class Session:
             peak_end = 23
 
         self.posting = True
+        self._run_posts = active
+        self._run_job = self.job
+        if self.job and not self.job.takes_uploads_to(client.base_url):
+            self._run_job = None
+            self.status = {}                 # those ticks were for another site
         staging_dir = tempfile.mkdtemp(prefix='unzucker_')
         t = threading.Thread(
             target=self._post_thread,
-            args=(active, staging_dir, count, remapped_groups,
+            args=(client, site_data, active, staging_dir, count, remapped_groups,
                   post_delay, offpeak_only, peak_start, peak_end),
             daemon=True,
         )
         t.start()
-        return {'total': count}
+        return {'total': count, 'posts': self._cells()}
 
-    def _post_thread(self, posts, staging_dir, total, trigram_groups,
+    def _post_thread(self, client, site_data, posts, staging_dir, total, trigram_groups,
                      post_delay, offpeak_only, peak_start, peak_end):
         def on_progress(current, total, result):
             self.queue.put(('progress', current, total, result))
@@ -567,9 +594,9 @@ class Session:
 
         try:
             poster_module.run_migration(
-                client=self.client,
+                client=client,
                 posts=posts,
-                site_data=self.site_data,
+                site_data=site_data,
                 staging_dir=staging_dir,
                 default_category='',
                 default_album='',
@@ -589,6 +616,16 @@ class Session:
             self.queue.put(('done', total))
             shutil.rmtree(staging_dir, ignore_errors=True)
 
+    def _grid_index(self, run_index: int) -> Optional[int]:
+        """Where the run's nth post sits in the grid.
+
+        The run leaves out excluded posts, so its numbering is not the grid's.
+        """
+        if not 0 <= run_index < len(self._run_posts):
+            return None
+        post = self._run_posts[run_index]
+        return next((i for i, p in enumerate(self.posts) if p is post), None)
+
     def poll(self) -> dict:
         """Drain migration events for the page (App._poll_queue, web-side)."""
         events = []
@@ -602,12 +639,14 @@ class Session:
                 status = 'ok' if result.success else 'error'
                 if result.message.startswith("Skipped"):
                     status = 'skip'
-                self.status[result.post_index] = status
-                if self.job and result.success and getattr(result, 'post_id', 0):
-                    self.job.record_uploaded(result.post_index, result.post_id)
+                index = self._grid_index(result.post_index)
+                if index is not None:
+                    self.status[index] = status
+                    if self._run_job and result.success and getattr(result, 'post_id', 0):
+                        self._run_job.record_uploaded(index, result.post_id)
                 events.append({
                     'type': 'progress', 'current': current, 'total': total,
-                    'index': result.post_index, 'status': status,
+                    'index': index, 'status': status,
                     'success': bool(result.success), 'message': result.message,
                 })
             elif msg[0] == 'waiting':
