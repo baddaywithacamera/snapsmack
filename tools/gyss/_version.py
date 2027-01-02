@@ -1,2 +1,2 @@
-BUILD_VERSION = "0.7.36"
+BUILD_VERSION = "0.7.37"
 # ===== SNAPSMACK EOF =====
