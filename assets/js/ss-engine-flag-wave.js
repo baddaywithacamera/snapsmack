@@ -8,8 +8,9 @@
  *
  * Technique (SS-2067, to Muse's spec in room 18611 / 18931): a mesh cloth.
  * The flat flag is painted once to an offscreen canvas. Every frame a grid of
- * points is given a height by travelling folds that grow from zero at the
- * hoist (pinned) toward the fly. Each row and each column is then laid out by
+ * points is given a height by folds that grow from zero at the hoist (pinned)
+ * toward the fly. The folds do not travel: they swell, sink, tilt and come back
+ * on slow rhythms of their own, so nothing slides one way. Each row and each column is then laid out by
  * its true length, so the cloth pulls in where it folds and the stripes
  * compress in the folds (foreshortening). Each mesh cell is drawn from the
  * flat flag through its own transform and shaded by its surface normal against
@@ -109,7 +110,7 @@
         var ampCfg   = clamp(+d.amplitude, 1, 100, 40);
         var opacity  = clamp(+d.opacity, 0, 100, 100) / 100;
 
-        var omega   = 0.00032 * speedCfg;          // fold travel, radians per ms
+        var omega   = 0.00022 * Math.sqrt(speedCfg);   // swing of the folds, radians per ms
         var ampFrac = (ampCfg / 100) * 0.20;       // fold depth as a fraction of H
 
         // ── Canvas ───────────────────────────────────────────────────────
@@ -227,15 +228,22 @@
 
         // ── The cloth ────────────────────────────────────────────────────
         // Height of the cloth at rest position (px along the fly, py down the
-        // hoist), for fold phase ph and gust g. Folds lean a little so they are
+        // hoist), for swing ph and gust g. Folds lean a little so they are
         // not perfectly vertical, and grow from nothing at the pinned hoist.
+        // ph only ever goes through sin(), at rates that never line up, so every
+        // fold that moves one way also comes back.
         function height(px, py, ph, g) {
             var u = px / FW;
             var env = Math.pow(u, 1.15) * (0.55 + 0.45 * g);
-            var a = (px / lambda) * 2 * Math.PI - ph + (py / FH) * 1.1;
-            var b = (px / lambda) * 2 * Math.PI * 1.83 - ph * 1.37 + (py / FH) * 2.3 + 0.8;
-            var c = (px / lambda) * 2 * Math.PI * 0.51 - ph * 0.61 - (py / FH) * 0.7 + 2.1;
-            return depth * env * (Math.sin(a) + 0.38 * Math.sin(b) + 0.17 * Math.sin(c));
+            var v = py / FH - 0.5;
+            // Two sets of the same folds, half a fold apart, rise and fall in turn:
+            // a crest swells, sinks to a hollow and returns, and never runs on.
+            var a = (px / lambda) * 2 * Math.PI - 1.3 + v * (1.1 + 1.3 * Math.sin(ph * 0.43 + 1.1));
+            var b = (px / lambda) * 2 * Math.PI * 1.83 - 1.0 + v * 2.3;
+            var c = (px / lambda) * 2 * Math.PI * 0.51 + 0.9 - v * 0.7;
+            return depth * env * (1.10 * Math.sin(ph + 1.4) * Math.sin(a) + 0.50 * Math.sin(ph * 0.618034 + 2.2) * Math.cos(a)
+                                  + 0.20 * Math.sin(ph * 1.27) * Math.sin(b)
+                                  + 0.10 * Math.sin(ph * 0.79) * Math.sin(c));
         }
 
         // Lay the mesh out. Each row is walked from the hoist by the true
