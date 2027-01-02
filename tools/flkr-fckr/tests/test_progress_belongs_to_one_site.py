@@ -34,6 +34,9 @@ class Site:
         self.base_url, self.takes = url, takes
         self.photos, self.collections, self.covers = [], {}, {}
 
+    def knows_repeat_comments(self):
+        return True
+
     def create_or_get_album(self, name, *_a):
         return {'Trip': 5}.get(name, 9)
 
@@ -193,6 +196,46 @@ def test_comments_that_did_not_arrive_are_sent_when_carrying_on(session, trouble
     assert arrived.count((1, 'undated')) == 1       # the site cannot tell a second copy of this one
     assert len(site.photos) == 3
     assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+def test_a_site_too_old_or_unknown_is_never_sent_a_comment_again(session):
+    session.parse_result.photos[0].comments = [{'text': 'x', 'date': '2009-01-01'}]
+    site = Site('https://host.test/one')
+    asked = []
+
+    def import_comment(**_k):
+        asked.append(1)
+        raise refusal(500)
+    site.import_comment, site.knows_repeat_comments = import_comment, lambda: False
+    run(session, site)
+    assert asked == [1]
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+BASE_CSS = '<link rel="stylesheet" href="https://host.test/one/assets/css/public-base.css?v=%s">'
+
+
+@pytest.mark.parametrize('page,known', [
+    (BASE_CSS % '0.7.542', True), (BASE_CSS % '0.7.1055D', True), (BASE_CSS % '0.7.541D', False),
+    (BASE_CSS % '0.7.1055D' + BASE_CSS % '0.7.400', False),
+    ('<link rel="stylesheet" href="https://host.test/one/skins/x/style.css?v=0.9.0">', False),
+    ('<h1>Down for maintenance</h1>', False), (None, False)])
+def test_the_site_says_which_version_it_runs(monkeypatch, page, known):
+    def get(url, **kwargs):
+        assert url == 'https://host.test/one/' and 'Authorization' not in kwargs['headers']
+        if page is None:
+            raise poster.requests.ConnectionError('gone')
+        return types.SimpleNamespace(text=page)
+    monkeypatch.setattr(poster.requests, 'get', get)
+    assert poster.FlkrDckrClient('https://host.test/one/', 'k').knows_repeat_comments() is known
+
+
+@pytest.mark.parametrize('name', ['core/meta.php', 'index.php'])
+def test_the_site_still_prints_its_version_there(name):
+    """Older skins get the link from core/meta.php, newer ones from index.php."""
+    page = (APP.parents[1] / name).read_text(encoding='utf-8')
+    link = page.index("assets/css/public-base.css", page.find("$_base_style_url = ") + 1)
+    assert '?v=' in page[link:link + 120] and 'SNAPSMACK_VERSION_SHORT' in page[link:link + 120]
 
 
 def test_comments_never_sent_go_when_carrying_on_even_without_a_date(session):
