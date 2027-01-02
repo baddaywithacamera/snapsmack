@@ -38,16 +38,24 @@ const OhSnapProject = (() => {
         };
     }
 
+    /** Save the open project and let go of it. Call before the controls are rebuilt:
+     *  saving afterwards would save the next skin's empty controls over its colours. */
+    function leave() {
+        saveDraftNow();
+        project = null; savedPath = null; history = []; historyIndex = -1;
+    }
+
     function newProject(context = {}) {
+        if (project) leave();
         project = seed(context); savedPath = null; history = []; historyIndex = -1;
         updateProjectName(project.name); applyProject(project); recordCheckpoint('Project created'); saveDraftNow();
         return clone(project);
     }
 
     function setContext(skinSlug, context = {}) {
-        const draft = Object.values(allDrafts()).find(p => p.skin_slug === skinSlug);
+        const draft = Object.values(allDrafts()).find(p => p.skin_slug === skinSlug && p.connected_source?.url === context.connected_source?.url);
         if (!draft) return newProject({ ...context, skin_slug: skinSlug || context.skin_slug });
-        project = migrate(draft); savedPath = null; updateProjectName(project.name); applyProject(project);
+        project = migrate({...draft, connected_source: context.connected_source}); savedPath = null; updateProjectName(project.name); applyProject(project);
         restoreHistory(project.generation_history); return clone(project);
     }
 
@@ -93,16 +101,18 @@ const OhSnapProject = (() => {
 
     async function load() {
         try {
-            let json;
+            if (project) saveDraftNow();
+            let json, opened = null;
             if (window.blink?.call) {
                 // dialog_open replaces the native Tauri open dialog. The Blink runtime
                 // has no native file chooser; it returns the most recent project path in
                 // the shared projects dir (or null). See app.py TODO(port): file picker.
                 const path = await window.blink.call('dialog_open');
-                if (!path) return null; savedPath = path; json = await window.blink.call('load_project', path);
-            } else { json = await browserOpen(); savedPath = null; }
-            if (!json) return null; project = migrate(JSON.parse(json)); validate(project);
-            updateProjectName(project.name); applyProject(project); restoreHistory(project.generation_history); saveDraftNow(); window.clearDirty?.(); return clone(project);
+                if (!path) return null; opened = path; json = await window.blink.call('load_project', path);
+            } else { json = await browserOpen(); }
+            if (!json) return null; const candidate = migrate(JSON.parse(json)); validate(candidate);
+            project = candidate; savedPath = opened;
+            updateProjectName(project.name); history = project.generation_history || []; historyIndex = history.length - 1; window.clearDirty?.(); return clone(project);
         } catch (err) { alert(`Could not open project: ${err.message || err}`); return null; }
     }
 
@@ -200,6 +210,7 @@ const OhSnapProject = (() => {
 
     function sync() { if (!project) return; project.overrides = controlsGetOverrides(); project.user_css = controlsGetUserCss(); project.modified = new Date().toISOString(); project.generation_history = clone(history); OhSnapPreview.setProject?.(project); }
     function applyProject(p) { controlsApplyExternal(p.overrides || {}); controlsSetUserCss(p.user_css || ''); OhSnapPreview.setProject?.(p); }
+    function restoreControls() { if (!project) return; applyProject(project); restoreHistory(project.generation_history); saveDraftNow(); }
     function restoreHistory(items) { history = Array.isArray(items) ? items.slice(-MAX_HISTORY) : []; historyIndex = history.length - 1; if (!history.length) recordCheckpoint('Project opened'); renderHistory(); }
     function renderHistory() {
         const list = document.getElementById('history-list'); if (!list) return; list.innerHTML = '';
@@ -220,6 +231,6 @@ const OhSnapProject = (() => {
     function download(content, filename, type) { const url = URL.createObjectURL(new Blob([content], { type })); const a = Object.assign(document.createElement('a'), { href: url, download: filename }); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000); }
     function browserOpen() { return new Promise((resolve, reject) => { const input = document.createElement('input'); input.type = 'file'; input.accept = '.ohsnap,application/json'; input.onchange = () => { const file = input.files?.[0]; if (!file) return resolve(null); const reader = new FileReader(); reader.onload = e => resolve(e.target.result); reader.onerror = () => reject(new Error('Could not read file')); reader.readAsText(file); }; input.click(); }); }
 
-    return { newProject, setContext, current, updateProjectName, updatePreviewContent, applyGeneration, save, load, exportCss, validateProject, exportPackage, pushToSite, saveDraftNow, recordCheckpoint, undo, redo };
+    return { leave, newProject, setContext, current, updateProjectName, updatePreviewContent, applyGeneration, save, load, exportCss, validateProject, exportPackage, pushToSite, saveDraftNow, recordCheckpoint, undo, redo, restoreControls };
 })();
 // ===== SNAPSMACK EOF =====
