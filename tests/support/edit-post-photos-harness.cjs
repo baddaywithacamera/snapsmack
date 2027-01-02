@@ -66,7 +66,7 @@ const measure = (page) => page.evaluate(() => ({
         }, had);
       } else if (what === 'cover') {
         (result.cover ||= []).push(await page.evaluate(() => [...document.querySelectorAll('.ce-strip-item')]
-          .flatMap((card, n) => (card.querySelector('.ce-cover-badge').getBoundingClientRect().width ? [n] : []))));
+          .flatMap((card, n) => (card.querySelector('.ce-cover-badge')?.getBoundingClientRect().width ? [n] : []))));
       } else if (what === 'front' || what === 'move') {
         const [from, to] = what === 'front' ? [value, 0] : value.split(',');
         const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
