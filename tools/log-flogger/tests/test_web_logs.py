@@ -510,4 +510,68 @@ def test_picked_site_matches_heading_and_proxvox_host_from_config(tmp_path, monk
     win.close()
 
 
+def _tab(monkeypatch, tmp_path, sites):
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    monkeypatch.setenv('SNAPSMACK_HOME', str(tmp_path))
+    monkeypatch.setenv('APPDATA', str(tmp_path))
+    from PySide6.QtWidgets import QApplication
+    from logflogger import web_ui
+    monkeypatch.setattr(web_ui, 'load_site_catalog', lambda **_k: (sites, ''))
+    app = QApplication.instance() or QApplication([])
+    tab = web_ui.WebTab()
+    tab._app = app
+    return tab
+
+
+def _site(domain, **more):
+    return {'domain': domain, 'label': domain, 'site_url': '', 'suyb_profile': '', 'host': '', 'user': '', 'port': 0, **more}
+
+
+def test_another_site_never_keeps_the_last_ones_server(monkeypatch, tmp_path):
+    tab = _tab(monkeypatch, tmp_path, [
+        _site('one.example', host='ftp.one.example', user='one', port=2222, suyb_profile='One'), _site('two.example')])
+    assert (tab.host.text(), tab.user.text(), tab.port.value(), tab.profile.text()) == ('ftp.one.example', 'one', 2222, 'One')
+    tab.site_picker.setCurrentIndex(1)
+    assert tab.site.text() == 'two.example'
+    assert (tab.host.text(), tab.user.text(), tab.port.value(), tab.profile.text()) == ('', '', 0, '')
+
+
+def test_a_typed_proxmox_host_is_kept_for_the_next_site(monkeypatch, tmp_path):
+    tab = _tab(monkeypatch, tmp_path, [_site('one.example'), _site('two.example')])
+    tab.source.setCurrentIndex(tab.source.findData('proxvox'))
+    tab.host.setText('pve.example.net')
+    tab.site_picker.setCurrentIndex(1)
+    assert tab.host.text() == 'pve.example.net'
+
+
+def test_a_late_container_answer_is_not_given_to_another_site(monkeypatch, tmp_path):
+    tab = _tab(monkeypatch, tmp_path, [_site('one.example'), _site('two.example')])
+    tab.site_picker.setCurrentIndex(1)
+    tab.container_found.emit(101, 'Found container 101 serving one.example.', 'one.example')
+    assert tab.container.value() == 0 and 'one.example' not in tab.setup_status.text()
+    tab.container_found.emit(102, 'Found container 102 serving two.example.', 'two.example')
+    assert tab.container.value() == 102
+
+
+@pytest.mark.parametrize('files, said', [
+    ({'access_files': 0, 'error_files': 0, 'unavailable_files': 0}, 'No access log read. Nothing can be said.'),
+    ({'access_files': 1, 'error_files': 0, 'unavailable_files': 2}, 'could not be read: 2'),
+    ({'access_files': 1, 'error_files': 0, 'unavailable_files': 0}, 'Nobody is probing for SNAPSMACK'),
+])
+def test_no_all_clear_when_the_logs_were_not_read(monkeypatch, tmp_path, files, said):
+    tab = _tab(monkeypatch, tmp_path, [_site('one.example')])
+    from PySide6.QtWidgets import QLabel
+    tab.finished({**WebLogAnalysis('one.example').report(identify=True), 'files': files}, '')
+    texts = [label.text() for label in tab.cards_host.findChildren(QLabel)]
+    assert any(said in text for text in texts)
+    assert any('Nobody is probing' in text for text in texts) is ('Nobody' in said)
+
+
+def test_a_similar_domain_is_not_the_same_site():
+    from logflogger.site_lookup import _vhost_matches_domain as matches
+    assert matches('ServerName www.example.com', 'example.com')
+    assert matches('ServerName example.com', 'www.example.com')
+    assert not matches('ServerName wexample.com', 'example.com')
+
+
 # ===== SNAPSMACK EOF =====
