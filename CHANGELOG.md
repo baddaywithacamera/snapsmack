@@ -12,6 +12,7 @@
 
 ## 0.7.1056D - opened
 
+- **FEDBOARD can switch sites when the hub is in a folder.** A hub at an address such as example.com/hub refused every switch started from its own FEDBOARD page. Its links now carry the same security token as Remote Login. Nobody else is accepted, and hubs at the top of a domain work as before.
 - **GET YOUR SHIT SORTED 0.7.36.** With no local copy of a site's photos, it shows the shared photo library, and it loads the library without freezing the window. An empty Sort screen now says what to do. Labels and tick boxes no longer have a wrong background. (SS-1444, SS-1261, SS-1262) When two sites on one domain have folder names that differ only in capitals, it now always uses the one you asked for. (SS-2264)
 - An update that cannot replace a file because the server is using it now keeps the old file instead of losing it. (SS-2231)
 - SMACK CENTRAL: the sign-in lock after five wrong passwords lasts 15 minutes whatever time zones the server uses. (SS-2228)
