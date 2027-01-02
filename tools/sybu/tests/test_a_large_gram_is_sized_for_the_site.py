@@ -62,6 +62,72 @@ def test_the_site_gets_its_own_size_and_drive_the_whole_photograph(tmp_path, mon
     assert os.path.exists(source)
 
 
+def test_the_hidden_size_and_preview_match_the_file_sent(tmp_path):
+    source = photo(tmp_path, (5000, 3400), 6)
+    exif = piexif.load(source)
+    exif['Exif'].update({40962: 5000, 40963: 3400})
+    exif['1st'], exif['thumbnail'] = {259: 6}, _small()
+    piexif.insert(piexif.dump(exif), source)
+    copy = poster._gram_file(source, SITE)
+    try:
+        sent = piexif.load(copy)
+        with Image.open(copy) as p:
+            assert (sent['Exif'][40962], sent['Exif'][40963]) == p.size == (3840, 2611)
+        assert sent['thumbnail'] is None and sent['0th'][272] == b'Canon EOS R5' and sent['0th'][274] == 6
+        assert sent['GPS'] and sent['Exif'][37500] == b'private' * 20
+    finally:
+        os.unlink(copy)
+
+
+def _small():
+    import io
+    out = io.BytesIO()
+    Image.new('RGB', (160, 109), 'red').save(out, 'JPEG')
+    return out.getvalue()
+
+
+@pytest.mark.parametrize('name,mode,kind', [
+    ('a.png', 'RGBA', 'PNG'), ('a.png', 'P', 'PNG'), ('a.png', 'RGB', 'JPEG'), ('a.png', 'L', 'JPEG'),
+    ('a.webp', 'RGBA', 'WEBP'), ('a.webp', 'RGB', 'WEBP')])
+def test_see_through_areas_and_webp_survive_being_made_smaller(tmp_path, name, mode, kind):
+    path = str(tmp_path / name)
+    picture = Image.new('RGBA' if mode == 'P' else mode, (4400, 2200), {'RGBA': (200, 40, 40, 255), 'P': (200, 40, 40, 255), 'L': 90}.get(mode, (200, 40, 40)))
+    if mode in ('RGBA', 'P'):
+        picture.paste((0, 0, 0, 0), (0, 0, 2200, 2200))
+    if mode == 'P':
+        picture = picture.quantize(8)
+        assert picture.mode == 'P'
+    picture.save(path, icc_profile=ICC)
+    copy = poster._gram_file(path, SITE)
+    try:
+        with Image.open(copy) as sent:
+            assert (sent.format, sent.size, bool(sent.info.get('icc_profile'))) == (kind, (3840, 1920), True)
+            assert copy.endswith({'PNG': '.png', 'JPEG': '.jpg', 'WEBP': '.webp'}[kind])
+            if mode in ('RGBA', 'P'):
+                clear = sent.convert('RGBA').getchannel('A')
+                assert clear.getpixel((5, 5)) == 0 and clear.getpixel((3800, 5)) == 255
+    finally:
+        os.unlink(copy)
+
+
+def test_the_queue_says_jpeg_and_shows_both_sizes_one_way_round(tmp_path):
+    import sybu_core
+    photo(tmp_path, (5000, 3400), 6)
+    Image.new('RGB', (5000, 3400)).save(tmp_path / 'plain.png')
+    Image.new('RGBA', (5000, 3400)).save(tmp_path / 'clear.png')
+    engine = sybu_core.Engine()
+    engine.image_folder, engine.client = str(tmp_path), SimpleNamespace(base_url='https://x.test')
+    report = {'resize': True, 'max_width': 3840, 'max_height': 3840, 'jpeg_quality': 88}
+    said = lambda name, state=None, mode='carousel': (
+        setattr(engine, 'site_data', SimpleNamespace(site_mode=mode, image=report)),
+        engine._size_text(SimpleNamespace(file=name), {} if state is None else state))[1]
+    assert said('plain.png') == '5000x3400\nposts at 3840x2611 as a JPEG'
+    assert said('clear.png') == '5000x3400\nposts at 3840x2611'
+    assert said('plain.png', mode='photoblog') == '5000x3400\nposts at 3840x2611'
+    assert said('a.jpg') == '3400x5000\nposts at 2611x3840, quality 88'
+    assert said('a.jpg', {'stored_size': (3840, 2611)}) == '3400x5000\nstored 2611x3840'
+
+
 def test_a_site_with_resizing_off_still_hears_about_its_limit(tmp_path, monkeypatch):
     photo(tmp_path, (5000, 3400))
     result, got = send(tmp_path, monkeypatch, size={**SITE, 'image_resize_enabled': False})

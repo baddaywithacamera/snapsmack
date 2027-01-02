@@ -267,13 +267,19 @@ class Engine:
                 with Image.open(path) as img:
                     w, h = img.size
                     turned = img.getexif().get(274, 1) in (5, 6, 7, 8)
+                    state['_plain_png'] = img.format == 'PNG' and not img.has_transparency_data
                 state['_original'], state['_size_stamp'] = ((h, w) if turned else (w, h)), stamp
             except Exception:  # noqa: BLE001
                 state['_original'], state['_size_stamp'] = None, stamp
         original = state.get('_original')
         if not original:
             return 'SIZE UNKNOWN'
-        shown = lambda size: f"{size[0]}x{size[1]}"
+        def shown(size):
+            # A gram keeps the camera's turn tag, so its file is measured on its
+            # side. Every size here is the way round the photograph is seen.
+            if (size[0] - size[1]) * (original[0] - original[1]) < 0:
+                size = size[::-1]
+            return f"{size[0]}x{size[1]}"
         if state.get('stored_size'):
             return f"{shown(original)}\nstored {shown(state['stored_size'])}"
         if state.get('sent_size'):
@@ -287,8 +293,9 @@ class Engine:
                     f"{limits['max_pixels'] / 1e6:.0f} megapixels")
         quality = (f", quality {limits['quality']}" if limits['quality']
                    and entry.file.lower().endswith(('.jpg', '.jpeg')) else '')
+        changed = ' as a JPEG' if limits['grams'] and state.get('_plain_png') else ''
         return (f"{shown(original)}\nposts whole{quality}" if post == original
-                else f"{shown(original)}\nposts at {shown(post)}{quality}")
+                else f"{shown(original)}\nposts at {shown(post)}{changed}{quality}")
 
     def posting_limits(self) -> dict:
         """The size this batch will be posted at, and who said so."""
@@ -978,22 +985,32 @@ class Engine:
         source = 'default'
         size = {'max_width_landscape': 3840, 'max_height_portrait': 3840,
                 'image_resize_enabled': True}
+        profile = Engine.saved_site(site_url)
+        for key in size:
+            if profile.get(key) not in (None, ''):
+                size[key] = profile[key]
+                source = 'profile'
+        return size, source
 
-        def host(url):
-            text = str(url or '').strip().lower()
-            text = text.split('://', 1)[-1].split('/', 1)[0]
+    @staticmethod
+    def saved_site(site_url: str) -> dict:
+        """What SNAP HQ has saved for exactly this site, or {}. Two sites can
+        share a domain, each in its own folder, so the folder counts."""
+        import snap_home
+
+        def address(url):
+            try:
+                text = snap_home.site_address(str(url or ''))
+            except ValueError:      # blank, or not an address
+                return ''
             return text[4:] if text.startswith('www.') else text
 
-        wanted = host(site_url)
-        for name in profile_manager.list_profiles():
+        wanted = address(site_url)
+        for name in profile_manager.list_profiles() if wanted else ():
             profile = profile_manager.load_profile(name) or {}
-            if wanted and host(profile.get('url')) == wanted:
-                for key in size:
-                    if profile.get(key) not in (None, ''):
-                        size[key] = profile[key]
-                        source = 'profile'
-                break
-        return size, source
+            if address(profile.get('url')) == wanted:
+                return profile
+        return {}
 
     def post_start(self, as_grams: bool, def_cat: str, def_album: str, def_orient: str,
                    def_color: str, copyright_text: str, drive_folder_id: str,
@@ -1029,7 +1046,9 @@ class Engine:
         # rebuild never passed it, so posted files sat in upload (Sean, 2026-09-15).
         completed_dir = self.completed_dir_for(image_folder)
         limits = self.posting_limits()
+        # A site does not report a sharpening choice; it is set in SNAP HQ.
         image_size = {**limits['size'], 'max_pixels': limits['max_pixels'],
+                      'export_sharpen': self.saved_site(self.client.base_url).get('export_sharpen') or 'auto',
                                             **({'jpeg_quality': limits['quality']} if limits['quality'] else {})}
 
         # Read from the site's own profile at the moment of posting, so one

@@ -423,13 +423,8 @@ class SnapSmackClient:
             if sent_size != img.size:
                 img = img.resize(sent_size, PILImage.LANCZOS)
 
-            sharpen = str(export_sharpen or 'auto').strip().lower()
-            if sharpen == 'auto':
-                sharpen = 'low' if img.size != before_size else 'off'
-            if sharpen == 'low':
-                img = img.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
-            elif sharpen == 'medium':
-                img = img.filter(ImageFilter.UnsharpMask(radius=1.4, percent=120, threshold=2))
+            if img.size != before_size:
+                img = _sharpened(img, export_sharpen)
 
             save_quality = max(50, min(100, int(jpeg_quality)))
             save_options = {"quality": save_quality, "optimize": True}
@@ -784,6 +779,33 @@ def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dic
     return data
 
 
+def _sharpened(img, choice: str):
+    """A photograph that was just made smaller, sharpened as its site asks: off,
+    low, medium, or auto, which is low. See-through areas are not touched."""
+    mask = {'auto': (1.0, 70, 3), 'low': (1.0, 70, 3), 'medium': (1.4, 120, 2)}.get(
+        str(choice or 'auto').strip().lower())
+    if not mask:
+        return img
+    alpha = img.getchannel('A') if img.mode in ('RGBA', 'LA') else None
+    out = img.filter(ImageFilter.UnsharpMask(*mask))
+    if alpha is not None:
+        out.putalpha(alpha)
+    return out
+
+
+def _exif_for(blob: bytes, size: tuple) -> bytes:
+    """The photograph's own EXIF, with the width and height of the smaller file
+    and without the small preview of the large one."""
+    try:
+        import piexif
+        data = piexif.load(blob)
+        data['Exif'][piexif.ExifIFD.PixelXDimension], data['Exif'][piexif.ExifIFD.PixelYDimension] = size
+        data['1st'], data['thumbnail'] = {}, None
+        return piexif.dump(data)
+    except Exception:  # noqa: BLE001 - a camera can write EXIF that piexif cannot
+        return blob
+
+
 def _gram_file(path: str, size: dict) -> str:
     """`path` when the site takes it whole, otherwise a temporary copy at the
     site's size and quality, with the photograph's camera data and colours.
@@ -802,20 +824,25 @@ def _gram_file(path: str, size: dict) -> str:
                                f"and this site takes at most {most / 1e6:.0f}.")
         if sent == (width, height):
             return path
-        # The pixels and the camera's turn tag are both left as they were.
-        small = photo.resize(sent[::-1] if turned else sent, PILImage.LANCZOS)
-        if small.mode not in ('RGB', 'L'):
-            small = small.convert('RGB')
-        sharpen = str(size.get('export_sharpen') or 'auto').strip().lower()
-        if sharpen in ('auto', 'low'):
-            small = small.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
-        elif sharpen == 'medium':
-            small = small.filter(ImageFilter.UnsharpMask(radius=1.4, percent=120, threshold=2))
+        # WebP stays WebP, and a see-through PNG stays a PNG. A plain PNG becomes
+        # a JPEG, as in COLD SNAP, and the queue says so.
+        clear = photo.has_transparency_data
+        kind = 'WEBP' if photo.format == 'WEBP' else 'PNG' if clear else 'JPEG'
+        mode = 'RGBA' if clear and kind != 'JPEG' else 'L' if photo.mode == 'L' else 'RGB'
+        # The camera's turn tag is left as it was, and so are the pixels.
+        small = photo if photo.mode == mode else photo.convert(mode)
+        small = _sharpened(small.resize(sent[::-1] if turned else sent, PILImage.LANCZOS), size.get('export_sharpen'))
         keep = {k: photo.info[k] for k in ('exif', 'icc_profile') if photo.info.get(k)}
-        handle, copy = tempfile.mkstemp(prefix='gram_', suffix='.jpg')
+        if 'exif' in keep:
+            keep['exif'] = _exif_for(keep['exif'], small.size)
+        if kind != 'PNG':
+            keep['quality'] = max(50, min(100, int(size.get('jpeg_quality') or 92)))
+        if kind != 'WEBP':
+            keep['optimize'] = True
+        handle, copy = tempfile.mkstemp(prefix='gram_', suffix={'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp'}[kind])
         os.close(handle)
         try:
-            small.save(copy, 'JPEG', quality=max(50, min(100, int(size.get('jpeg_quality') or 92))), optimize=True, **keep)
+            small.save(copy, kind, **keep)
         except Exception:
             os.unlink(copy)
             raise

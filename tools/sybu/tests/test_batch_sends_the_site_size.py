@@ -199,6 +199,44 @@ def test_the_size_belongs_to_the_site_being_posted_to(monkeypatch, tmp_path, sit
     assert sizes == [(2400, 1600)]
 
 
+def test_two_sites_on_one_domain_keep_their_own_size(monkeypatch, tmp_path):
+    saved = {'bad': profile('http://[', 700), 'blank': profile('', 800),
+             'a': profile('https://shared.example/alice', 1200), 'b': profile('https://www.shared.example/bob/', 2400),
+             'root': profile('https://shared.example', 3000)}
+    monkeypatch.setattr(sybu_core.profile_manager, 'list_profiles', lambda: list(saved))
+    monkeypatch.setattr(sybu_core.profile_manager, 'load_profile', saved.get)
+    wide = lambda url: sybu_core.Engine.site_image_size(url)[0]['max_width_landscape']
+    assert [wide('https://shared.example' + p) for p in ('/alice/', '/bob', '', '/carol')] == [1200, 2400, 3000, 3840]
+    assert wide('') == 3840
+
+
+def test_the_sharpening_saved_for_the_site_is_used(monkeypatch, tmp_path, site):
+    """SS-2005. Every batch was sharpened on "auto", whatever was chosen."""
+    url, _ = site
+    from urllib.request import urlopen
+    edge = Image.new('L', (2400, 1600), 90)
+    edge.paste(170, (1200, 0, 2400, 1600))
+
+    def sent(choice, size=1200):
+        folder = tmp_path / f'{choice}-{size}'
+        folder.mkdir()
+        real = Image.new
+        monkeypatch.setattr(Image, 'new', lambda mode, shape, colour=0: edge.convert(mode) if shape == (2400, 1600) else real(mode, shape, colour))
+        before = len(kept_count)
+        post_batch(monkeypatch, folder, url, {'a.png': (2400, 1600)},
+                   {'mine': profile(url, size, **({'export_sharpen': choice} if choice else {}))})
+        monkeypatch.setattr(Image, 'new', real)
+        kept_count.append(1)
+        with Image.open(io.BytesIO(urlopen(f'{url}/kept/{before}.jpg', timeout=5).read())) as picture:
+            low, high = picture.convert('L').getextrema()
+        return high - low
+
+    kept_count = []
+    off, low, medium, auto, nothing = (sent(c) for c in ('off', 'low', 'medium', 'auto', ''))
+    assert off < low < medium and auto == nothing == low
+    assert sent('medium', 2400) == 80, 'a photograph that was not made smaller is not sharpened'
+
+
 def test_a_site_with_nothing_saved_is_not_shrunk(monkeypatch, tmp_path, site):
     url, sizes = site
     post_batch(monkeypatch, tmp_path, url, {'a.jpg': (3840, 2560), 'b.jpg': (2560, 3840)}, {})
