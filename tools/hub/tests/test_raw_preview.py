@@ -11,10 +11,12 @@ for folder in (HUB, SHARED):
 
 import raw_preview
 
+CLI = "rawtherapee-cli.exe" if sys.platform == "win32" else "rawtherapee-cli"
+
 
 def test_versioned_rawtherapee_install_is_found(monkeypatch, tmp_path):
     root = tmp_path / "Program Files"
-    executable = root / "RawTherapee" / "5.13" / "rawtherapee-cli.exe"
+    executable = root / "RawTherapee" / "5.13" / CLI
     executable.parent.mkdir(parents=True)
     executable.write_bytes(b"exe")
     monkeypatch.setattr(raw_preview, "_install_roots", lambda: [str(root)])
@@ -24,8 +26,8 @@ def test_versioned_rawtherapee_install_is_found(monkeypatch, tmp_path):
 
 def test_known_install_wins_over_path_binary(monkeypatch, tmp_path):
     root = tmp_path / "Program Files"
-    installed = root / "RawTherapee" / "5.13" / "rawtherapee-cli.exe"
-    planted = tmp_path / "path" / "rawtherapee-cli.exe"
+    installed = root / "RawTherapee" / "5.13" / CLI
+    planted = tmp_path / "path" / CLI
     installed.parent.mkdir(parents=True)
     planted.parent.mkdir(parents=True)
     installed.write_bytes(b"installed")

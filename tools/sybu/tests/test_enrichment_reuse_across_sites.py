@@ -47,6 +47,8 @@ def check(label, ok):
     print(('PASS ' if ok else 'FAIL ') + label)
     if not ok:
         _fails += 1
+        if __name__ != '__main__':
+            raise AssertionError(label)
 
 
 class _Entry:
@@ -375,6 +377,10 @@ def main():
           'if not redo:' in body[:paid])
 
     shutil.rmtree(work, ignore_errors=True)
+
+
+def test_every_check_here():
+    main()
 
 
 if __name__ == '__main__':

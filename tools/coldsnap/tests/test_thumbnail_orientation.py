@@ -38,15 +38,20 @@ def check(label, ok):
     print(('PASS ' if ok else 'FAIL ') + label)
     if not ok:
         _fails += 1
+        if __name__ != '__main__':
+            raise AssertionError(label)
 
 
 try:
-    from PySide6.QtGui import QGuiApplication
-    _app = QGuiApplication.instance() or QGuiApplication([])
+    from PySide6.QtWidgets import QApplication
+    _app = QApplication.instance() or QApplication([])
     from PIL import Image
 except Exception as exc:                                   # pragma: no cover
     print('SKIP — no Qt/PIL in this environment: %s' % exc)
-    raise SystemExit(0)
+    if __name__ == '__main__':
+        raise SystemExit(0)
+    import pytest
+    pytest.skip('no Qt or Pillow here', allow_module_level=True)
 
 from coldsnap_qt.widgets import load_pixmap, thumb_decode_size        # noqa: E402
 
@@ -201,6 +206,10 @@ def _not_an_image(directory):
     with open(path, 'w', encoding='utf-8') as handle:
         handle.write('this is not a photograph')
     return path
+
+
+def test_every_check_here():
+    main()
 
 
 if __name__ == '__main__':

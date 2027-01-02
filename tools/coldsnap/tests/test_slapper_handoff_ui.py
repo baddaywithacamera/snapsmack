@@ -40,6 +40,7 @@ def main():
             slapper_edited_path=str(edited), slapper_use_edited=True,
             slapper_base_edit_state={"edit_flip_h": True})]
         mode._selected_photo_idx = 0
+        mode.photos_tray.set_open(True)     # it starts shut on fresh settings
         mode.photos_sec.set_expanded(True)
         mode._refresh_bucket()
         mode.show()
@@ -66,6 +67,10 @@ def main():
             assert mode.slapper_state_title.text()
         mode.close()
     print("PASS - handoff states rendered at 1920, 1440, and 1024 widths")
+
+
+def test_every_check_here():
+    main()
 
 
 if __name__ == "__main__":

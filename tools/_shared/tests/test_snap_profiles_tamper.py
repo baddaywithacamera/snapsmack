@@ -71,6 +71,11 @@ def _checks():
     return n
 
 
+def test_every_check_here(tmp_path, monkeypatch):
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
+    _checks()
+
+
 if __name__ == "__main__":
     try:
         count = _checks()
