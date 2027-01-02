@@ -516,5 +516,10 @@
         xhr.send(data);
     });
 
+    // SS-1814: the photo the AI fill buttons read on this page is the cover,
+    // which is always the first one in the strip.
+    window.snapsmackAiImageUrl  = () => fileList.length ? fileList[0].objectUrl : '';
+    window.snapsmackAiImageName = () => fileList.length ? fileList[0].file.name : '';
+
 }());
 // ===== SNAPSMACK EOF =====

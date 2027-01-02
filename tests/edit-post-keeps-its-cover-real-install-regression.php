@@ -215,6 +215,22 @@ ROUTER);
     $now = $holds($pick);
     $size = count($now) === 2 ? $pdo->query("SELECT i.img_width, i.img_height FROM snap_post_images pi JOIN snap_images i ON i.id=pi.image_id WHERE pi.post_id={$pick} ORDER BY pi.sort_position DESC LIMIT 1")->fetch(PDO::FETCH_NUM) : null;
     $check('the one left is the one that is saved', array_map('intval', (array)$size) === [600, 900], json_encode([$now, $size]));
+
+    // ── SS-1814: the AI hashtags button reads the cover ──────────────────────
+    // A stand-in key; the browser answers for the AI, so nothing is sent out.
+    $set(['ai_cost_accepted' => '1', 'ai_provider' => 'gemini', 'ai_key_gemini' => 'fixture-not-a-real-key']);
+    $near = static fn(array $sent, int $red, string $name): bool => abs($sent['red'] - $red) < 12 && $sent['name'] === $name;
+    $picture("$work/other.jpg", 900, 600, 130);
+    $r = $edit($post('aipost', 2), ['ai', 'ai', 'remove:0', 'remove:0', 'add:wide.jpg', 'ai']);
+    $check('Edit Post: the saved cover is read, once', count($r['ai']) === 2 && $near($r['ai'][0], 60, 'aipost0.jpg')
+        && $r['said'][0]['tags'] === '#photo1' && $r['said'][1]['tags'] === '#photo1', json_encode([$r['ai'], $r['said']]));
+    $check('Edit Post: a photo that replaces it is read afresh, before saving', $near($r['ai'][1] ?? ['red' => 0, 'name' => ''], 200, 'wide.jpg')
+        && $r['said'][2]['tags'] === '#photo2', json_encode([$r['ai'], $r['said']]));
+    $r = $edit($only, ['gram', 'ai', 'stage:wide.jpg', 'stage:other.jpg', 'ai', 'first:1', 'ai']);
+    $check('new post: with no photo, nothing is sent and it says so', str_contains($r['said'][0]['status'], 'Choose an image first') && $r['said'][0]['tags'] === '', json_encode($r['said']));
+    $check('new post: the first photo is read', $near($r['ai'][0] ?? ['red' => 0, 'name' => ''], 200, 'wide.jpg') && $r['said'][1]['tags'] === '#photo1', json_encode([$r['ai'], $r['said']]));
+    $check('new post: another photo moved to the front is read instead', count($r['ai']) === 2 && $near($r['ai'][1], 130, 'other.jpg') && $r['said'][2]['tags'] === '#photo2', json_encode([$r['ai'], $r['said']]));
+    $check('no page error on either page', $r['errors'] === [], json_encode($r['errors']));
 } catch (Throwable $e) {
     $check('the fixture site ran', false, $e->getMessage());
 } finally {

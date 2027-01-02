@@ -745,4 +745,25 @@
     }
 
 })();
+
+// SS-1814: the photo the AI fill buttons read on this page is the cover, and
+// the first photo when no saved photo is the cover. Read off the strip, so a
+// photo that has not been saved yet counts too.
+function snapsmackAiCard() {
+    var cards = Array.from(document.querySelectorAll('#ce-strip .ce-strip-item'));
+    return cards.filter(function (card) {
+        var badge = card.querySelector('.ce-cover-badge');
+        return badge && badge.style.display !== 'none';
+    })[0] || cards[0] || null;
+}
+window.snapsmackAiImageUrl = function () {
+    var card = snapsmackAiCard();
+    if (!card) return '';
+    // The square thumbnail is cropped; this one is the whole photo.
+    return card.getAttribute('data-aspect') || card.querySelector('.ce-thumb').getAttribute('src') || '';
+};
+window.snapsmackAiImageName = function () {
+    var card = snapsmackAiCard();
+    return card ? card.querySelector('.cp-item-label').textContent : '';
+};
 // ===== SNAPSMACK EOF =====

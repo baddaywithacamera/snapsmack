@@ -7,6 +7,7 @@
 //
 //   node edit-post-photos-harness.cjs <base-url> <photo-id> <width> <folder> <step>...
 //   steps: remove:N  add:FILE  front:N  measure  save
+//          gram (the new-post page)  stage:FILE  first:N  ai (the AI hashtags button)
 const path = require('path');
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
 
@@ -32,6 +33,21 @@ const measure = (page) => page.evaluate(() => ({
   const result = { errors: [] };
   page.on('pageerror', (e) => result.errors.push(String(e)));
   page.on('dialog', (d) => d.accept());
+  // The site's AI address is answered here, so nothing reaches a provider.
+  // Each answer says which photo was sent, by its colour and its name.
+  result.ai = [];
+  await page.route('**/smack-ai-assist.php*', async (route) => {
+    const form = route.request().postData() || '';
+    const field = (name) => (new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(form) || [])[1] || '';
+    const red = await page.evaluate(async (src) => {
+      const img = new Image(); img.src = src; await img.decode();
+      const c = document.createElement('canvas'); c.width = c.height = 1;
+      c.getContext('2d').drawImage(img, 0, 0, 1, 1);
+      return c.getContext('2d').getImageData(0, 0, 1, 1).data[0];
+    }, field('image'));
+    result.ai.push({ red, name: field('filename') });
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, tags: `#photo${result.ai.length}` }) });
+  });
   try {
     await page.goto(base + 'fixture-sign-in.php');
     await page.goto(`${base}smack-edit.php?id=${photo}`);
@@ -55,7 +71,24 @@ const measure = (page) => page.evaluate(() => ({
         await cards.nth(0).dispatchEvent('drop', { dataTransfer });
         await moved.dispatchEvent('dragend', { dataTransfer });
       }
-      else if (what === 'measure') result.measured = await measure(page);
+      else if (what === 'gram') {
+        await page.goto(`${base}smack-post-gram.php`);
+        await page.waitForSelector('#gp-file-input', { state: 'attached' });
+      } else if (what === 'stage') {
+        const had = await page.locator('#gp-strip .cp-strip-item').count();
+        await page.setInputFiles('#gp-file-input', path.join(folder, value));
+        await page.waitForFunction((n) => document.querySelectorAll('#gp-strip .cp-strip-item').length === n + 1, had);
+      } else if (what === 'first') {
+        for (let n = +value; n > 0; n--) await page.locator('#gp-strip .cp-strip-item').nth(n).locator('[data-move="-1"]').click();
+      } else if (what === 'ai') {
+        const button = page.locator('.ss-ai-field:has(input[name="tags"]) .ss-ai-spark, input[name="tags"] ~ .ss-ai-spark').first();
+        await button.click();
+        await page.waitForFunction(() => !document.querySelector('.ss-ai-spark.is-working'));
+        (result.said ||= []).push(await page.evaluate(() => ({
+          tags: document.querySelector('input[name="tags"]').value,
+          status: [...document.querySelectorAll('.ss-ai-spark-status')].map((e) => e.textContent).join(''),
+        })));
+      } else if (what === 'measure') result.measured = await measure(page);
       else if (what === 'save') await Promise.all([page.waitForNavigation(), page.click('.master-update-btn')]);
     }
   } catch (e) { result.error = String(e); }

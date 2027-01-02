@@ -29,6 +29,7 @@
     // The single cached vision result for the current image, and an in-flight
     // promise so concurrent clicks share ONE request (never double-bill).
     var visionCache = null;
+    var visionCacheFor = '';    // the page photo that reading was of
     var visionInFlight = null;
 
     var fieldMap = {
@@ -128,12 +129,25 @@
         try { return String(window.snapsmackAiImageUrl() || ''); } catch (e) { return ''; }
     }
 
+    // Such a page may also know the photo's own file name, when the address is
+    // only a thumbnail or a preview that has none.
+    function pageImageName() {
+        if (typeof window.snapsmackAiImageName !== 'function') return '';
+        try { return String(window.snapsmackAiImageName() || ''); } catch (e) { return ''; }
+    }
+
+    // A reading of one photo must not fill in another's words (SS-1814).
+    function haveReading() {
+        return Boolean(visionCache) && visionCacheFor === pageImageUrl();
+    }
+
     // The image's file name (new post: the chosen file; edit page: the stored
     // upload). Sent alongside the pixels so a prompt can use "the filename".
     function currentImageName() {
         var fileInput = document.getElementById('post-file-input');
         var file = fileInput && fileInput.files && fileInput.files[0];
         if (file && file.name) return file.name;
+        if (pageImageName()) return pageImageName();
         var vb = document.getElementById('btn-ai-vision');
         var url = (vb && vb.getAttribute('data-image-url')) || pageImageUrl();
         if (!url) return '';
@@ -156,8 +170,9 @@
     // force=true re-analyses even if a cache exists (RE-RUN). Concurrent callers
     // share the same in-flight promise so a burst of clicks makes ONE request.
     function ensureVisionCache(force) {
-        if (!force && visionCache) return Promise.resolve(visionCache);
+        if (!force && haveReading()) return Promise.resolve(visionCache);
         if (visionInFlight) return visionInFlight;
+        var source = pageImageUrl();
         visionInFlight = currentImageDataUrl().then(function (dataUrl) {
             if (!dataUrl) {
                 var noimg = new Error('no-image');
@@ -173,6 +188,7 @@
                 throw e;
             }
             visionCache = result;
+            visionCacheFor = source;
             return result;
         }).catch(function (e) {
             visionInFlight = null;
@@ -231,7 +247,7 @@
     function fillField(item) {
         item.button.disabled = true;
         item.button.classList.add('is-working');
-        setStatus(item, visionCache ? 'Filling from the photo…' : 'Reading the photo…', false);
+        setStatus(item, haveReading() ? 'Filling from the photo…' : 'Reading the photo…', false);
         ensureVisionCache(false).then(function (result) {
             item.button.disabled = false;
             item.button.classList.remove('is-working');
@@ -306,7 +322,7 @@
         button.disabled = true;
         button.classList.add('is-working');
         setVisionStatus(status, force ? 'Re-analysing the photo…'
-                                      : (visionCache ? 'Filling from the photo…' : 'Reading the photo…'), false);
+                                      : (haveReading() ? 'Filling from the photo…' : 'Reading the photo…'), false);
         ensureVisionCache(force).then(function (result) {
             button.disabled = false;
             button.classList.remove('is-working');
