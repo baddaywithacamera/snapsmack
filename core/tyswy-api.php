@@ -319,6 +319,12 @@ function tyswy_types(): array {
             'composite' => true,
             'order'     => 'post_id, album_id',
         ],
+        'post_tags' => [
+            'table' => 'snap_post_tags', 'id' => 'post_id',
+            'cols'  => ['post_id','tag_id'],
+            'composite' => true,
+            'order'     => 'post_id, tag_id',
+        ],
         'collections' => [
             'table' => 'snap_collections', 'id' => 'id',
             'cols'  => ['id','title','slug','description','default_display','cover_image_id',

@@ -900,6 +900,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'created_at' => "timestamp DEFAULT CURRENT_TIMESTAMP",
             ],
 
+            'snap_post_tags' => ['post_id' => "int NOT NULL", 'tag_id' => "int unsigned NOT NULL"],
+
             'snap_community_users' => [
                 'id'             => "int unsigned NOT NULL AUTO_INCREMENT",
                 'username'       => "varchar(50) NOT NULL",

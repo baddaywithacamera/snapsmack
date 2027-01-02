@@ -421,6 +421,13 @@ CREATE TABLE IF NOT EXISTS `snap_post_album_map` (
   KEY `idx_album_id` (`album_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `snap_post_tags` (
+  `post_id` int          NOT NULL,
+  `tag_id`  int unsigned NOT NULL,
+  PRIMARY KEY (`post_id`, `tag_id`),
+  KEY `idx_post_tags_tag_id` (`tag_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 -- ─── STATIC PAGES ─────────────────────────────────────────────────────────────
 

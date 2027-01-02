@@ -323,7 +323,7 @@ if (!function_exists('smackpress_sanitize_html')) {
     }
 }
 
-if (!function_exists('snap_sync_tags')) {
+if (!function_exists('snap_sync_post_tags')) {
     require_once __DIR__ . '/snap-tags.php';
 }
 
@@ -875,7 +875,9 @@ if ($sub === 'posts' && $method === 'POST') {
             $pdo->prepare("DELETE FROM snap_post_album_map WHERE post_id=?")->execute([$post_id]);
             foreach ($selected_albums as $aid) $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id,album_id) VALUES(?,?)")->execute([$post_id,$aid]);
         }
-        snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
+        // An update that does not mention tags keeps the ones the essay has.
+        if (!array_key_exists('tags', $body)) $manual_tags = implode(' ', snap_get_post_tags($pdo, $post_id));
+        snap_sync_post_tags($pdo, $post_id, $title, $manual_tags);
         smackpress_save_bucket($pdo, $post_id, $body, $content_html, $featured_image);
 
         // Photographs into the post's albums and categories, when the caller
@@ -935,7 +937,7 @@ if ($sub === 'posts' && $method === 'POST') {
 
         foreach ($selected_cats   as $cid) $pdo->prepare("INSERT IGNORE INTO snap_post_cat_map (post_id,cat_id) VALUES(?,?)")->execute([$new_id,$cid]);
         foreach ($selected_albums as $aid) $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id,album_id) VALUES(?,?)")->execute([$new_id,$aid]);
-        snap_sync_tags($pdo, $new_id, $title . ' ' . $manual_tags);
+        snap_sync_post_tags($pdo, $new_id, $title, $manual_tags);
         smackpress_save_bucket($pdo, $new_id, $body, $content_html, $featured_image);
 
         if ($blogger_flogger) {
@@ -1006,13 +1008,7 @@ if (preg_match('#^posts/(\d+)$#', $sub, $m) && $method === 'GET') {
     $albums->execute([$post_id]);
     $post['cat_ids'] = array_map('intval', $cats->fetchAll(PDO::FETCH_COLUMN));
     $post['album_ids'] = array_map('intval', $albums->fetchAll(PDO::FETCH_COLUMN));
-    $post['tags'] = [];
-    if (!empty($post['featured_image_id'])) {
-        $tags = $pdo->prepare("SELECT t.tag FROM snap_image_tags it JOIN snap_tags t ON t.id=it.tag_id
-                                WHERE it.image_id=? ORDER BY t.tag");
-        $tags->execute([(int)$post['featured_image_id']]);
-        $post['tags'] = array_values(array_filter(array_map('strval', $tags->fetchAll(PDO::FETCH_COLUMN))));
-    }
+    $post['tags'] = snap_get_post_tags($pdo, $post_id);
     $post['id'] = (int)$post['id'];
     $post['featured_image_id'] = (int)($post['featured_image_id'] ?? 0);
     $post['signature_image_id'] = (int)($post['signature_image_id'] ?? 0);

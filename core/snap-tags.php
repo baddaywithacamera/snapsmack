@@ -5,6 +5,8 @@
  * Provides functions:
  *   snap_extract_tags($text)                   — returns array of tag slugs found in text
  *   snap_sync_tags($pdo, $image_id, $text)     — upserts snap_tags, replaces snap_image_tags
+ *   snap_sync_post_tags($pdo, $post_id, ...)   — the same for an essay, in snap_post_tags
+ *   snap_get_post_tags($pdo, $post_id)         — an essay's tags
  *   snap_render_caption($text, $base_url)      — returns HTML with #tags converted to links
  *   snap_hex_to_color_family($slug)            — maps a 6-char hex slug to a colour name
  *
@@ -137,6 +139,31 @@ function snap_sync_tags(PDO $pdo, int $image_id, string $text): void {
         return;
     }
 
+    $tag_ids = snap_tag_ids($pdo, $slugs);
+
+    // Insert image↔tag associations
+    $ins = $pdo->prepare("INSERT IGNORE INTO snap_image_tags (image_id, tag_id) VALUES (?, ?)");
+    foreach ($tag_ids as $tag_id) {
+        $ins->execute([$image_id, $tag_id]);
+    }
+
+    // Recount use_count for all affected tags (published images only)
+    $placeholders = implode(',', array_fill(0, count($tag_ids), '?'));
+    $pdo->prepare(
+        "UPDATE snap_tags t
+         SET use_count = (
+             SELECT COUNT(*)
+             FROM snap_image_tags it
+             JOIN snap_images i ON i.id = it.image_id
+             WHERE it.tag_id = t.id
+               AND i.img_status = 'published'
+         )
+         WHERE t.id IN ($placeholders)"
+    )->execute($tag_ids);
+}
+
+/** Upsert each slug into snap_tags and return the tag ids. */
+function snap_tag_ids(PDO $pdo, array $slugs): array {
     // Detect whether the color_family column exists (added in 0.7.4c migration).
     // If not, fall back to the simpler INSERT that omits it.
     $has_color_family = false;
@@ -170,26 +197,51 @@ function snap_sync_tags(PDO $pdo, int $image_id, string $text): void {
         }
         $tag_ids[] = (int)$pdo->lastInsertId();
     }
+    return $tag_ids;
+}
 
-    // Insert image↔tag associations
-    $ins = $pdo->prepare("INSERT IGNORE INTO snap_image_tags (image_id, tag_id) VALUES (?, ?)");
-    foreach ($tag_ids as $tag_id) {
-        $ins->execute([$image_id, $tag_id]);
+// ── Essays ────────────────────────────────────────────────────────────────────
+// Posts and photographs are numbered separately, so an essay's tags live in
+// snap_post_tags and never in snap_image_tags (SS-2265).
+
+/** True once the canonical schema has added snap_post_tags to this site. */
+function snap_post_tags_ready(PDO $pdo): bool {
+    try {
+        $pdo->query("SELECT 1 FROM snap_post_tags LIMIT 0");
+        return true;
+    } catch (PDOException $e) {
+        return false;
     }
+}
 
-    // Recount use_count for all affected tags (published images only)
-    $placeholders = implode(',', array_fill(0, count($tag_ids), '?'));
-    $pdo->prepare(
-        "UPDATE snap_tags t
-         SET use_count = (
-             SELECT COUNT(*)
-             FROM snap_image_tags it
-             JOIN snap_images i ON i.id = it.image_id
-             WHERE it.tag_id = t.id
-               AND i.img_status = 'published'
-         )
-         WHERE t.id IN ($placeholders)"
-    )->execute($tag_ids);
+/**
+ * Replace an essay's tags. #tags are read from the title; in the tags field
+ * every word is a tag, with or without the #.
+ */
+function snap_sync_post_tags(PDO $pdo, int $post_id, string $title, string $tags): void {
+    if (!snap_post_tags_ready($pdo)) return;
+    $words = preg_split('/[\s,]+/u', $tags, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $words = array_map(static fn(string $w): string => '#' . ltrim($w, '#'), $words);
+    $slugs = snap_extract_tags($title . ' ' . implode(' ', $words));
+    $tag_ids = snap_tag_ids($pdo, $slugs);
+
+    snap_forget_post_tags($pdo, $post_id);
+    $ins = $pdo->prepare("INSERT IGNORE INTO snap_post_tags (post_id, tag_id) VALUES (?, ?)");
+    foreach ($tag_ids as $tag_id) $ins->execute([$post_id, $tag_id]);
+}
+
+/** @return string[] an essay's tags, without the # */
+function snap_get_post_tags(PDO $pdo, int $post_id): array {
+    if (!snap_post_tags_ready($pdo)) return [];
+    $stmt = $pdo->prepare("SELECT t.tag FROM snap_post_tags pt JOIN snap_tags t ON t.id = pt.tag_id
+                           WHERE pt.post_id = ? ORDER BY t.tag");
+    $stmt->execute([$post_id]);
+    return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+function snap_forget_post_tags(PDO $pdo, int $post_id): void {
+    if (!snap_post_tags_ready($pdo)) return;
+    $pdo->prepare("DELETE FROM snap_post_tags WHERE post_id = ?")->execute([$post_id]);
 }
 
 // ── Backfill ──────────────────────────────────────────────────────────────────

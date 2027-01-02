@@ -12,6 +12,7 @@
 
 ## 0.7.1056D - opened
 
+- **Saving or deleting a SMACKTALK essay no longer changes a photo's tags.** Essay tags were kept with the photo that had the same number. Essays now keep their own, and the tags box takes words with or without the #. Tags already stored are left as they are. An essay saved before this update shows no tags until you add them again. (SS-2265)
 - **The question before a post names the folder too.** When your site is in a folder, such as example.com/alice, COLD SNAP, SMACK YOUR BATCH UP, UNZUCKER and SMACK YOUR MOUTH now show the folder as well as the domain. Nothing changes for a site at the top of its domain.
 - A site's address is saved with its domain in small letters and its folder exactly as typed. The blogroll and FEDBOARD now show two sites whose folders differ only in capitals as two sites. (SS-2263)
 - **FEDBOARD can switch sites when the hub is in a folder.** A hub at an address such as example.com/hub refused every switch started from its own FEDBOARD page. Its links now carry the same security token as Remote Login. Nobody else is accepted, and hubs at the top of a domain work as before.

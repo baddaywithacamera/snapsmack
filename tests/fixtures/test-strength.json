@@ -1302,6 +1302,26 @@
         "predicates": 7,
         "thresholds": []
     },
+    "essay-tags-never-touch-a-photo-mariadb-regression.php": {
+        "assertions": 24,
+        "predicates": 3,
+        "thresholds": [
+            30,
+            30,
+            30,
+            30,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            302,
+            302,
+            302
+        ]
+    },
     "every-page-kind-renders-a-whole-document.php": {
         "assertions": 7,
         "predicates": 4,
