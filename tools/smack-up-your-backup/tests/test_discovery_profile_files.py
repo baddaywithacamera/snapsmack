@@ -271,4 +271,32 @@ def test_shared_hub_site_with_inline_credentials_is_stored_without_them(store):
     assert profile_manager.sync_shared_profiles() == 0
     assert len(_sites()) == 1
 
+
+def test_shared_sites_differing_only_in_folder_capitals_are_both_backed_up(store):
+    _save("Upper", "https://member.example/Alice")
+    store.shared.rows = [{"name": "Upper again", "site_url": "https://MEMBER.example/Alice/"},
+                         {"name": "Lower", "site_url": "https://member.example/alice"}]
+    assert profile_manager.sync_shared_profiles() == 1
+    assert sorted(_sites().values()) == ["https://member.example/Alice",
+                                         "https://member.example/alice"]
+    assert profile_manager.sync_shared_profiles() == 0
+
+
+@pytest.mark.parametrize("site, is_hub", [
+    ("https://MEMBER.example/Hub/", True), ("https://member.example/hub", False)])
+def test_only_the_exact_hub_address_gets_the_hub_key_step(monkeypatch, site, is_hub):
+    import config
+    asked = []
+    creds = types.ModuleType("snap_creds")
+    creds.get_site = lambda *_a: "synthetic-full-key"
+    discovery = types.ModuleType("snap_discovery")
+    discovery._provision_hub_backup_key = lambda *_a: asked.append("hub") or "k"
+    discovery._provision_spoke_key = lambda *_a: asked.append("site") or "k"
+    monkeypatch.setitem(sys.modules, "snap_creds", creds)
+    monkeypatch.setitem(sys.modules, "snap_discovery", discovery)
+    monkeypatch.setattr(config, "shared_cred", lambda name: {
+        "hub_url": "https://member.example/Hub", "backup_hub_key": "b"}.get(name, ""))
+    assert config.effective_backup_key({"site_url": site}) == "k"
+    assert asked == ["hub" if is_hub else "site"]
+
 # ===== SNAPSMACK EOF =====

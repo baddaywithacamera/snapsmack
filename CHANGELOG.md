@@ -12,6 +12,7 @@
 
 ## 0.7.1056D - opened
 
+- **SMACK UP YOUR BACKUP, COLD SNAP and SMACK YOUR BATCH UP tell two sites apart when their folder names differ only in capitals.** SMACK UP YOUR BACKUP could treat the second one as already saved and not back it up. (SS-2264)
 - An update that cannot replace a file because the server is using it now keeps the old file instead of losing it. (SS-2231)
 - SMACK CENTRAL: the sign-in lock after five wrong passwords lasts 15 minutes whatever time zones the server uses. (SS-2228)
 - PROTECT YOUR PACKAGE no longer refuses a stable release over tables that are not missing. (SS-2232)

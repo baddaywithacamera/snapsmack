@@ -1,4 +1,5 @@
 import pathlib
+import sys
 import unittest
 
 
@@ -11,7 +12,15 @@ class ProfileConnectionGuardTests(unittest.TestCase):
         helper = source.split("def canonical_site_url", 1)[1].split(
             "# Shared transport guard", 1
         )[0]
-        self.assertIn("strip().rstrip('/').lower()", helper)
+        sys.path.insert(0, str(ROOT.parent / "_shared"))
+        scope = {}
+        exec("def canonical_site_url" + helper, scope)
+        same = scope["canonical_site_url"]
+        self.assertEqual(same("https://Member.example/Alice/"), same("https://member.example/Alice"))
+        self.assertNotEqual(same("https://member.example/Alice"), same("https://member.example/alice"))
+        self.assertNotEqual(same("https://member.example/alice"), same("https://member.example"))
+        self.assertNotEqual(same("http://member.example"), same("https://member.example"))
+        self.assertEqual(same(""), "")
 
     def test_profile_picker_retires_client_and_auto_connects(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")

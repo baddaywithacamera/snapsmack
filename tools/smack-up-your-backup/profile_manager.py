@@ -122,6 +122,13 @@ def sync_shared_profiles() -> int:
     except Exception:
         return 0
 
+    def identity(address):
+        # Capitals in a folder's name matter: /Alice and /alice are two sites.
+        try:
+            return hub_discovery._site_identity(address)
+        except (ValueError, hub_discovery.DiscoveryError):
+            return address.rstrip("/")
+
     os.makedirs(PROFILES_DIR, exist_ok=True)
     existing_sites, taken = set(), set()
     for fname in os.listdir(PROFILES_DIR):
@@ -135,7 +142,7 @@ def sync_shared_profiles() -> int:
             continue
         if isinstance(row, dict):
             taken.add(hub_discovery._profile_file_key(str(row.get("name", "")).strip()))
-            existing_sites.add(str(row.get("site_url", "")).strip().rstrip("/").lower())
+            existing_sites.add(identity(str(row.get("site_url", "")).strip()))
 
     added = 0
     for shared_profile in shared:
@@ -143,7 +150,7 @@ def sync_shared_profiles() -> int:
             site = hub_discovery._without_url_credentials(shared_profile.get("site_url", ""))
         except hub_discovery.DiscoveryError:
             continue
-        if not site or site.rstrip("/").lower() in existing_sites:
+        if not site or identity(site) in existing_sites:
             continue
         profile = new_profile_template()
         from urllib.parse import urlsplit
@@ -162,7 +169,7 @@ def sync_shared_profiles() -> int:
         except Exception:
             continue
         taken.add(hub_discovery._profile_file_key(name))
-        existing_sites.add(site.rstrip("/").lower())
+        existing_sites.add(identity(site))
         added += 1
     return added
 
