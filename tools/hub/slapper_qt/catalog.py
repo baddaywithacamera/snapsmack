@@ -2,11 +2,13 @@
 
 import atexit
 import os
+import uuid
 import shutil
 import tempfile
 import time
 
 import photo_manager
+import slapper_faces
 
 
 def _test_scratch():
@@ -43,6 +45,7 @@ class Catalog:
                 raise
             directory = _test_scratch()
         self.directory = directory
+        self.faces = None  # the People panel's store, when this library has one
         self.metadata_path = os.path.join(directory, "photo_metadata.json")
         self.albums_path = os.path.join(directory, "albums.json")
         self.folders_path = os.path.join(directory, "library_folders.json")
@@ -109,19 +112,34 @@ class Catalog:
         photo_manager.save_versioned(self.metadata_path, "photos", self.metadata)
 
     def move_path(self, source, target):
-        old, new = self.key(source), self.key(target)
-        if old in self.metadata:
-            self.metadata[new] = self.metadata.pop(old)
+        self.move_paths([(source, target)])
+
+    def move_paths(self, changes):
+        """Keep ratings, albums and face names with moved photographs or folders.
+
+        The whole list is applied at once. One at a time, renaming a to b and b
+        to c would hand both names to the same photograph.
+        """
+        follow = slapper_faces.path_follower(changes)
+        moved = {follow(key): value for key, value in self.metadata.items()
+                 if follow(key) != key}
+        if moved:
+            kept = {key: value for key, value in self.metadata.items()
+                    if follow(key) == key}
+            self.metadata = {**kept, **{self.key(key): value
+                                        for key, value in moved.items()}}
             photo_manager.save_versioned(
                 self.metadata_path, "photos", self.metadata)
         changed = False
         for name, paths in self.albums.items():
-            replacement = [target if self.key(path) == old else path for path in paths]
+            replacement = [follow(path) for path in paths]
             if replacement != paths:
                 self.albums[name] = replacement
                 changed = True
         if changed:
             self.save_albums()
+        if self.faces is not None and self.faces.move_paths(changes):
+            self.faces.save()
 
     def copy_path(self, source, target):
         value = self.details(source)
@@ -190,15 +208,42 @@ class Catalog:
                 continue
             changes = operation.get("changes", [])
             reversed_changes = []
+            wanted = {os.path.normcase(source) for source, _target in changes}
+            missing, waiting = [], []
             try:
+                # A batch can hand one photograph the name another one had. Those
+                # step aside first, so each original name is free to go back to.
                 for source, target in reversed(changes):
-                    if not os.path.isfile(target):
-                        raise FileNotFoundError(target)
+                    if not os.path.exists(target):  # a renamed folder counts
+                        missing.append(target)
+                        continue
+                    current = target
+                    if os.path.normcase(target) in wanted:
+                        current = os.path.join(
+                            os.path.dirname(target),
+                            f".snap-undo-{uuid.uuid4().hex}{os.path.splitext(target)[1]}")
+                        os.rename(target, current)
+                    waiting.append((source, target, current))
+                # Names nobody else has taken go first; a file that is not part
+                # of this batch keeps its name and ours gets a number.
+                waiting.sort(key=lambda item: os.path.exists(item[0]))
+                while waiting:
+                    source, target, current = waiting[0]
                     restored = photo_manager.unique_path(source)
-                    photo_manager.atomic_move(target, restored, prefix=".snap-undo-")
-                    self.move_path(target, restored)
+                    photo_manager.atomic_move(current, restored, prefix=".snap-undo-")
                     reversed_changes.append((target, restored))
+                    waiting.pop(0)
+                if missing:
+                    raise FileNotFoundError(missing[0])
             finally:
+                for _source, target, current in waiting:
+                    if current != target and os.path.exists(current):
+                        kept = photo_manager.unique_path(target)
+                        os.rename(current, kept)
+                        if kept != target:
+                            reversed_changes.append((target, kept))
+                if reversed_changes:
+                    self.move_paths(reversed_changes)
                 photo_manager.save_versioned(
                     self.history_path, "operations", self.history)
             return reversed_changes

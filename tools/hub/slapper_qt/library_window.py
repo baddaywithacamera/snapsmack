@@ -1038,6 +1038,8 @@ class LibraryWindow(QMainWindow):
         """PEOPLE: find faces, name each person once, filter the grid by them."""
         from .people_panel import PeoplePanel
         self.people_panel = PeoplePanel(self)
+        self.catalog.faces = self.people_panel.store
+        self.catalog.faces = self.people_panel.store
         self.addDockWidget(Qt.RightDockWidgetArea, self.people_panel)
         # Tabbed with PHOTO INFO rather than stacked: the right-hand side is
         # already narrow, and both panels want the same room.
@@ -1302,8 +1304,7 @@ class LibraryWindow(QMainWindow):
             return
         try:
             changes = batch_rename(paths, pattern.strip())
-            for source, target in changes:
-                self.catalog.move_path(source, target)
+            self.catalog.move_paths(changes)
             self.catalog.record_operation("rename", changes)
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "Batch rename failed", str(exc))
@@ -1653,12 +1654,11 @@ class LibraryWindow(QMainWindow):
             QMessageBox.warning(self, "Some photos were not organized", detail)
         verb = "Copied" if copy_files else "Moved"
         if done:
-            for source, target in done:
-                if copy_files:
+            if copy_files:
+                for source, target in done:
                     self.catalog.copy_path(source, target)
-                else:
-                    self.catalog.move_path(source, target)
-            if not copy_files:
+            else:
+                self.catalog.move_paths(done)
                 self.catalog.record_operation("move", done)
             self.status.showMessage(
                 f"{verb} {len(done)} photo(s) to {destination}", 6000)
