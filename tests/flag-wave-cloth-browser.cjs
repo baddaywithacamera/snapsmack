@@ -53,7 +53,7 @@ const WHITE_RUNS = `
     let run = 0;
     for (let y = 0; y < h; y++) {
       const o = (y * w + x) * 4, r = d[o], g = d[o + 1], b = d[o + 2];
-      if (Math.abs(r - g) < 14 && Math.abs(g - b) < 14 && r > 110) run++;
+      if (Math.abs(r - g) < 22 && Math.abs(g - b) < 22 && r > 90) run++;
     }
     out.push(run);
   }
@@ -71,11 +71,26 @@ const WHITE_RUNS = `
     ok(Math.min(...runsA) > 100 && spread >= 6, `the white stripe's thickness changes across the flag, so the folds compress it (${Math.min(...runsA)}-${Math.max(...runsA)}px)`);
     ok(runsA.join() !== runsB.join(), 'the folds travel: the flag differs 0.7 s later');
 
+    // 1b. The folds show on the white stripe, and not only at the far end: a
+    // highlight alone is white on white there. Brightness along the middle row.
+    const NEAR = `
+      let lo = 255, hi = 0; const y = h >> 1;
+      for (let x = Math.round(w * 0.06); x < w * 0.5; x++) { const g = d[(y * w + x) * 4 + 1]; if (g < lo) lo = g; if (g > hi) hi = g; }
+      return [lo, hi];`;
+    let near = [255, 0];
+    for (let n = 0; n < 12; n++) {
+      const seen = await read(p, NEAR);
+      near = [Math.min(near[0], seen[0]), Math.max(near[1], seen[1])];
+      await p.waitForTimeout(250);
+    }
+    ok(near[0] < 190 && near[1] > 250, `the white stripe is shaded in the half nearest the hoist (${near[0]}-${near[1]})`);
+
     // 2. The hoist is pinned: the colour boundaries at the left edge stay put.
     const EDGE = `
       const ys = []; let prev = null;
-      for (let y = 0; y < h; y++) { const o = (y * w + 2) * 4; const k = d[o] > 200 && d[o + 2] < 220 ? 'p' : (d[o + 2] > 230 && d[o] < 120 ? 'b' : 'w');
-        if (prev !== null && k !== prev) ys.push(y); prev = k; }
+      for (let y = 0; y < h; y++) { const o = (y * w + 2) * 4; const k = d[o] > d[o + 2] + 20 ? 'p' : (d[o + 2] > d[o] + 60 ? 'b' : 'w');
+        // One blended pixel between two stripes is not a stripe of its own.
+        if (prev !== null && k !== prev && !(ys.length && y - ys[ys.length - 1] < 3)) ys.push(y); prev = k; }
       return ys;`;
     const edge1 = await read(p, EDGE);
     await p.waitForTimeout(900);

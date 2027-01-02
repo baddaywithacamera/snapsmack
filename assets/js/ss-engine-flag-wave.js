@@ -65,9 +65,15 @@
     };
 
     // Mesh sizes, finest first. The watchdog steps down this list.
-    var MESHES = [[48, 27], [36, 20], [28, 16], [20, 12]];
-    // One light, up and to the left, in front of the cloth.
-    var LIGHT = norm3(-0.35, -0.45, 0.82);
+    // Folds run mostly down the flag, so the columns are the finer ones.
+    var MESHES = [[72, 15], [56, 12], [42, 10], [30, 9]];
+    // One light, well to the left and a little above. The folds run down the
+    // flag, so a light from the side is what models them.
+    var LIGHT = norm3(-0.62, -0.30, 0.72);
+    // How much of the light the cloth loses lying flat, and at most in a fold.
+    // Flat cloth gives up a little so the side of a fold that faces the light
+    // can be brighter than it: on a white stripe nothing else could show.
+    var FLAT_SHADE = 0.09, DEEP_SHADE = 0.62;
     // The cloth is seen a little from below and to one side: a point that
     // stands out of the flag by z moves on screen by z times these. This is
     // what makes the stripes themselves wave.
@@ -143,12 +149,12 @@
             canvas.width  = Math.max(1, Math.round(W * dpr));
             canvas.height = Math.max(1, Math.round(H * dpr));
 
-            lambda = Math.max(260, W / 1.7);
+            lambda = Math.max(240, W / 2.7);
             // Fold depth from the Amplitude control, held below the slope at
             // which the cloth would fold back on itself (cos >= ~0.9), so the
             // pulled-in flag still covers the window.
             var harmonic = 1.55;                       // peak of the summed folds
-            var maxDepth = 0.6 * lambda / (2 * Math.PI * harmonic);
+            var maxDepth = 0.78 * lambda / (2 * Math.PI * harmonic);
             depth = Math.min(ampFrac * H, maxDepth);
             // Past the fold-back limit the Amplitude control still works: it
             // leans the cloth further to the eye, so the stripes wave higher
@@ -231,7 +237,9 @@
         // not perfectly vertical, and grow from nothing at the pinned hoist.
         function height(px, py, ph, g) {
             var u = px / FW;
-            var env = Math.pow(u, 1.15) * (0.55 + 0.45 * g);
+            // The folds start close to the hoist: most of the flag is folded, not
+            // only its far end.
+            var env = (1 - Math.exp(-4.2 * u)) * (0.72 + 0.28 * g);
             var a = (px / lambda) * 2 * Math.PI - ph + (py / FH) * 1.1;
             var b = (px / lambda) * 2 * Math.PI * 1.83 - ph * 1.37 + (py / FH) * 2.3 + 0.8;
             var c = (px / lambda) * 2 * Math.PI * 0.51 - ph * 0.61 - (py / FH) * 0.7 + 2.1;
@@ -294,8 +302,9 @@
         }
 
         // Light each mesh point by its surface normal against one light, into
-        // the shading image: white where the cloth turns to the light, black
-        // where it turns away, nothing where it lies flat.
+        // the shading image: a dark veil that is thin where the cloth turns to
+        // the light and deep where it turns away or lies in the bottom of a
+        // fold, and a white sheen only on the crests that face the light most.
         function lightPoints() {
             var sw = FW / C, sh = FH / R, flat = LIGHT[2], px = shadeImg.data, i, j;
             for (j = 0; j <= R; j++) {
@@ -306,10 +315,17 @@
                     var gx = (zs[r] - zs[l]) / (sw * ((r - l) || 1));
                     var gy = (zs[dn] - zs[u]) / (sh * (((dn - u) / (C + 1)) || 1));
                     var lit = (-gx * LIGHT[0] - gy * LIGHT[1] + LIGHT[2]) / Math.sqrt(gx * gx + gy * gy + 1) - flat;
-                    var o = k * 4, a;
-                    if (lit >= 0) { px[o] = px[o + 1] = px[o + 2] = 255; a = Math.min(0.26, lit * 1.7); }
-                    else { px[o] = px[o + 1] = px[o + 2] = 0; a = Math.min(0.36, -lit * 2.2); }
-                    px[o + 3] = Math.round(a * 255);
+                    // The bottom of a fold sees less of the sky than its crest.
+                    var low = Math.max(0, -zs[k] / (depth * 1.55 || 1));
+                    var dark = FLAT_SHADE - lit * (lit > 0 ? 0.9 : 1.55) + low * 0.16;
+                    var o = k * 4;
+                    if (dark >= 0) {
+                        px[o] = 14; px[o + 1] = 8; px[o + 2] = 34;
+                        px[o + 3] = Math.round(255 * DEEP_SHADE * (1 - Math.exp(-dark / DEEP_SHADE)));
+                    } else {
+                        px[o] = px[o + 1] = px[o + 2] = 255;
+                        px[o + 3] = Math.round(255 * Math.min(0.34, -dark * 1.6));
+                    }
                 }
             }
             shadectx.putImageData(shadeImg, 0, 0);
