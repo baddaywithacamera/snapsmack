@@ -136,12 +136,6 @@ def _status_colour(msg: str) -> str:
     return OK
 
 
-def _same_site(one: str, two: str) -> bool:
-    """The same install: two sites can share a domain in different folders."""
-    import snap_home
-    return snap_home.exact_site(one) == snap_home.exact_site(two)
-
-
 class Session:
     """One live FLKR FCKR run, GUI-free. The window (tkinter or Blink) reads and
     writes this and drains its event queue for progress/log lines."""
@@ -521,12 +515,11 @@ class Session:
         if not url or not key:
             return {'ok': False, 'message': 'Site URL and API key are required.'}
 
-        # Reuse a resumed checkpoint (skip already-imported); discard one that
-        # belongs to a different export or a different site; otherwise start fresh.
-        if (self.checkpoint is not None
-                and (self.checkpoint.data.get('export_folder') != cfg.get('export_folder', '')
-                     or not _same_site(self.checkpoint.data.get('site_url', ''), url))):
-            self.checkpoint = None
+        # Carry on from this export's own progress on this site (skip already-imported),
+        # however many other imports were left unfinished; otherwise start fresh.
+        folder = cfg.get('export_folder', '')
+        if self.checkpoint is None or not self.checkpoint.belongs_to(folder, url):
+            self.checkpoint = ImportCheckpoint.take_up(folder, url)
         if self.checkpoint is None:
             self.checkpoint = ImportCheckpoint(ImportCheckpoint.path_for())
             self.checkpoint.start(export_folder=cfg.get('export_folder', ''),

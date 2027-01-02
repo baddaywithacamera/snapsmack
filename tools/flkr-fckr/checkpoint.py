@@ -49,10 +49,53 @@ class ImportCheckpoint:
 
     @classmethod
     def load(cls) -> Optional['ImportCheckpoint']:
-        """Return an existing checkpoint, or None if none exists / is corrupt."""
+        """Return an existing checkpoint, or None if none exists / is corrupt.
+        With none in use, the latest one put aside takes its place."""
         path = cls.path_for()
         if not os.path.exists(path):
-            return None
+            aside = cls._put_aside()
+            if not aside:
+                return None
+            os.replace(max(aside, key=os.path.getmtime), path)
+        return cls._read(path)
+
+    @classmethod
+    def take_up(cls, export_folder: str, site_url: str) -> Optional['ImportCheckpoint']:
+        """The unfinished progress of this export on this site, in use or put aside."""
+        path = cls.path_for()
+        for found in [path, *cls._put_aside()]:
+            cp = cls._read(found)
+            if cp and cp.belongs_to(export_folder, site_url):
+                if found != path:
+                    cls._set_current_aside()
+                    os.replace(found, path)
+                    cp.path = path
+                return cp
+        return None
+
+    def belongs_to(self, export_folder: str, site_url: str) -> bool:
+        import snap_home
+        return (self.data.get('export_folder') == export_folder
+                and snap_home.exact_site(self.data.get('site_url', '')) == snap_home.exact_site(site_url))
+
+    @classmethod
+    def _put_aside(cls) -> list:
+        import glob
+        return glob.glob(glob.escape(os.path.splitext(cls.path_for())[0]) + '-*.json')
+
+    @classmethod
+    def _set_current_aside(cls) -> None:
+        """Another import is taking the file: keep what it says if anything was done."""
+        cp = cls._read(cls.path_for())
+        if cp and cp.data.get('imported'):
+            import hashlib
+            import snap_home
+            job = json.dumps([cp.data.get('export_folder'), snap_home.exact_site(cp.data.get('site_url', ''))])
+            name = hashlib.sha256(job.encode('utf-8')).hexdigest()[:16]
+            os.replace(cp.path, f'{os.path.splitext(cp.path)[0]}-{name}.json')
+
+    @classmethod
+    def _read(cls, path: str) -> Optional['ImportCheckpoint']:
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
@@ -70,6 +113,9 @@ class ImportCheckpoint:
 
     def start(self, export_folder: str, site_url: str, total_photos: int) -> None:
         """Initialise a fresh checkpoint at the beginning of an import run."""
+        current = self._read(self.path)
+        if current and not current.belongs_to(export_folder, site_url):
+            self._set_current_aside()
         self.data = {
             'version':       self.VERSION,
             'export_folder': export_folder,

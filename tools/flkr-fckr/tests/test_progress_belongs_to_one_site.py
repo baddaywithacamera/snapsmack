@@ -122,10 +122,26 @@ def test_asking_another_site_does_not_redirect_an_import_just_started(session, m
 
 
 def test_http_and_https_are_two_sites():
-    import flkrfckr_core
-    same = flkrfckr_core._same_site
-    assert not same("https://example.test/one", "http://example.test/one")
-    assert same("https://example.test/one", "HTTPS://Example.test:443/one/")
+    cp = ImportCheckpoint("unused")
+    cp.data = {"export_folder": "f", "site_url": "https://example.test/one"}
+    assert not cp.belongs_to("f", "http://example.test/one")
+    assert not cp.belongs_to("other", "https://example.test/one")
+    assert cp.belongs_to("f", "HTTPS://Example.test:443/one/")
+
+
+def test_each_destination_keeps_its_own_unfinished_progress(session):
+    run(session, Site('https://host.test/one', takes=2))
+    run(session, Site('https://host.test/two', takes=1))
+    session.checkpoint = None                       # the program was closed in between
+    one = Site('https://host.test/one')
+    run(session, one)
+    assert [fid for fid, _s in one.photos] == ['3']
+    session.checkpoint = None
+    assert session.check_resume()['imported'] == 1  # the other one is still offered
+    two = Site('https://host.test/two')
+    run(session, two)
+    assert [fid for fid, _s in two.photos] == ['2', '3']
+    assert session.check_resume() is None
 
 
 def test_an_expired_authorization_keeps_the_progress(session):
