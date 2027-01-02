@@ -495,6 +495,20 @@ def run_import(
                 duplicate=True,
             )
             results.append(result)
+            # The best-of collections are rebuilt from scratch and the covers set
+            # once at the end, so a photo from an earlier run still counts.
+            if result.image_id:
+                best_of.append((result.image_id, photo.count_views, photo.count_faves))
+            for fid in photo.album_ids:
+                album_meta = flickr_album_map.get(fid) or {}
+                if album_meta.get('cover_flickr_id'):
+                    try:
+                        aid = client.create_or_get_album(
+                            album_meta['title'], album_meta.get('description', ''),
+                            int(album_meta.get('view_count', 0) or 0))
+                        cover_map.setdefault(aid, album_meta['cover_flickr_id'])
+                    except Exception as e:
+                        log.warning(f"Could not find album {album_meta.get('title')}: {e}")
             if on_progress:
                 on_progress(idx + 1, total, result)
             continue

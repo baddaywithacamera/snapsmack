@@ -1,0 +1,175 @@
+"""Saved progress belongs to one site, and an unfinished import is not complete.
+
+The real Session and import loop run; only the site and photo preparation are fake.
+
+# SNAPSMACK_EOF_HEADER
+"""
+import os
+import sys
+import threading
+import types
+from pathlib import Path
+
+import pytest
+
+APP = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(APP), str(APP.parent / '_shared')]
+
+import flkrfckr_core as core  # noqa: E402
+import image_prep  # noqa: E402
+import poster  # noqa: E402
+from checkpoint import ImportCheckpoint  # noqa: E402
+from flickr_parser import AlbumInfo, ParsedPhoto, ParseResult  # noqa: E402
+
+SETTINGS = {'site_url': 'https://host.test/one', 'api_key': 'k', 'export_folder': 'folder',
+            'throttle_label': '0', 'throttle_delay': 0, 'offpeak_only': False,
+            'peak_start': 7, 'peak_end': 21, 'private_status': 'published',
+            'unalbumed_action': 'default_album', 'default_album': 'Mine'}
+
+
+class Site:
+    """One site: what it was sent, and how many photos it takes before refusing."""
+
+    def __init__(self, url, takes=99):
+        self.base_url, self.takes = url, takes
+        self.photos, self.collections, self.covers = [], {}, {}
+
+    def create_or_get_album(self, name, *_a):
+        return {'Trip': 5}.get(name, 9)
+
+    def upload_image(self, *_a):
+        if len(self.photos) >= self.takes:
+            answer = types.SimpleNamespace(status_code=403, text='',
+                                           json=lambda: {'message': 'window expired'})
+            raise poster.requests.HTTPError('403', response=answer)
+        return {'path': 'p'}
+
+    def create_image_record(self, *, flickr_id, status, **_k):
+        self.photos.append((flickr_id, status))
+        return poster.ImportResult(flickr_id, True, 'ok', image_id=int(flickr_id))
+
+    def build_collection(self, title, ids, **_k):
+        self.collections[title] = ids
+
+    def set_album_cover(self, album, photo):
+        self.covers[album] = photo
+
+
+@pytest.fixture()
+def session(tmp_path, monkeypatch):
+    saved = dict(SETTINGS)
+    monkeypatch.setattr(core.cfg_mod, 'load', lambda: dict(saved))
+    monkeypatch.setattr(core.cfg_mod, 'save', lambda data: saved.update(data))
+    monkeypatch.setattr(ImportCheckpoint, 'path_for',
+                        classmethod(lambda cls: str(tmp_path / 'progress.json')))
+    monkeypatch.setattr(image_prep, 'prepare', lambda **_k: types.SimpleNamespace(
+        main_path='m', thumb_square_path='', thumb_aspect_path='', thumb_medium_path='',
+        width=1, height=1, orientation='', img_exif=''))
+    it = core.Session()
+    photos = [ParsedPhoto(flickr_id=str(n), title='t', album_ids=['a'], image_path=f'{n}.jpg',
+                          privacy='private', count_views=10 - n, count_faves=n)
+              for n in (1, 2, 3)]
+    album = AlbumInfo(flickr_id='a', title='Trip', cover_flickr_id='1')
+    it.parse_result = ParseResult(photos=photos, albums=[album])
+    it.saved = saved
+    return it
+
+
+def run(session, site):
+    done = threading.Event()
+    emit = session._emit
+    session._emit = lambda event: (emit(event), event['type'] == 'done' and done.set())
+    session.client = site
+    answer = session.start_import('all', '')
+    assert answer['ok'], answer
+    assert done.wait(10)
+    session._emit = emit
+
+
+def test_start_keeps_the_settings_the_owner_chose(session):
+    site = Site('https://host.test/one')
+    run(session, site)
+    assert session.saved == SETTINGS
+    assert {status for _id, status in site.photos} == {'published'}
+
+
+def test_another_site_on_the_same_domain_gets_every_photo(session):
+    run(session, Site('https://host.test/one', takes=2))
+    two = Site('https://host.test/two')
+    run(session, two)
+    assert [fid for fid, _s in two.photos] == ['1', '2', '3']
+
+
+def test_asking_another_site_does_not_redirect_an_import_just_started(session, monkeypatch):
+    """The worker is held until the connection has moved on, then let go."""
+    one, two = Site('https://host.test/one'), Site('https://host.test/two')
+    held = []
+
+    class Held:
+        def __init__(self, target, **_k):
+            held.append(target)
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(core.threading, 'Thread', Held)
+    session.client = one
+    assert session.start_import('all', '')['ok']
+    session.client = two
+    held[0]()
+    assert [fid for fid, _s in one.photos] == ['1', '2', '3']
+    assert two.photos == []
+
+
+def test_http_and_https_are_two_sites():
+    cp = ImportCheckpoint("unused")
+    cp.data = {"export_folder": "f", "site_url": "https://example.test/one"}
+    assert not cp.belongs_to("f", "http://example.test/one")
+    assert not cp.belongs_to("other", "https://example.test/one")
+    assert cp.belongs_to("f", "HTTPS://Example.test:443/one/")
+
+
+def test_each_destination_keeps_its_own_unfinished_progress(session):
+    run(session, Site('https://host.test/one', takes=2))
+    run(session, Site('https://host.test/two', takes=1))
+    session.checkpoint = None                       # the program was closed in between
+    one = Site('https://host.test/one')
+    run(session, one)
+    assert [fid for fid, _s in one.photos] == ['3']
+    session.checkpoint = None
+    assert session.check_resume()['imported'] == 1  # the other one is still offered
+    two = Site('https://host.test/two')
+    run(session, two)
+    assert [fid for fid, _s in two.photos] == ['2', '3']
+    assert session.check_resume() is None
+
+
+def test_an_expired_authorization_keeps_the_progress(session):
+    site = Site('https://host.test/one', takes=2)
+    run(session, site)
+    assert os.path.isfile(ImportCheckpoint.path_for())
+    site.takes = 99
+    run(session, site)
+    assert [fid for fid, _s in site.photos] == ['1', '2', '3']
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+def test_carrying_on_keeps_earlier_photos_in_the_collections_and_covers(session):
+    run(session, Site('https://host.test/one', takes=2))
+    site = Site('https://host.test/one')
+    run(session, site)
+    assert [fid for fid, _s in site.photos] == ['3']
+    assert site.collections == {'Most Viewed': [1, 2, 3], 'Most Liked': [3, 2, 1]}
+    assert site.covers == {5: '1'}
+
+
+def test_the_linux_window_calls_nothing_that_does_not_exist():
+    """A missing function stopped the window before any button worked."""
+    page = (APP.parent / 'linux' / 'flkr-fckr' / 'web' / 'app.js').read_text(encoding='utf-8')
+    import re
+    boot = page[page.index('async function boot()'):page.index('function fillSelectors')]
+    called = set(re.findall(r'^\s*(?:if \(.*?\) )?(\w+)\(', boot, re.M)) - {'log'}
+    assert called >= {'applySettings', 'wireEvents', 'startPolling'}
+    assert [n for n in called if not re.search(rf'function {n}\b', page)] == []
+
+# ===== SNAPSMACK EOF =====

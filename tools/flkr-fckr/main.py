@@ -1207,6 +1207,8 @@ class FlkrDckrApp(tk.Tk):
         else:
             self._checkpoint.update_total(len(photos))
 
+        client, checkpoint = self._client, self._checkpoint     # this import's own
+
         staging = tempfile.mkdtemp(prefix='flkrfckr_')
 
         # Build album map from parse result
@@ -1243,10 +1245,10 @@ class FlkrDckrApp(tk.Tk):
         def _run():
             try:
                 run_import(
-                    client=self._client,
+                    client=client,
                     photos=photos,
                     staging_dir=staging,
-                    checkpoint=self._checkpoint,
+                    checkpoint=checkpoint,
                     flickr_album_map=flickr_album_map,
                     private_status=cfg.get('private_status', 'draft'),
                     unalbumed_action=cfg.get('unalbumed_action', 'feed'),

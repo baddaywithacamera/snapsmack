@@ -506,28 +506,28 @@ class Session:
         if not photos:
             return {'ok': False, 'message': 'No photos to import.'}
 
-        self.save_settings({
-            'site_url': self.cfg.get('site_url', ''),
-            'api_key': self.cfg.get('api_key', ''),
-            'export_folder': self.cfg.get('export_folder', ''),
-        })
         cfg = cfg_mod.load()
-        url = cfg.get('site_url', '').strip()
+        # The site that was just asked, which is where every photo goes. Held here:
+        # asking another site later must not redirect an import already started.
+        client = self.client
+        url = client.base_url
         key = cfg.get('api_key', '').strip()
         if not url or not key:
             return {'ok': False, 'message': 'Site URL and API key are required.'}
 
-        # Reuse a resumed checkpoint (skip already-imported); discard one that
-        # belongs to a different export; otherwise start fresh.
-        if (self.checkpoint is not None
-                and self.checkpoint.data.get('export_folder') != cfg.get('export_folder', '')):
-            self.checkpoint = None
+        # Carry on from this export's own progress on this site (skip already-imported),
+        # however many other imports were left unfinished; otherwise start fresh.
+        folder = cfg.get('export_folder', '')
+        if self.checkpoint is None or not self.checkpoint.belongs_to(folder, url):
+            self.checkpoint = ImportCheckpoint.take_up(folder, url)
         if self.checkpoint is None:
             self.checkpoint = ImportCheckpoint(ImportCheckpoint.path_for())
             self.checkpoint.start(export_folder=cfg.get('export_folder', ''),
                                   site_url=url, total_photos=len(photos))
         else:
             self.checkpoint.update_total(len(photos))
+
+        checkpoint = self.checkpoint
 
         staging = tempfile.mkdtemp(prefix='flkrfckr_')
         flickr_album_map = {
@@ -560,10 +560,11 @@ class Session:
                         'text': f"[{status}] {who} — {result.message}", 'level': colour})
 
         def _run():
+            finished = False
             try:
-                run_import(
-                    client=self.client, photos=photos, staging_dir=staging,
-                    checkpoint=self.checkpoint, flickr_album_map=flickr_album_map,
+                results = run_import(
+                    client=client, photos=photos, staging_dir=staging,
+                    checkpoint=checkpoint, flickr_album_map=flickr_album_map,
                     private_status=cfg.get('private_status', 'draft'),
                     unalbumed_action=cfg.get('unalbumed_action', 'feed'),
                     default_album=cfg.get('default_album', ''),
@@ -575,11 +576,13 @@ class Session:
                     on_progress=_on_progress,
                     stop_event=self._stop_event, pause_event=self._pause_event,
                 )
+                finished = len(results) == total and not any(
+                    r.message.startswith('AUTH_EXPIRED') for r in results)
             except Exception as e:
                 log.exception('import failed')
                 self._log(f'FATAL: {e}', ERR)
             finally:
-                self._on_import_done()
+                self._on_import_done(finished)
 
         threading.Thread(target=_run, daemon=True).start()
         return {'ok': True, 'message': f'Importing {total} photo(s).', 'total': total}
@@ -601,18 +604,22 @@ class Session:
         self._pause_event.set()   # unblock a paused worker so it can exit
         return {'ok': True}
 
-    def _on_import_done(self) -> None:
+    def _on_import_done(self, finished: bool) -> None:
+        """Photos that were never reached need the saved progress to carry on."""
         self.running = False
         self.paused = False
-        self._log('Import complete.', OK)
+        if finished:
+            self._log('Import complete.', OK)
+        else:
+            self._log('Import stopped before the end. Click Start to carry on.', WARN)
         if self.checkpoint:
             prog = self.checkpoint.progress()
             self._log(f"Done: {prog['imported']} imported, {prog['failed']} failed, "
                       f"{prog['skipped']} skipped.", PRI)
-            if prog['failed'] == 0:
+            if finished and prog['failed'] == 0:
                 self.checkpoint.delete()
                 self.checkpoint = None
-        self._emit({'type': 'done'})
+        self._emit({'type': 'done', 'finished': finished})
 
     # ── resume-from-checkpoint (startup) ────────────────────────────────────
     def check_resume(self) -> Optional[dict]:
