@@ -109,6 +109,7 @@ def test_the_same_address_over_http_is_another_site(take):
     result, sent = _send(session, _opened(mode, session), plain)
     assert sent == [] and not result.ok
     assert A in result.message and plain in result.message
+    assert "Open published" in result.message        # the way back after a move
 
 
 def test_an_opened_post_still_updates_its_own_site(take):

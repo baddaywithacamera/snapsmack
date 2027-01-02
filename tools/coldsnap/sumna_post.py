@@ -1941,11 +1941,14 @@ class SmacktalkPoster:
                     "draft to it."))
             if snap_home.exact_site(owner) != snap_home.exact_site(self.base_url):
                 here, there = snap_home.site_name(self.base_url), snap_home.site_name(owner)
+                moved = ""
                 if here == there:               # only http or https differs
                     here, there = self.base_url, owner
+                    moved = (" If that is the same site at a new address, use Open "
+                             "published… to attach this draft to the post again.")
                 return SyncResult(False, cancelled=True, message=(
                     f"Not sent: this edits a post on {there}, but {here} is "
-                    f"selected. Pick {there} at the top, then send again."))
+                    f"selected. Pick {there} at the top, then send again.{moved}"))
         if not (draft.title or "").strip():
             return SyncResult(False, message="a SMACKTALK post needs a title")
         body_text, wire_mode = self._wire_body(draft)
