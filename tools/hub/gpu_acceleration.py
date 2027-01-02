@@ -12,6 +12,8 @@ import threading
 
 import numpy as np
 
+import gpu_extra
+
 
 def _register_cuda_libraries():
     """Put CuPy's CUDA DLLs and headers where it can find them.
@@ -64,6 +66,7 @@ def _register_cuda_libraries():
         return
 
 
+gpu_extra.activate()          # the separately installed parts, if there are any
 _register_cuda_libraries()
 
 
@@ -80,6 +83,15 @@ def configure(mode="auto"):
     global _MODE
     value = str(mode or "auto").lower()
     _MODE = value if value in {"auto", "gpu", "cpu"} else "auto"
+
+
+def look_again():
+    """Forget the last answer after the NVIDIA parts were added or removed."""
+    global _CUPY, _PROBED, _ERROR
+    with _LOCK:
+        gpu_extra.activate()
+        _register_cuda_libraries()
+        _CUPY, _PROBED, _ERROR = None, False, ""
 
 
 def _cupy():

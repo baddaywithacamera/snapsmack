@@ -78,6 +78,11 @@ class PreferencesDialog(QDialog):
         self.gpu_status.setWordWrap(True)
         self.gpu_status.setObjectName("ControlValue")
         performance.addRow("Detected", self.gpu_status)
+        self.gpu_extra_button = QPushButton()
+        self.gpu_extra_button.setObjectName("LayerOrderBtn")
+        self.gpu_extra_button.clicked.connect(self._gpu_extra)
+        performance.addRow("", self.gpu_extra_button)
+        self._show_gpu_extra()
         root.addLayout(performance)
 
         # GENERATIVE FILL (Sean, 9 Dec 2026, room 15695): the separate key and
@@ -233,6 +238,54 @@ class PreferencesDialog(QDialog):
             QMessageBox.warning(self, "Logs", str(exc))
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+
+    # --- SS-2259: the separate NVIDIA parts. Offered only where they can help.
+    def _show_gpu_extra(self):
+        self._gpu_card = None
+        label = ""
+        try:
+            import gpu_extra
+            if gpu_extra.waiting_to_be_removed():
+                self.gpu_status.setText(
+                    "The NVIDIA parts will be removed the next time SNAP "
+                    "SLAPPER starts.")
+            elif gpu_extra.installed():
+                label = "Remove the NVIDIA parts"
+            elif gpu_extra.fits_this_program() and not gpu_extra.bundled():
+                self._gpu_card = gpu_extra.card()
+                if self._gpu_card:
+                    size = round(gpu_extra.DOWNLOAD_BYTES / 1_000_000)
+                    label = f"Add NVIDIA parts ({size} MB download)…"
+        except Exception:  # noqa: BLE001 - Preferences must always open
+            pass
+        self.gpu_extra_button.setText(label)
+        self.gpu_extra_button.setVisible(bool(label))
+
+    def _gpu_extra(self):
+        import gpu_acceleration
+        import gpu_extra
+        if self._gpu_card:
+            from .gpu_extra_dialog import GpuExtraDialog
+            if GpuExtraDialog(self._gpu_card, self).exec() != QDialog.Accepted:
+                return
+        else:
+            if QMessageBox.question(
+                    self, "Remove the NVIDIA parts",
+                    "Remove the NVIDIA parts from this computer? SNAP SLAPPER "
+                    "will use the processor instead. Your photographs are not "
+                    "changed. You can add the parts again later.",
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No) != QMessageBox.Yes:
+                return
+            try:
+                gpu_extra.remove()
+            except (OSError, RuntimeError) as exc:
+                QMessageBox.warning(self, "Remove the NVIDIA parts",
+                                    f"They could not be removed.\n\n{exc}")
+                return
+        gpu_acceleration.look_again()
+        self.gpu_status.setText(gpu_acceleration.status()["label"])
+        self._show_gpu_extra()
 
     def _save(self):
         self._values.update({

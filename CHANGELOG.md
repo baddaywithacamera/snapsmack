@@ -15,6 +15,7 @@
 - **The question before a post names the folder too.** When your site is in a folder, such as example.com/alice, COLD SNAP, SMACK YOUR BATCH UP, UNZUCKER and SMACK YOUR MOUTH now show the folder as well as the domain. Nothing changes for a site at the top of its domain.
 - **GET YOUR SHIT SORTED 0.7.36.** With no local copy of a site's photos, it shows the shared photo library, and it loads the library without freezing the window. An empty Sort screen now says what to do. Labels and tick boxes no longer have a wrong background. (SS-1444, SS-1261, SS-1262) When two sites on one domain have folder names that differ only in capitals, it now always uses the one you asked for. (SS-2264)
 - **SMACK UP YOUR BACKUP, COLD SNAP and SMACK YOUR BATCH UP tell two sites apart when their folder names differ only in capitals.** SMACK UP YOUR BACKUP could treat the second one as already saved and not back it up. (SS-2264)
+- **SNAP SLAPPER 0.7.71: add NVIDIA support when you want it.** The small download can now use an NVIDIA card. Preferences offers a 170 MB extra when it finds a card, shows NVIDIA's licence first, tests the parts on your card before it uses them, and can remove them again. (SS-2259)
 - An update that cannot replace a file because the server is using it now keeps the old file instead of losing it. (SS-2231)
 - SMACK CENTRAL: the sign-in lock after five wrong passwords lasts 15 minutes whatever time zones the server uses. (SS-2228)
 - PROTECT YOUR PACKAGE no longer refuses a stable release over tables that are not missing. (SS-2232)

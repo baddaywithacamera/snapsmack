@@ -272,6 +272,16 @@ TOPICS = [
      "Custom filters and adjustments are checkpoints, "
      "not falsely labelled as native Photoshop adjustments. The original remains "
      "unchanged."),
+    ("Using an NVIDIA card",
+     "An NVIDIA card makes changes to large photographs faster. The pictures "
+     "come out the same. Some copies of SNAP SLAPPER have this built in. In "
+     "the others, open Preferences. If the computer has an NVIDIA card, there "
+     "is an Add NVIDIA parts button. The download is 170 MB and uses about "
+     "340 MB on the disk. SNAP SLAPPER shows NVIDIA's licence first, tests the "
+     "parts on your card, and adds them only if they work. Getting the card "
+     "ready can take a minute.\n\n"
+     "The same place has a button to remove them. If they are in use, they go "
+     "the next time SNAP SLAPPER starts."),
     ("Keyboard",
      "Standard: Ctrl+O open · Ctrl+S export · Ctrl+Z undo · Ctrl+Y redo · "
      "F1 this help.\n\n"
