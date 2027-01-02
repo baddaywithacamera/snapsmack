@@ -51,7 +51,7 @@ class StreamGuaranteeTests(unittest.TestCase):
         with patch.object(subprocess_limits.subprocess, "Popen", fake_popen), \
                 patch.object(subprocess_limits, "_assign_windows_job", lambda p, m: (None, None)), \
                 patch.object(subprocess_limits, "_trace", lambda ev, **f: traced.append((ev, f))):
-            result = subprocess_limits.stream([r"C:\x\python.exe", "runner.py", "--secret-path"],
+            result = subprocess_limits.stream([os.path.join("x", "python.exe"), "runner.py", "--secret-path"],
                                               timeout=5, memory_bytes=1, **kwargs)
         return seen, traced, result
 

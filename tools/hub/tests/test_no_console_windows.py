@@ -16,7 +16,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
+import pytest
+
 import subprocess_limits
+
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="console windows exist only on Windows")
 
 
 class _FakeProcess:

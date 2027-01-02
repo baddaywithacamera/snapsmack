@@ -51,6 +51,8 @@ def check(label, ok):
     print(('PASS ' if ok else 'FAIL ') + label)
     if not ok:
         _fails += 1
+        if __name__ != '__main__':
+            raise AssertionError(label)
 
 
 class _Recorder:
@@ -150,6 +152,10 @@ def main():
     check('the default recorder is record_enrichment',
           'recorder or record_enrichment' in
           open(os.path.join(SYBU, 'library_bridge.py'), encoding='utf-8').read())
+
+
+def test_every_check_here():
+    main()
 
 
 if __name__ == '__main__':

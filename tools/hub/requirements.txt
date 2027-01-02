@@ -6,3 +6,5 @@ OpenImageIO>=3.0,<4
 tifffile==2026.9.9
 PySide6==6.9.3
 psd-tools==1.18.0
+cryptography>=42.0.0        # the sealed key store in tools/_shared
+piexif>=1.1.3               # photo details, read and written by the tests

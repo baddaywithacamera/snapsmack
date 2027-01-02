@@ -3,12 +3,15 @@
 import os
 import sys
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 HUB = os.path.dirname(HERE)
 if HUB not in sys.path:
     sys.path.insert(0, HUB)
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="looks in Windows program folders")
 def test_windows_detection_finds_supported_editors(monkeypatch, tmp_path):
     from slapper_qt import external_edit
     program_files = tmp_path / "Program Files"

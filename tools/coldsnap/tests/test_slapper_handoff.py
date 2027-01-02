@@ -72,6 +72,10 @@ def main():
     print("PASS - stable return detected; both versions persisted; original unchanged")
 
 
+def test_every_check_here():
+    main()
+
+
 if __name__ == "__main__":
     main()
 

@@ -99,6 +99,8 @@ def check(label, ok):
     print(('PASS ' if ok else 'FAIL ') + label)
     if not ok:
         _fails += 1
+        if __name__ != '__main__':
+            raise AssertionError(label)
 
 
 def _images(ars):

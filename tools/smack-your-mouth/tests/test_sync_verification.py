@@ -56,6 +56,8 @@ def check(label, condition):
     print(('ok:   ' if condition else 'FAIL: ') + label)
     if not condition:
         _fails += 1
+        if __name__ != '__main__':
+            raise AssertionError(label)
 
 
 # ── doubles ────────────────────────────────────────────────────────────────

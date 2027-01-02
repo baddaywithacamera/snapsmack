@@ -164,6 +164,10 @@ def main():
     print("OK - crop, flip, reset, alpha, ICC and Remove GPS passed")
 
 
+def test_every_check_here():
+    main()
+
+
 if __name__ == "__main__":
     main()
 

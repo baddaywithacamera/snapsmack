@@ -277,7 +277,7 @@ class WorkerTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            registry = CapabilityRegistry(config)
+            registry = CapabilityRegistry(config, root / "history.sqlite3")
             self.assertEqual(registry.execute("apps.list", {})["apps"][0]["slug"], "test-app")
             self.assertEqual(registry.execute("apps.capabilities", {"app": "test-app"})["schema_version"], 1)
             with self.assertRaises(ValueError):

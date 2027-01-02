@@ -21,10 +21,14 @@ class _Response:
         }}
 
 
-if __name__ == "__main__":
+def test_publishing_policy_is_read():
     conn = P.SumnaConnection("https://example.test", "key")
     conn.session.get = lambda *args, **kwargs: _Response()
     policy = conn.publishing_policy()
     assert policy["download_link_required"] is True
     assert policy["download_default_mode"] == "all_posts"
+
+
+if __name__ == "__main__":
+    test_publishing_policy_is_read()
     print("OK — CMS publishing policy read")

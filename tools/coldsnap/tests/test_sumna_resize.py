@@ -92,5 +92,9 @@ def _checks():
     return n
 
 
+def test_every_check_here():
+    _checks()
+
+
 if __name__ == "__main__":
     print(f"OK — {_checks()} checks passed")
