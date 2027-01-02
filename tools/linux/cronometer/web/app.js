@@ -105,13 +105,14 @@ function paintCard(health) {
   summ.style.color = health.summary_colour;
 
   const rows = card.querySelectorAll(".job");
-  if (!health.online) {
+  const parked = health.overall === "parked";
+  if (!health.online || parked) {
     rows.forEach((row) => {
       row.querySelector(".job-dot").style.color = "#777777";
       row.querySelector(".job-state").textContent = "—";
       row.querySelector(".job-state").style.color = "#777777";
       row.querySelector(".job-age").textContent = "";
-      row.querySelector(".job-detail").textContent = "(site unreachable)";
+      row.querySelector(".job-detail").textContent = parked ? "(site parked)" : "(site unreachable)";
     });
     return;
   }

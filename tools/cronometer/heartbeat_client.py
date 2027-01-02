@@ -347,8 +347,12 @@ def probe(site: dict, timeout: int = 12) -> SiteHealth:
         except Exception:
             pass
 
-    sh.version = str(data.get('version') or '')
-    sh.jobs    = _jobs_from_heartbeat(data)
+    sh.version     = str(data.get('version') or '')
+    sh.maintenance = str(data.get('maintenance_mode') or '0') in ('1', 'true', 'True')
+    sh.site_mode   = str(data.get('site_mode') or '')
+    sh.post_count  = int(data.get('post_count') or 0)
+    sh.followers   = int(data.get('fediverse_followers') or data.get('smackverse_followers') or 0)
+    sh.jobs        = _jobs_from_heartbeat(data)
     return sh
 
 

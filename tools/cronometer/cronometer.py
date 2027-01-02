@@ -176,6 +176,7 @@ class App(tk.Tk):
         self._site_cards = {}          # url -> dict of widgets to update in place
         self._health_by_url = {}       # latest complete probe result for reports
         self._busy = False
+        self._reloaded = False         # the site list changed during a sweep
         self._pool = ThreadPoolExecutor(max_workers=6)
 
         self._apply_ttk_style()
@@ -216,6 +217,8 @@ class App(tk.Tk):
         self._make_button(actions, "COPY STATUS", self._copy_status,
                           kind="primary").pack(side="left", padx=(0, 8))
         self._make_button(actions, "RELOAD SITE LIST", self._reload_fleet).pack(side="left")
+        self._hide_btn = self._make_button(actions, "HIDE PARKED", self._toggle_hide_parked)
+        self._hide_btn.pack(side="left", padx=(8, 0))
         import snap_help
         _open_help = snap_help.bind_f1_tk(
             self, snap_help.TOOL_HELP_TOPICS["cronometer"], title="CRONOMETER — Help"
@@ -244,7 +247,8 @@ class App(tk.Tk):
                                    (hb.SEV_STALE, "STALE", FG_WARN),
                                    (hb.SEV_UNKNOWN, "UNKNOWN", FG_GREY),
                                    (hb.SEV_OK, "OK", FG_OK),
-                                   (hb.SEV_OFFLINE, "OFFLINE", FG_ERR)):
+                                   (hb.SEV_OFFLINE, "OFFLINE", FG_ERR),
+                                   (hb.SEV_PARKED, "PARKED", FG_DIM)):
             cell = tk.Frame(summary, bg=BG_CARD)
             cell.pack(side="left", padx=(14, 8), pady=8)
             value = tk.Label(cell, text="0", bg=BG_CARD, fg=colour,
@@ -324,6 +328,8 @@ class App(tk.Tk):
 
     def _reload_fleet(self):
         self._load_fleet()
+        # A sweep already running only knows the old list.
+        self._reloaded = self._busy
         self.after(150, self.refresh_all)
 
     def _rebuild_board(self):
@@ -388,6 +394,11 @@ class App(tk.Tk):
         details_btn = self._make_button(head, "DETAILS", lambda: None)
         details_btn.configure(padx=9, pady=3, font=FONT_SMALL)
         details_btn.pack(side="right", padx=(0, 6))
+        muted_now = site['url'] in self._muted
+        mute = self._make_button(head, "UNMUTE" if muted_now else "MUTE",
+                                 lambda s=site: self._toggle_mute(s))
+        mute.configure(padx=9, pady=3, font=FONT_SMALL)
+        mute.pack(side="right", padx=(0, 6))
         summary = tk.Label(head, text="not checked yet", bg=BG_CARD, fg=FG_DIM,
                            font=FONT_SMALL)
         summary.pack(side="right", padx=(0, 12))
@@ -439,8 +450,8 @@ class App(tk.Tk):
         details_btn.configure(command=toggle_details)
 
         return {
-            'dot': dot, 'ver': ver, 'summary': summary,
-            'recheck': recheck, 'job_rows': job_rows, 'severity': hb.SEV_UNKNOWN,
+            'dot': dot, 'ver': ver, 'mode': mode, 'summary': summary,
+            'recheck': recheck, 'mute': mute, 'wrap': wrap, 'job_rows': job_rows, 'severity': hb.SEV_UNKNOWN,
         }
 
     # ------------------------------------------------------------------
@@ -605,6 +616,10 @@ class App(tk.Tk):
 
     def _sweep_finished(self, total: int):
         self._set_busy(False)
+        if self._reloaded:
+            self._reloaded = False
+            self.refresh_all()
+            return
         # Now that every verdict is in, collapse parked/muted cards if hiding is on.
         self._apply_visibility()
         # Every card's dot is already painted by _render_site; roll them up to one
@@ -667,14 +682,24 @@ class App(tk.Tk):
         if not hasattr(self, '_fleet_summary'):
             return
         counts = {key: 0 for key in (hb.SEV_FAILED, hb.SEV_STALE,
-                                     hb.SEV_UNKNOWN, hb.SEV_OK, hb.SEV_OFFLINE)}
+                                     hb.SEV_UNKNOWN, hb.SEV_OK, hb.SEV_OFFLINE,
+                                     hb.SEV_PARKED)}
         for card in self._site_cards.values():
             severity = card.get('severity', hb.SEV_UNKNOWN)
+            if severity == SEV_MUTED:
+                severity = hb.SEV_PARKED   # muted sites roll up under PARKED (ignored)
             counts[severity] = counts.get(severity, 0) + 1
         self._fleet_summary['sites'].configure(text=str(len(self._site_cards)))
         for key, label in self._fleet_summary.items():
             if key != 'sites':
                 label.configure(text=str(counts.get(key, 0)))
+        # Re-apply hide/show for parked+muted cards once a card's verdict is known.
+        # Skipped mid-sweep (self._busy) to avoid re-packing on every render; the
+        # sweep's completion applies it once.
+        if not self._busy:
+            self._apply_visibility()
+        else:
+            self._update_hide_btn()
 
     # ------------------------------------------------------------------
     def _set_busy(self, busy: bool):
