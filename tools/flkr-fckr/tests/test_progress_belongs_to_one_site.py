@@ -34,6 +34,9 @@ class Site:
         self.base_url, self.takes = url, takes
         self.photos, self.collections, self.covers = [], {}, {}
 
+    def knows_repeat_comments(self):
+        return True
+
     def create_or_get_album(self, name, *_a):
         return {'Trip': 5}.get(name, 9)
 
@@ -161,6 +164,108 @@ def test_carrying_on_keeps_earlier_photos_in_the_collections_and_covers(session)
     assert [fid for fid, _s in site.photos] == ['3']
     assert site.collections == {'Most Viewed': [1, 2, 3], 'Most Liked': [3, 2, 1]}
     assert site.covers == {5: '1'}
+
+
+def refusal(code):
+    return poster.requests.HTTPError(str(code), response=types.SimpleNamespace(status_code=code))
+
+
+@pytest.mark.parametrize('trouble', [refusal(403), refusal(500), poster.requests.ConnectionError('gone'), None])
+def test_comments_that_did_not_arrive_are_sent_when_carrying_on(session, trouble):
+    session.parse_result.photos[0].comments = [
+        {'text': text, 'date': date} for text, date in
+        (('first', '2009-01-01'), ('second', '2009-01-02'), ('undated', ''))]
+    site = Site('https://host.test/one')
+    arrived, working = [], []
+
+    def import_comment(*, image_id, comment_text, **_k):
+        if comment_text == 'second' and not working:
+            if trouble:
+                raise trouble
+            return False
+        arrived.append((image_id, comment_text))
+        return True
+    site.import_comment = import_comment
+    run(session, site)
+    assert arrived == [(1, 'first'), (1, 'undated')]
+    assert ImportCheckpoint.load().progress()['comments_due'] == 1
+    working.append(True)
+    run(session, site)
+    assert arrived.count((1, 'second')) == 1
+    assert arrived.count((1, 'first')) == 1         # an older site would keep a second copy
+    assert arrived.count((1, 'undated')) == 1       # the site cannot tell a second copy of this one
+    assert len(site.photos) == 3
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+def test_a_site_too_old_or_unknown_is_never_sent_a_comment_again(session):
+    session.parse_result.photos[0].comments = [{'text': 'x', 'date': '2009-01-01'}]
+    site = Site('https://host.test/one')
+    asked = []
+
+    def import_comment(**_k):
+        asked.append(1)
+        raise refusal(500)
+    site.import_comment, site.knows_repeat_comments = import_comment, lambda: False
+    run(session, site)
+    assert asked == [1]
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+BASE_CSS = '<link rel="stylesheet" href="https://host.test/one/assets/css/public-base.css?v=%s">'
+
+
+@pytest.mark.parametrize('page,known', [
+    (BASE_CSS % '0.7.542', True), (BASE_CSS % '0.7.1055D', True), (BASE_CSS % '0.7.541D', False),
+    (BASE_CSS % '0.7.1055D' + BASE_CSS % '0.7.400', False),
+    ('<link rel="stylesheet" href="https://host.test/one/skins/x/style.css?v=0.9.0">', False),
+    ('<h1>Down for maintenance</h1>', False), (None, False)])
+def test_the_site_says_which_version_it_runs(monkeypatch, page, known):
+    def get(url, **kwargs):
+        assert url == 'https://host.test/one/' and 'Authorization' not in kwargs['headers']
+        if page is None:
+            raise poster.requests.ConnectionError('gone')
+        return types.SimpleNamespace(text=page)
+    monkeypatch.setattr(poster.requests, 'get', get)
+    assert poster.FlkrDckrClient('https://host.test/one/', 'k').knows_repeat_comments() is known
+
+
+@pytest.mark.parametrize('name', ['core/meta.php', 'index.php'])
+def test_the_site_still_prints_its_version_there(name):
+    """Older skins get the link from core/meta.php, newer ones from index.php."""
+    page = (APP.parents[1] / name).read_text(encoding='utf-8')
+    link = page.index("assets/css/public-base.css", page.find("$_base_style_url = ") + 1)
+    assert '?v=' in page[link:link + 120] and 'SNAPSMACK_VERSION_SHORT' in page[link:link + 120]
+
+
+def test_comments_never_sent_go_when_carrying_on_even_without_a_date(session):
+    """The program closed between two comments: the later ones were never sent."""
+    session.parse_result.photos[0].comments = [{'text': text, 'date': ''} for text in ('one', 'two', 'three')]
+    site = Site('https://host.test/one')
+    asked = []
+
+    def import_comment(*, comment_text, **_k):
+        asked.append(comment_text)
+        if asked == ['one', 'two']:
+            raise SystemExit                        # the site may have kept this one
+        return True
+    site.import_comment = import_comment
+    run(session, site)
+    assert asked == ['one', 'two']                  # the import thread ended here
+    run(session, site)
+    assert asked == ['one', 'two', 'three']
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+def test_a_comment_the_site_will_never_take_does_not_hold_the_import_open(session):
+    session.parse_result.photos[0].comments = [{'text': 'x', 'date': '2009-01-01'}]
+    site = Site('https://host.test/one')
+
+    def import_comment(**_k):
+        raise refusal(409)
+    site.import_comment = import_comment
+    run(session, site)
+    assert not os.path.isfile(ImportCheckpoint.path_for())
 
 
 def test_the_linux_window_calls_nothing_that_does_not_exist():

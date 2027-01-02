@@ -16,9 +16,11 @@ Forked from tools/unzucker/poster.py. Key differences:
 # Missing or different = truncated/corrupted. Restore before saving.
 
 
+import functools
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
@@ -366,6 +368,19 @@ class FlkrDckrClient:
     # Comments
     # ------------------------------------------------------------------
 
+    def knows_repeat_comments(self) -> bool:
+        """True if the site says it runs 0.7.542 or newer, the first version that
+        keeps one copy of a comment sent twice. Read from its public page, where the
+        site's own styles and scripts carry the version; not every skin prints the
+        generator tag. Older, unknown or unreachable is False."""
+        try:
+            page = requests.get(self.base_url + '/', timeout=15, headers={
+                'User-Agent': self._session.headers.get('User-Agent', '')}).text
+        except requests.RequestException:
+            return False
+        found = re.findall(r'/assets/(?:css|js)/[\w.-]+\?v=(\d+)\.(\d+)\.(\d+)', page)
+        return bool(found) and min(tuple(map(int, v)) for v in found) >= (0, 7, 542)
+
     def import_comment(self, image_id: int, author_name: str, author_url: str,
                        comment_text: str, comment_date: str) -> bool:
         """
@@ -403,6 +418,44 @@ def _in_peak(peak_start: int, peak_end: int) -> bool:
     return h >= peak_start or h < peak_end
 
 
+def _send_comments(client, photo, image_id: int, checkpoint, can_repeat: bool) -> None:
+    """Send a photo's Flickr comments. Any that did not arrive but still could
+    leave the photo due, and carrying on sends only those. The site cannot tell
+    a second copy of a comment without a date, so that one is recorded before it
+    goes and is never sent twice. `can_repeat` False: nothing is sent again."""
+    import hashlib
+    posted, due = 0, False
+    sent = checkpoint.comments_sent(photo.flickr_id)
+    for cm in photo.comments:
+        mark = hashlib.sha256(repr([cm.get(k, '') for k in ('author_name', 'date', 'text')]).encode()).hexdigest()[:16]
+        if mark in sent:
+            continue
+        if not cm.get('date'):
+            checkpoint.record_comment_sent(photo.flickr_id, mark)
+        try:
+            if client.import_comment(
+                image_id=image_id,
+                author_name=cm.get('author_name', ''),
+                author_url=cm.get('author_url', ''),
+                comment_text=cm.get('text', ''),
+                comment_date=cm.get('date', ''),
+            ):
+                posted += 1
+                if cm.get('date'):
+                    checkpoint.record_comment_sent(photo.flickr_id, mark)
+                continue
+            final = False
+        except Exception as ce:
+            log.warning(f"Comment import failed for {photo.flickr_id}: {ce}")
+            code = getattr(getattr(ce, 'response', None), 'status_code', 0)
+            final = code in (400, 404, 409, 413, 422)      # the site will never take this one
+        due = due or not (final or not cm.get('date'))
+    if posted:
+        log.info(f"Imported {posted} comment(s) for {photo.flickr_id}")
+    if not due or not can_repeat:
+        checkpoint.record_comments_done(photo.flickr_id)
+
+
 def run_import(
     client:           FlkrDckrClient,
     photos:           list,              # List[ParsedPhoto] from flickr_parser
@@ -437,6 +490,7 @@ def run_import(
     import os
     from image_prep import prepare
 
+    can_repeat   = functools.lru_cache(None)(client.knows_repeat_comments)   # asked once, if needed
     already_done = checkpoint.already_imported()
     results      = []
     cover_map: Dict[int, str] = {}   # snap album_id → cover Flickr photo ID
@@ -495,6 +549,8 @@ def run_import(
                 duplicate=True,
             )
             results.append(result)
+            if checkpoint.comments_due(photo.flickr_id) and can_repeat():
+                _send_comments(client, photo, result.image_id, checkpoint, True)
             # The best-of collections are rebuilt from scratch and the covers set
             # once at the end, so a photo from an earlier run still counts.
             if result.image_id:
@@ -620,29 +676,15 @@ def run_import(
             )
 
             if result.success:
-                checkpoint.record_imported(photo.flickr_id, result.image_id)
+                # Only a fresh import sends comments, so a re-run does not double them.
+                comments = bool(photo.comments and result.image_id and not result.duplicate)
+                checkpoint.record_imported(photo.flickr_id, result.image_id, comments and can_repeat())
                 if result.image_id:
                     best_of.append((result.image_id, photo.count_views, photo.count_faves))
                 if not result.duplicate:
                     log.info(f"Imported {photo.flickr_id} ({fname}) → image_id={result.image_id}")
-                    # Import this photo's Flickr comments (best-effort; only on a
-                    # fresh import so re-runs don't duplicate them).
-                    if result.image_id and photo.comments:
-                        posted = 0
-                        for cm in photo.comments:
-                            try:
-                                if client.import_comment(
-                                    image_id=result.image_id,
-                                    author_name=cm.get('author_name', ''),
-                                    author_url=cm.get('author_url', ''),
-                                    comment_text=cm.get('text', ''),
-                                    comment_date=cm.get('date', ''),
-                                ):
-                                    posted += 1
-                            except Exception as ce:
-                                log.warning(f"Comment import failed for {photo.flickr_id}: {ce}")
-                        if posted:
-                            log.info(f"Imported {posted} comment(s) for {photo.flickr_id}")
+                    if comments:
+                        _send_comments(client, photo, result.image_id, checkpoint, can_repeat())
                 else:
                     log.debug(f"Duplicate skipped: {photo.flickr_id}")
             else:
