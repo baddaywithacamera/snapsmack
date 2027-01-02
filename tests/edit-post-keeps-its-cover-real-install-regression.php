@@ -265,6 +265,20 @@ ROUTER);
     $check('new post: with no photo, nothing is sent and it says so', str_contains($r['said'][0]['status'], 'Choose an image first') && $r['said'][0]['tags'] === '', json_encode($r['said']));
     $check('new post: the first photo is read', $near($r['ai'][0] ?? ['red' => 0, 'name' => ''], 200, 'wide.jpg') && $r['said'][1]['tags'] === '#photo1', json_encode([$r['ai'], $r['said']]));
     $check('new post: another photo moved to the front is read instead', count($r['ai']) === 2 && $near($r['ai'][1], 130, 'other.jpg') && $r['said'][2]['tags'] === '#photo2', json_encode([$r['ai'], $r['said']]));
+    // The photo changes while the AI is still reading the one before it.
+    foreach ([
+        'new post'     => ['gram', 'stage:wide.jpg', 'stage:other.jpg', 'slow', 'caption', 'first:1', 'ai', 'answer'],
+        'single photo' => ['solo', 'choose:wide.jpg', 'slow', 'caption', 'choose:other.jpg', 'ai', 'answer'],
+    ] as $where => $steps) {
+        $set(['site_mode' => $where === 'single photo' ? 'photoblog' : 'carousel']);
+        $r = $edit($only, $steps);
+        $check("{$where}: each photo is read for itself", count($r['ai']) === 2 && $near($r['ai'][0], 200, 'wide.jpg') && $near($r['ai'][1], 130, 'other.jpg'), json_encode($r['ai']));
+        $check("{$where}: the late answer about the first photo is not used", $r['fields']['caption'] === '' && $r['fields']['tags'] === '#photo2'
+            && str_contains($r['fields']['status'], 'The photo changed.'), json_encode($r['fields']));
+    }
+    $set(['site_mode' => 'carousel']);
+    $r = $edit($only, ['gram', 'stage:wide.jpg', 'slow', 'caption', 'answer', 'ai']);
+    $check('two buttons for one photo still make one request', count($r['ai']) === 1 && $r['fields']['caption'] === 'words1' && $r['said'][0]['tags'] === '#photo1', json_encode([$r['ai'], $r['fields']]));
     $check('no page error on either page', $r['errors'] === [], json_encode($r['errors']));
 } catch (Throwable $e) {
     $check('the fixture site ran', false, $e->getMessage());

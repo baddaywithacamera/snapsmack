@@ -29,8 +29,8 @@
     // The single cached vision result for the current image, and an in-flight
     // promise so concurrent clicks share ONE request (never double-bill).
     var visionCache = null;
-    var visionCacheFor = '';    // the page photo that reading was of
-    var visionInFlight = null;
+    var visionCacheFor = '';    // the photo that reading was of
+    var visionInFlight = {};    // photo => the one request reading it
 
     var fieldMap = {
         title: {
@@ -136,9 +136,18 @@
         try { return String(window.snapsmackAiImageName() || ''); } catch (e) { return ''; }
     }
 
-    // A reading of one photo must not fill in another's words (SS-1814).
+    // Which photo the buttons would read now. A reading of one photo must not
+    // fill in another's words, whether it is kept or still on its way (SS-1814).
+    function currentPhoto() {
+        var fileInput = document.getElementById('post-file-input');
+        var file = fileInput && fileInput.files && fileInput.files[0];
+        if (file) return 'file:' + [file.name, file.size, file.lastModified].join('|');
+        var vb = document.getElementById('btn-ai-vision');
+        return (vb && vb.getAttribute('data-image-url')) || pageImageUrl();
+    }
+
     function haveReading() {
-        return Boolean(visionCache) && visionCacheFor === pageImageUrl();
+        return Boolean(visionCache) && visionCacheFor === currentPhoto();
     }
 
     // The image's file name (new post: the chosen file; edit page: the stored
@@ -171,30 +180,36 @@
     // share the same in-flight promise so a burst of clicks makes ONE request.
     function ensureVisionCache(force) {
         if (!force && haveReading()) return Promise.resolve(visionCache);
-        if (visionInFlight) return visionInFlight;
-        var source = pageImageUrl();
-        visionInFlight = currentImageDataUrl().then(function (dataUrl) {
+        var photo = currentPhoto();
+        var name = currentImageName();
+        if (visionInFlight[photo]) return visionInFlight[photo];
+        visionInFlight[photo] = currentImageDataUrl().then(function (dataUrl) {
             if (!dataUrl) {
                 var noimg = new Error('no-image');
                 noimg._friendly = 'Choose an image first — vision reads the photo itself.';
                 throw noimg;
             }
-            return request({ mode: 'vision', image: dataUrl, filename: currentImageName() });
+            return request({ mode: 'vision', image: dataUrl, filename: name });
         }).then(function (result) {
-            visionInFlight = null;
+            delete visionInFlight[photo];
+            if (photo !== currentPhoto()) {
+                var moved = new Error('photo-changed');
+                moved._friendly = 'The photo changed. Press again to read this one.';
+                throw moved;
+            }
             if (!result || !result.ok) {
                 var e = new Error('vision-failed');
                 e._friendly = (result && result.error) || 'Vision enrichment failed.';
                 throw e;
             }
             visionCache = result;
-            visionCacheFor = source;
+            visionCacheFor = photo;
             return result;
         }).catch(function (e) {
-            visionInFlight = null;
+            delete visionInFlight[photo];
             throw e;
         });
-        return visionInFlight;
+        return visionInFlight[photo];
     }
 
     function clearVisionCache() {

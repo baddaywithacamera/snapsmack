@@ -8,6 +8,8 @@
 //   node edit-post-photos-harness.cjs <base-url> <photo-id> <width> <folder> <step>...
 //   steps: remove:N  add:FILE  front:N  move:N,M  cover (says which card shows it)  measure  save
 //          gram (the new-post page)  stage:FILE  first:N  ai (the AI hashtags button)
+//          solo (the single-photo page)  choose:FILE
+//          slow (the next AI answer waits)  caption (press its AI button)  answer (let it come)
 const path = require('path');
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
 
@@ -36,6 +38,8 @@ const measure = (page) => page.evaluate(() => ({
   // The site's AI address is answered here, so nothing reaches a provider.
   // Each answer says which photo was sent, by its colour and its name.
   result.ai = [];
+  let slow = false; let release = () => {};
+  const spark = (field) => page.locator(`.ss-ai-field:has(${field}) .ss-ai-spark, ${field} ~ .ss-ai-spark`).first();
   await page.route('**/smack-ai-assist.php*', async (route) => {
     const form = route.request().postData() || '';
     const field = (name) => (new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(form) || [])[1] || '';
@@ -46,7 +50,9 @@ const measure = (page) => page.evaluate(() => ({
       return c.getContext('2d').getImageData(0, 0, 1, 1).data[0];
     }, field('image'));
     result.ai.push({ red, name: field('filename') });
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, tags: `#photo${result.ai.length}` }) });
+    const nth = result.ai.length;
+    if (slow) { slow = false; await new Promise((go) => { release = go; }); }
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, tags: `#photo${nth}`, caption: `words${nth}` }) });
   });
   try {
     await page.goto(base + 'fixture-sign-in.php');
@@ -85,13 +91,29 @@ const measure = (page) => page.evaluate(() => ({
       } else if (what === 'first') {
         for (let n = +value; n > 0; n--) await page.locator('#gp-strip .cp-strip-item').nth(n).locator('[data-move="-1"]').click();
       } else if (what === 'ai') {
-        const button = page.locator('.ss-ai-field:has(input[name="tags"]) .ss-ai-spark, input[name="tags"] ~ .ss-ai-spark').first();
+        const button = spark('input[name="tags"]');
         await button.click();
-        await page.waitForFunction(() => !document.querySelector('.ss-ai-spark.is-working'));
+        await page.waitForFunction((b) => !b.classList.contains('is-working'), await button.elementHandle());
         (result.said ||= []).push(await page.evaluate(() => ({
           tags: document.querySelector('input[name="tags"]').value,
           status: [...document.querySelectorAll('.ss-ai-spark-status')].map((e) => e.textContent).join(''),
         })));
+      } else if (what === 'solo') {
+        await page.goto(`${base}smack-post-solo.php`);
+        await page.waitForSelector('#post-file-input', { state: 'attached' });
+      } else if (what === 'choose') await page.setInputFiles('#post-file-input', path.join(folder, value));
+      else if (what === 'slow') slow = true;
+      else if (what === 'caption') {
+        const sent = result.ai.length;
+        await spark('textarea[name="desc"]').click();
+        for (let i = 0; i < 100 && result.ai.length === sent; i++) await page.waitForTimeout(50);
+      } else if (what === 'answer') {
+        release();
+        await page.waitForFunction(() => !document.querySelector('.ss-ai-spark.is-working'));
+        result.fields = await page.evaluate(() => ({
+          caption: document.querySelector('textarea[name="desc"]').value, tags: document.querySelector('input[name="tags"]').value,
+          status: [...document.querySelectorAll('.ss-ai-spark-status')].map((e) => e.textContent).join(''),
+        }));
       } else if (what === 'measure') result.measured = await measure(page);
       else if (what === 'save') await Promise.all([page.waitForNavigation(), page.click('.master-update-btn')]);
     }

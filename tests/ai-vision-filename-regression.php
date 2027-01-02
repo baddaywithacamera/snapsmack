@@ -27,6 +27,6 @@ av_check('VISION FILL layers the saved site prompt over the contract', strpos($a
 $gyss = file_get_contents(__DIR__ . '/../core/gyss-api.php');
 av_check('GYSS server enrichment binds the stored file name', strpos($gyss, "snap_ai_prompt_with_filename(\$prompt . \$contract, (string)\$image['img_file'])") !== false);
 $js = file_get_contents(__DIR__ . '/../assets/js/ss-engine-ai-enrichment.js');
-av_check('browser sends the filename with the picture', strpos($js, "filename: currentImageName()") !== false);
+av_check('browser sends the filename with the picture', strpos($js, "var name = currentImageName()") !== false && strpos($js, "filename: name") !== false);
 echo "PASS: vision enrichment carries the filename\n";
 // ===== SNAPSMACK EOF =====
