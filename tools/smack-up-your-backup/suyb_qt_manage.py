@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 )
 
 import cloud_client
+import profile_manager
 import sync_manager
 try:
     import snap_backup_marks  # SS-1758: SUYB marks; DRIVE BY deletes
@@ -435,7 +436,7 @@ class ManagePage(QWidget):
         """Where the list should come from: a bucket, or the selected site's cloud."""
         source = self.selected_source()
         if source.get("kind") == "profile":
-            return source.get("label"), (self.window.current_profile or {}).get("name", "")
+            return source.get("label"), self._site()
         return source.get("label"), ""
 
     def _reload_if_site_changed(self):
@@ -609,8 +610,8 @@ class ManagePage(QWidget):
         self.progress.setVisible(True); self.progress.setValue(max(0, min(100, int(pct))))
         set_status(self.status_lbl, text, "warn")
 
-    def _site_name(self):
-        return str((self.window.current_profile or {}).get("name", "") or "")
+    def _site(self):
+        return profile_manager.which_site(self.window.current_profile)
 
     def _default_folder(self):
         folder = str((self.window.current_profile or {}).get("backup_dir", "") or "")
@@ -697,7 +698,7 @@ class ManagePage(QWidget):
             QMessageBox.critical(self, "No cloud", "Could not open the cloud source to download from.")
             return
         self._set_busy(True)
-        asked_for = self._site_name()
+        asked_for = self._site()
         count = len(jobs)
         self._progress(0, f"Downloading {count} backup(s)…")
 
@@ -735,12 +736,14 @@ class ManagePage(QWidget):
                 where = done[0] if count == 1 else os.path.dirname(done[0])
                 set_status(self.status_lbl, f"Downloaded {len(done)} backup(s) to {where}", "good")
             if restore_after and done and not errors:
-                if self._site_name() != asked_for:
+                if self._site() != asked_for:
                     # Restore works on the site shown now, and this package was
                     # picked for the one shown before.
                     set_status(self.status_lbl,
                                f"Downloaded to {done[0]}. Not opened in Restore because you "
-                               f"switched sites: it was picked for {asked_for or 'no site'}.", "warn")
+                               f"switched sites: it was picked for "
+                               f"{' — '.join(part for part in asked_for if part) or 'no site'}.",
+                               "warn")
                 elif self._listening("restoreRequested(QString)"):
                     self.restoreRequested.emit(done[0])
                 else:

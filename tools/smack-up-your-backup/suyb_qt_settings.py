@@ -325,6 +325,7 @@ class SettingsPage(QWidget):
         self.window_ref = window
         self._relay = Relay(self)
         self._profile_name = ""
+        self._site = profile_manager.which_site(None)
         self._ai_checked = False
         self._applied_sched_time = None
         self._edits = {}
@@ -632,7 +633,9 @@ class SettingsPage(QWidget):
         for widget in (self.site_card, self.method_card):
             widget.setEnabled(has)
         self.pull_btn.setEnabled(has)
-        if (profile or {}).get("name", "") != self._profile_name:
+        site = profile_manager.which_site(profile)
+        if site != self._site:
+            self._site = site
             # These lines are about the site that was shown before.
             self.conn_status.setText("")
             self.disc_status.setText("")
@@ -770,10 +773,10 @@ class SettingsPage(QWidget):
 
     def _reporter(self, status):
         """Write a late answer only while the site it is about is still shown."""
-        name = self._profile_name
+        site = self._site
 
         def report(text):
-            if self._profile_name == name:
+            if self._site == site:
                 _status(status, text)
         return report
 
@@ -1328,6 +1331,7 @@ class SettingsPage(QWidget):
                   "Fill in the site URL and admin sign-in first, then save the site.")
             return
         slug = profile.get("login_slug", "snap-in")
+        site = self._site
         _status(self.disc_status, "Connecting to blog…")
 
         def work():
@@ -1341,7 +1345,7 @@ class SettingsPage(QWidget):
         def done(data):
             # The answer fills this page's fields, and Save would store them under
             # whichever site is shown.
-            if self._profile_name == name:
+            if self._site == site:
                 self._apply_cloud_config(data)
 
         report = self._reporter(self.disc_status)

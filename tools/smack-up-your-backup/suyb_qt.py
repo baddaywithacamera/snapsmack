@@ -588,7 +588,7 @@ class SuybWindow(QMainWindow):
         self._profile_changed(self.profile_combo.currentText())
 
     def _profile_changed(self, name):
-        previous = (self.current_profile or {}).get("name", "")
+        previous = profile_manager.which_site(self.current_profile)
         self.current_profile = profile_manager.load_profile(name) if name else None
         self.selected_profile_names = [name] if name else []
         p = self.current_profile or {}
@@ -602,7 +602,7 @@ class SuybWindow(QMainWindow):
         self._cloud_file_id = ""
         self._cloud_restore_provider = ""
         self.cloud_choice.setText("No package selected")
-        if name != previous:
+        if profile_manager.which_site(self.current_profile) != previous:
             # Like the cloud package above: a backup chosen for one site must not
             # still be chosen when another site is the one being restored.
             for chosen in (self.restore_path, self.kit_path, self.media_path):

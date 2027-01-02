@@ -90,6 +90,37 @@ def window(sites, monkeypatch):
     shown.hide()
 
 
+def _new_address(window):
+    """Save another address under the same name, as the Connection page does."""
+    window.url_edit.setText("https://example.test/One")     # the folder's case matters
+    window._save_profile()
+    assert window.current_profile["name"] == "one"
+    assert profile_manager.load_profile("one")["site_url"] == "https://example.test/One"
+
+
+def _other_site(window):
+    window.profile_combo.setCurrentText("two")
+
+
+def test_a_new_address_under_the_same_name_is_another_site(window, sites, monkeypatch):
+    window.key_edit.setText("key-one")
+    for edit in (window.restore_path, window.kit_path, window.media_path):
+        edit.setText(str(sites))
+    window._save_profile()                 # nothing changed: the choices stay
+    assert window.restore_path.text() == str(sites)
+    later = Later()
+    monkeypatch.setattr(settings_mod, "run_in_thread", later)
+    page = window.settings_page
+    page.refresh()
+    later.jobs.clear()
+    page._pull_cloud_config()
+    _new_address(window)
+    later.answer(0, {"cloud_config": {"provider": "google_drive", "folder_id": "folder-of-old"}})
+    assert page._edits["cloud_folder_id"].text() == "folder-one"
+    assert [edit.text() for edit in
+            (window.restore_path, window.kit_path, window.media_path)] == ["", "", ""]
+
+
 def test_pulled_cloud_settings_are_not_put_in_another_site(window, monkeypatch):
     later = Later()
     monkeypatch.setattr(settings_mod, "run_in_thread", later)
@@ -245,7 +276,7 @@ def test_a_backup_list_is_read_again_when_the_site_changed(window, monkeypatch):
     assert [backup["id"] for backup in page.visible_backups()] == ["two"]
 
 
-@pytest.mark.parametrize("switched", [True, False])
+@pytest.mark.parametrize("switched", [_other_site, _new_address, None])
 def test_a_downloaded_package_is_not_handed_to_another_site(window, sites, monkeypatch, switched):
     later = Later()
     monkeypatch.setattr(manage, "run_in_thread", later)
@@ -258,12 +289,12 @@ def test_a_downloaded_package_is_not_handed_to_another_site(window, sites, monke
     package.write_bytes(b"package")
     page._start_download([({"id": "1", "name": "one.zip"}, str(package))], restore_after=True)
     if switched:
-        window.profile_combo.setCurrentText("two")
+        switched(window)
     later.answer(0, ([str(package)], []))
     assert package.read_bytes() == b"package"
     assert window.restore_path.text() == ("" if switched else str(package))
     if switched:
-        assert "picked for one" in page.status_lbl.text()
+        assert "picked for one — example.test/one" in page.status_lbl.text()
         assert str(package) in page.status_lbl.text()
     else:
         assert window.src_local.isChecked()
