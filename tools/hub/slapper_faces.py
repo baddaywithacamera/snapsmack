@@ -202,6 +202,30 @@ def cosine(a, b):
 
 
 # --- store ------------------------------------------------------------------
+def path_follower(changes):
+    """A function giving the new path of anything in ``changes`` [(old, new), ...].
+
+    A folder carries everything inside it. Other paths come back unchanged.
+    """
+    pairs = [(os.path.abspath(source), os.path.abspath(target))
+             for source, target in changes]
+    exact = {os.path.normcase(source): target for source, target in pairs}
+
+    def follow(path):
+        absolute = os.path.abspath(path)
+        key = os.path.normcase(absolute)
+        if key in exact:
+            return exact[key]
+        parent = os.path.dirname(key)
+        while parent != os.path.dirname(parent):
+            if parent in exact:
+                return exact[parent] + absolute[len(parent):]
+            parent = os.path.dirname(parent)
+        return path
+
+    return follow
+
+
 class FaceStore:
     """faces.json: per-photo faces + per-person centroids. Pure data, no UI.
 
@@ -263,9 +287,15 @@ class FaceStore:
         self.photos.pop(self.key(path), None)
 
     def move_path(self, source, target):
-        old, new = self.key(source), self.key(target)
-        if old in self.photos:
-            self.photos[new] = self.photos.pop(old)
+        return self.move_paths([(source, target)])
+
+    def move_paths(self, changes):
+        """Follow moved photographs, or every photograph in a moved folder."""
+        follow = path_follower(changes)
+        moved = [key for key in list(self.photos) if follow(key) != key]
+        rows = [(self.key(follow(key)), self.photos.pop(key)) for key in moved]
+        self.photos.update(rows)
+        return bool(rows)
 
     # -- queries ----------------------------------------------------------
     def faces(self):
