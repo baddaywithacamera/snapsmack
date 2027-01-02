@@ -107,6 +107,8 @@ async function main(){
                 if(!['post','archive','landing','page'].includes(view)||![390,768,1280].includes(width))throw Error('Unsupported preview view or width');
                 await page.evaluate(({view,width})=>{OhSnapPreview.switchView(view);const frame=document.querySelector('#preview-frame');frame.style.width=width+'px';frame.style.height='1000px';},{view,width});
                 await page.waitForFunction(()=>document.querySelector('#preview-frame').contentDocument?.querySelector('[data-preview-site]'));
+                // The preview's width is animated: take the picture once it has arrived.
+                await page.waitForFunction(w=>document.querySelector('#preview-frame').getBoundingClientRect().width===w,width);
                 fs.mkdirSync(path.dirname(path.resolve(opts.output)),{recursive:true});
                 await page.locator('#preview-frame').screenshot({path:opts.output,type:'png'});data={output:path.resolve(opts.output),view,width};
             }else if(command==='export'){
