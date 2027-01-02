@@ -211,6 +211,9 @@ def save_connection(url, api_key):
     except Exception as e:
         return {"ok": False, "message": "Save failed: %s" % e}
     _host._config = cfg
+    if cfg.get("vault_warning"):
+        # The key works until the program closes; the Windows panel says the same.
+        return {"ok": True, "message": "Key not remembered: " + cfg["vault_warning"]}
     return {"ok": True, "message": "Saved. Connection ready."}
 
 
