@@ -779,6 +779,13 @@ def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dic
     return data
 
 
+def see_through(image) -> bool:
+    """Whether any of it can be clear. Pillow 10.0, the oldest allowed, can't say."""
+    palette = getattr(image, 'palette', None)
+    return (image.mode in ('LA', 'La', 'PA', 'RGBA', 'RGBa') or 'transparency' in image.info
+            or image.mode == 'P' and palette is not None and palette.mode.endswith('A'))
+
+
 def _sharpened(img, choice: str):
     """A photograph that was just made smaller, sharpened as its site asks: off,
     low, medium, or auto, which is low. See-through areas are not touched."""
@@ -826,7 +833,7 @@ def _gram_file(path: str, size: dict) -> str:
             return path
         # WebP stays WebP, and a see-through PNG stays a PNG. A plain PNG becomes
         # a JPEG, as in COLD SNAP, and the queue says so.
-        clear = photo.has_transparency_data
+        clear = see_through(photo)
         kind = 'WEBP' if photo.format == 'WEBP' else 'PNG' if clear else 'JPEG'
         mode = 'RGBA' if clear and kind != 'JPEG' else 'L' if photo.mode == 'L' else 'RGB'
         # The camera's turn tag is left as it was, and so are the pixels.

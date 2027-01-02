@@ -267,7 +267,7 @@ class Engine:
                 with Image.open(path) as img:
                     w, h = img.size
                     turned = img.getexif().get(274, 1) in (5, 6, 7, 8)
-                    state['_plain_png'] = img.format == 'PNG' and not img.has_transparency_data
+                    state['_plain_png'] = img.format == 'PNG' and not poster_module.see_through(img)
                 state['_original'], state['_size_stamp'] = ((h, w) if turned else (w, h)), stamp
             except Exception:  # noqa: BLE001
                 state['_original'], state['_size_stamp'] = None, stamp
