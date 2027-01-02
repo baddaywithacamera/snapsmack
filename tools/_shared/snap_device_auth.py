@@ -126,10 +126,15 @@ def _write_state(value: dict) -> None:
             os.unlink(temporary)
 
 
-def _private_key() -> Ed25519PrivateKey:
+def _saved_private_key() -> Ed25519PrivateKey | None:
     encoded = snap_native_creds.get_site(_CRED_SITE, _CRED_PRIVATE)
-    if encoded:
-        return Ed25519PrivateKey.from_private_bytes(base64.b64decode(encoded))
+    return Ed25519PrivateKey.from_private_bytes(base64.b64decode(encoded)) if encoded else None
+
+
+def _private_key() -> Ed25519PrivateKey:
+    saved = _saved_private_key()
+    if saved:
+        return saved
     key = Ed25519PrivateKey.generate()
     raw = key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
     if not snap_native_creds.set_site(_CRED_SITE, _CRED_PRIVATE, base64.b64encode(raw).decode("ascii")):
@@ -232,7 +237,13 @@ def refresh(hq_version: str = "") -> dict:
     device_id = str((state.get("payload") or {}).get("device_id", ""))
     if not site_url or not device_id:
         raise RuntimeError("This SNAP HQ has not been authorized.")
-    key = _private_key(); body = device_metadata(hq_version)
+    # With no readable key, still ask. The site answers "blocked" or "disabled"
+    # before it looks at the signature, so that refusal is honoured; any other
+    # answer leaves the cached copy alone. The stand-in key is never saved: a key
+    # that could not be read this once must not be replaced by one the site does
+    # not know.
+    saved_key = _saved_private_key()
+    key = saved_key or Ed25519PrivateKey.generate(); body = device_metadata(hq_version)
     raw = json.dumps(body, separators=(",", ":"), sort_keys=True).encode("utf-8")
     url = _endpoint(site_url, "status"); path = urlparse(url).path
     stamp = str(int(time.time())); nonce = secrets.token_urlsafe(24)
@@ -264,6 +275,8 @@ def refresh(hq_version: str = "") -> dict:
         # Only on an explicit 403 from the site. A timeout, a DNS failure or a
         # 500 leaves the cache alone: losing authorization because the wifi
         # dropped is the lockout this whole ticket is trying to avoid.
+        if saved_key is None and response.status_code == 401:
+            raise RuntimeError("SNAP HQ could not read this computer's device key.")
         raise RuntimeError(str(data.get("error") or f"Authorization check failed ({response.status_code})."))
     return _verify_and_store(site_url, data["entitlement"], allow_new_server_key=False,
                              asked_about=state)
