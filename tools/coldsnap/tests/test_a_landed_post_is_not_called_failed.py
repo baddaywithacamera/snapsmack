@@ -42,6 +42,15 @@ def test_solo(title, sent, there):
     assert solo(ROWS, title, sent) is there
 
 
+@pytest.mark.parametrize('sent', [99, None])
+def test_a_photo_sent_as_a_draft_is_not_called_failed(sent):
+    """SS-2004: the list holds published photos only, so a draft is never on it."""
+    poster = sumna_post.SoloPoster(conn(ROWS))
+    sent_as = lambda status: SimpleNamespace(title='Not on the list', remote_post_id=sent, img_status=status)
+    assert poster.verify(sent_as('draft')) is True
+    assert poster.verify(sent_as('published')) is False
+
+
 def test_no_list_means_the_sites_own_success_stands():
     assert solo([], 'x', 5, status=403) is True
 

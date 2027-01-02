@@ -2143,7 +2143,12 @@ def _verify_solo(conn: SumnaConnection, draft) -> bool:
     """Is the photograph just posted on the site's own list of published ones?
 
     The list gives `snap_id` and `img_title`. COLD SNAP looked for `id` and
-    `title`, found neither, and told the owner a good post had failed."""
+    `title`, found neither, and told the owner a good post had failed.
+
+    A photo sent as a draft is never on that list, so the site's own "success"
+    stands for it (SS-2004)."""
+    if (getattr(draft, "img_status", "") or "published") != "published":
+        return True
     photos = _audit_list(conn)
     if photos is None:
         # List unavailable: the site had already answered "success".
