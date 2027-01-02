@@ -403,6 +403,37 @@ def _in_peak(peak_start: int, peak_end: int) -> bool:
     return h >= peak_start or h < peak_end
 
 
+def _send_comments(client, photo, image_id: int, checkpoint, again: bool = False) -> None:
+    """Send a photo's Flickr comments. Any that did not arrive but still could
+    leave the photo due, and carrying on sends them again. The site keeps one
+    copy of a dated comment; one without a date would be doubled, so it is only
+    ever sent once."""
+    posted, due = 0, False
+    for cm in photo.comments:
+        if again and not cm.get('date'):
+            continue
+        try:
+            if client.import_comment(
+                image_id=image_id,
+                author_name=cm.get('author_name', ''),
+                author_url=cm.get('author_url', ''),
+                comment_text=cm.get('text', ''),
+                comment_date=cm.get('date', ''),
+            ):
+                posted += 1
+                continue
+            final = False
+        except Exception as ce:
+            log.warning(f"Comment import failed for {photo.flickr_id}: {ce}")
+            code = getattr(getattr(ce, 'response', None), 'status_code', 0)
+            final = code in (400, 404, 409, 413, 422)      # the site will never take this one
+        due = due or not (final or not cm.get('date'))
+    if posted:
+        log.info(f"Imported {posted} comment(s) for {photo.flickr_id}")
+    if not due:
+        checkpoint.record_comments_done(photo.flickr_id)
+
+
 def run_import(
     client:           FlkrDckrClient,
     photos:           list,              # List[ParsedPhoto] from flickr_parser
@@ -495,6 +526,8 @@ def run_import(
                 duplicate=True,
             )
             results.append(result)
+            if checkpoint.comments_due(photo.flickr_id):
+                _send_comments(client, photo, result.image_id, checkpoint, again=True)
             # The best-of collections are rebuilt from scratch and the covers set
             # once at the end, so a photo from an earlier run still counts.
             if result.image_id:
@@ -620,29 +653,15 @@ def run_import(
             )
 
             if result.success:
-                checkpoint.record_imported(photo.flickr_id, result.image_id)
+                # Only a fresh import sends comments, so a re-run does not double them.
+                comments = bool(photo.comments and result.image_id and not result.duplicate)
+                checkpoint.record_imported(photo.flickr_id, result.image_id, comments)
                 if result.image_id:
                     best_of.append((result.image_id, photo.count_views, photo.count_faves))
                 if not result.duplicate:
                     log.info(f"Imported {photo.flickr_id} ({fname}) → image_id={result.image_id}")
-                    # Import this photo's Flickr comments (best-effort; only on a
-                    # fresh import so re-runs don't duplicate them).
-                    if result.image_id and photo.comments:
-                        posted = 0
-                        for cm in photo.comments:
-                            try:
-                                if client.import_comment(
-                                    image_id=result.image_id,
-                                    author_name=cm.get('author_name', ''),
-                                    author_url=cm.get('author_url', ''),
-                                    comment_text=cm.get('text', ''),
-                                    comment_date=cm.get('date', ''),
-                                ):
-                                    posted += 1
-                            except Exception as ce:
-                                log.warning(f"Comment import failed for {photo.flickr_id}: {ce}")
-                        if posted:
-                            log.info(f"Imported {posted} comment(s) for {photo.flickr_id}")
+                    if comments:
+                        _send_comments(client, photo, result.image_id, checkpoint)
                 else:
                     log.debug(f"Duplicate skipped: {photo.flickr_id}")
             else:

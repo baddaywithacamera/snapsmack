@@ -135,15 +135,25 @@ class ImportCheckpoint:
         self.data['updated_at'] = datetime.now(timezone.utc).isoformat()
         self._write()
 
-    def record_imported(self, flickr_id: str, snapsmack_image_id: int) -> None:
-        """Record a successfully imported photo. Flushes to disk immediately."""
+    def record_imported(self, flickr_id: str, snapsmack_image_id: int, comments: bool = False) -> None:
+        """Record a successfully imported photo. Flushes to disk immediately.
+        `comments`: it has comments that are still to be sent."""
         self.data.setdefault('imported', {})[flickr_id] = snapsmack_image_id
+        if comments:
+            self.data.setdefault('comments_due', []).append(flickr_id)
         # Clear any prior failure for this id so a successful retry lets the
         # checkpoint auto-delete on completion instead of lingering forever.
         failed = self.data.get('failed')
         if failed and flickr_id in failed:
             failed.remove(flickr_id)
         self.data['updated_at'] = datetime.now(timezone.utc).isoformat()
+        self._write()
+
+    def comments_due(self, flickr_id: str) -> bool:
+        return flickr_id in self.data.get('comments_due', [])
+
+    def record_comments_done(self, flickr_id: str) -> None:
+        self.data['comments_due'] = [f for f in self.data.get('comments_due', []) if f != flickr_id]
         self._write()
 
     def record_failed(self, flickr_id: str) -> None:
@@ -173,6 +183,7 @@ class ImportCheckpoint:
             'imported': len(self.data.get('imported', {})),
             'failed':   len(self.data.get('failed', [])),
             'skipped':  len(self.data.get('skipped', [])),
+            'comments_due': len(self.data.get('comments_due', [])),
         }
 
     def delete(self) -> None:

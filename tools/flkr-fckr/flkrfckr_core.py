@@ -616,7 +616,10 @@ class Session:
             prog = self.checkpoint.progress()
             self._log(f"Done: {prog['imported']} imported, {prog['failed']} failed, "
                       f"{prog['skipped']} skipped.", PRI)
-            if finished and prog['failed'] == 0:
+            if prog['comments_due']:
+                self._log(f"{prog['comments_due']} photo(s) still have comments to import. "
+                          "Click Start to send them.", WARN)
+            if finished and prog['failed'] == 0 and not prog['comments_due']:
                 self.checkpoint.delete()
                 self.checkpoint = None
         self._emit({'type': 'done', 'finished': finished})

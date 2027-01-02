@@ -163,6 +163,48 @@ def test_carrying_on_keeps_earlier_photos_in_the_collections_and_covers(session)
     assert site.covers == {5: '1'}
 
 
+def refusal(code):
+    return poster.requests.HTTPError(str(code), response=types.SimpleNamespace(status_code=code))
+
+
+@pytest.mark.parametrize('trouble', [refusal(403), refusal(500), poster.requests.ConnectionError('gone'), None])
+def test_comments_that_did_not_arrive_are_sent_when_carrying_on(session, trouble):
+    session.parse_result.photos[0].comments = [
+        {'text': text, 'date': date} for text, date in
+        (('first', '2009-01-01'), ('second', '2009-01-02'), ('undated', ''))]
+    site = Site('https://host.test/one')
+    arrived, working = [], []
+
+    def import_comment(*, image_id, comment_text, **_k):
+        if comment_text == 'second' and not working:
+            if trouble:
+                raise trouble
+            return False
+        arrived.append((image_id, comment_text))
+        return True
+    site.import_comment = import_comment
+    run(session, site)
+    assert arrived == [(1, 'first'), (1, 'undated')]
+    assert ImportCheckpoint.load().progress()['comments_due'] == 1
+    working.append(True)
+    run(session, site)
+    assert (1, 'second') in arrived
+    assert arrived.count((1, 'undated')) == 1       # the site cannot tell a second copy of this one
+    assert len(site.photos) == 3
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
+def test_a_comment_the_site_will_never_take_does_not_hold_the_import_open(session):
+    session.parse_result.photos[0].comments = [{'text': 'x', 'date': '2009-01-01'}]
+    site = Site('https://host.test/one')
+
+    def import_comment(**_k):
+        raise refusal(409)
+    site.import_comment = import_comment
+    run(session, site)
+    assert not os.path.isfile(ImportCheckpoint.path_for())
+
+
 def test_the_linux_window_calls_nothing_that_does_not_exist():
     """A missing function stopped the window before any button worked."""
     page = (APP.parent / 'linux' / 'flkr-fckr' / 'web' / 'app.js').read_text(encoding='utf-8')
