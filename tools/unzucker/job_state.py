@@ -218,6 +218,28 @@ class JobState:
         self.ordering = list(orig_indices)
         self.save()
 
+    def takes_uploads_to(self, site: str) -> bool:
+        """Whether uploads to this site belong in this saved progress.
+
+        A job with nothing uploaded yet takes the site it is first posted to.
+        One that already lists uploads to another site keeps them as they are.
+        """
+        import snap_home
+        if self.uploaded and self.site_url:
+            return snap_home.site_address(self.site_url) == snap_home.site_address(site)
+        if self.site_url != site:
+            self.site_url = site
+            self.save()
+        return True
+
+    def follow_reorder(self, old_posts: list, new_posts: list):
+        """Move saved positions along with the posts they describe."""
+        now = {id(p): i for i, p in enumerate(new_posts)}
+        moved = {old: now[id(p)] for old, p in enumerate(old_posts) if id(p) in now}
+        self.uploaded = {moved[i]: pid for i, pid in self.uploaded.items() if i in moved}
+        self.excluded = {moved[i] for i in self.excluded if i in moved}
+        self.save_ordering([p.original_index for p in new_posts])
+
     def set_excluded(self, indices: Set[int]):
         """Persist the current excluded index set."""
         self.excluded = set(indices)

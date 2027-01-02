@@ -24,6 +24,7 @@ because that is exactly when somebody wants to look inside.
 
 import os
 import shutil
+import sys
 
 import pytest
 
@@ -38,6 +39,17 @@ def _sandbox_snapsmack_home(tmp_path, monkeypatch):
     sandbox = tmp_path / "snapsmack_home"
     sandbox.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
+
+
+# config.py keeps its ini beside the source and its key in the real Windows
+# credential store; neither follows SNAPSMACK_HOME.
+@pytest.fixture(autouse=True)
+def _private_settings(tmp_path, monkeypatch):
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import config as unzucker_config
+    monkeypatch.setattr(unzucker_config, "_HAS_KEYRING", False)
+    monkeypatch.setattr(unzucker_config, "_config_path",
+                        lambda: str(tmp_path / "unzucker.ini"))
 
 
 def pytest_configure(config):

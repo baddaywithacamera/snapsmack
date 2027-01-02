@@ -1047,6 +1047,13 @@ class TrigramPanel(tk.Toplevel):
 # Main application window
 # ---------------------------------------------------------------------------
 
+def _to_site(url: str) -> str:
+    """The " to example.com" in a question, or nothing when no site is saved."""
+    import snap_home
+    name = snap_home.site_name(url, "")
+    return f" to {name}" if name else ""
+
+
 class App(tk.Tk):
 
     def __init__(self):
@@ -1090,6 +1097,10 @@ class App(tk.Tk):
 
         # Job persistence
         self._job:           Optional[job_state.JobState] = None
+
+        # The run in progress: its own posts, and the job its uploads belong to
+        self._run_posts:     List[ParsedPost] = []
+        self._run_job:       Optional[job_state.JobState] = None
 
         self._apply_ttk_style()
         self._build_ui()
@@ -1671,7 +1682,8 @@ class App(tk.Tk):
             resume = messagebox.askyesno(
                 "Resume job?",
                 f"A saved job \"{existing.job_name}\" exists for this folder "
-                f"with {existing.upload_count} post(s) already uploaded.\n\n"
+                f"with {existing.upload_count} post(s) already uploaded"
+                f"{_to_site(existing.site_url)}.\n\n"
                 f"Resume from where you left off?"
             )
             if not resume:
@@ -1767,6 +1779,11 @@ class App(tk.Tk):
         if not url or not api_key:
             messagebox.showerror("Missing credentials", "Fill in Site URL and API Key.")
             return
+
+        # The window stops saying "Connected" from here, so the site before this
+        # one must not still be the one a post would go to.
+        self._client    = None
+        self._site_data = None
 
         # Checked BEFORE the client is built, because building it puts the key
         # into a session header and the very next call sends it. Warn-and-confirm
@@ -1877,9 +1894,11 @@ class App(tk.Tk):
         tg_note = f"\n\n{len(remapped_groups)} trigram group{'s' if len(remapped_groups) != 1 else ''} will be linked." if remapped_groups else ""
         # Name the ACTUAL destination site, not a generic "SnapSmack" (ARCH-03) —
         # so a dropped-click migration always shows which blog it's about to hit.
+        # It is the connected site, not the address box: the box can be edited
+        # after connecting, and the posts go where the connection goes.
         import snap_home
-        _u = self._url_var.get().strip()
-        _dest = snap_home.site_name(_u)
+        client, site_data = self._client, self._site_data
+        _dest = snap_home.site_name(client.base_url)
         if not messagebox.askyesno(
             "Confirm migration",
             f"Transfer & post {count} post{'s' if count != 1 else ''} to {_dest}?\n\n"
@@ -1888,6 +1907,12 @@ class App(tk.Tk):
             return
 
         self._set_posting(True)
+        self._run_posts = active
+        self._run_job   = self._job
+        if self._job and not self._job.takes_uploads_to(client.base_url):
+            self._run_job = None
+            for i in self._job.uploaded:     # those ticks were for another site
+                self._grid.set_cell_status(i, 'pending')
         self._prog_var.set(0)
         self._progress['maximum'] = count
         self._prog_lbl.configure(text=f"0 / {count}")
@@ -1917,13 +1942,13 @@ class App(tk.Tk):
 
         thread = threading.Thread(
             target=self._post_thread,
-            args=(active, staging_dir, count, remapped_groups,
+            args=(client, site_data, active, staging_dir, count, remapped_groups,
                   post_delay, offpeak_only, peak_start, peak_end),
             daemon=True,
         )
         thread.start()
 
-    def _post_thread(self, posts, staging_dir, total, trigram_groups=None,
+    def _post_thread(self, client, site_data, posts, staging_dir, total, trigram_groups=None,
                      post_delay=0.5, offpeak_only=False, peak_start=9, peak_end=23):
         def on_progress(current, total, result):
             self._msg_queue.put(('progress', current, total, result))
@@ -1932,9 +1957,9 @@ class App(tk.Tk):
             self._msg_queue.put(('waiting', resume_hour))
 
         poster_module.run_migration(
-            client=self._client,
+            client=client,
             posts=posts,
-            site_data=self._site_data,
+            site_data=site_data,
             staging_dir=staging_dir,
             default_category='',
             default_album='',
@@ -1956,6 +1981,16 @@ class App(tk.Tk):
         except Exception:
             pass
 
+    def _grid_index(self, run_index: int) -> Optional[int]:
+        """Where the run's nth post sits in the grid.
+
+        The run leaves out excluded posts, so its numbering is not the grid's.
+        """
+        if not 0 <= run_index < len(self._run_posts):
+            return None
+        post = self._run_posts[run_index]
+        return next((i for i, p in enumerate(self._posts) if p is post), None)
+
     def _poll_queue(self):
         try:
             while True:
@@ -1969,14 +2004,16 @@ class App(tk.Tk):
                     status = 'ok' if result.success else 'error'
                     if result.message.startswith("Skipped"):
                         status = 'skip'
-                    self._grid.set_cell_status(result.post_index, status)
+                    index = self._grid_index(result.post_index)
+                    if index is not None:
+                        self._grid.set_cell_status(index, status)
 
                     # Persist successful uploads to job state — includes
                     # server-confirmed duplicates so they don't get retried.
-                    if (self._job and result.success
+                    if (self._run_job and index is not None and result.success
                             and getattr(result, 'post_id', 0)):
                         post_id = result.post_id
-                        self._job.record_uploaded(result.post_index, post_id)
+                        self._run_job.record_uploaded(index, post_id)
 
                     icon  = '✓' if result.success else '✗'
                     color = FG_OK   if result.success else FG_ERR
@@ -2121,7 +2158,7 @@ class App(tk.Tk):
 
         self._posts = new_posts
         if self._job:
-            self._job.save_ordering([p.original_index for p in self._posts])
+            self._job.follow_reorder(old_posts, new_posts)
         self._grid.reorder(self._posts)
 
         # Re-apply all trigram badges with updated indices

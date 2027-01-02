@@ -23,7 +23,7 @@ import unzucker_core
 ])
 def test_the_migration_preview_names_the_site(url, named):
     engine = SimpleNamespace(
-        posts=[SimpleNamespace(excluded=False)], tg_groups=[], config={"url": url},
-        client=object(), site_data=object(), posting=False)
+        posts=[SimpleNamespace(excluded=False)], tg_groups=[], config={},
+        client=SimpleNamespace(base_url=url), site_data=object(), posting=False)
     assert unzucker_core.Session.migration_preview(engine)["dest"] == named
 # ===== SNAPSMACK EOF =====
