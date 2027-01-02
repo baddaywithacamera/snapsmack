@@ -821,7 +821,8 @@ class GramMode(tk.Frame):
                                             action="Publish", parent=self)
         except Exception:
             from urllib.parse import urlparse
-            _dest = urlparse(_url if "://" in _url else "https://" + _url).netloc or _url or "your site"
+            _parts = urlparse(_url if "://" in _url else "https://" + _url)
+            _dest = (_parts.netloc + _parts.path.rstrip("/")) if _parts.netloc else (_url or "your site")
             _ok = messagebox.askyesno("Confirm publish",
                                       f"Publish {len(ready)} post(s) to {_dest}?")
         if not _ok:

@@ -34,7 +34,6 @@ import tempfile
 import threading
 from datetime import datetime
 from typing import Dict, List, Optional
-from urllib.parse import urlparse
 
 from PIL import Image
 
@@ -42,6 +41,7 @@ import config as cfg_module
 import ig_parser
 import job_state
 import poster as poster_module
+import snap_home
 from ig_parser import ParsedPost
 from poster import UnzuckerClient, SiteData
 
@@ -505,7 +505,7 @@ class Session:
                 tg_count += 1
 
         u = (self.config.get('url') or '').strip()
-        dest = urlparse(u if "://" in u else "https://" + u).netloc or u or "your site"
+        dest = snap_home.site_name(u)
         return {'count': len(active), 'dest': dest, 'trigram_count': tg_count}
 
     def start_migration(self) -> dict:

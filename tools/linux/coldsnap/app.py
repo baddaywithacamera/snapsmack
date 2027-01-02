@@ -32,7 +32,6 @@ import os
 import shutil
 import subprocess
 import sys
-from urllib.parse import urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL_ROOT = os.path.abspath(os.path.join(HERE, "..", "..", os.path.basename(HERE)))                       # tools/coldsnap/
@@ -42,6 +41,7 @@ for _p in (os.path.abspath(SHARED), os.path.abspath(TOOL_ROOT)):
         sys.path.insert(0, _p)
 
 import snap_blink
+import snap_home
 import snap_profiles
 
 # ── The original COLD SNAP logic, imported unchanged ─────────────────────────
@@ -153,9 +153,7 @@ def image_data_uri(path):
 
 
 def _host_name(url):
-    if not url:
-        return "your site"
-    return urlparse(url if "://" in url else "https://" + url).netloc or url
+    return snap_home.site_name(url)
 
 
 # ═════════════════════════════════════════════════════════════════════════════

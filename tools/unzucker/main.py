@@ -1877,9 +1877,9 @@ class App(tk.Tk):
         tg_note = f"\n\n{len(remapped_groups)} trigram group{'s' if len(remapped_groups) != 1 else ''} will be linked." if remapped_groups else ""
         # Name the ACTUAL destination site, not a generic "SnapSmack" (ARCH-03) —
         # so a dropped-click migration always shows which blog it's about to hit.
-        from urllib.parse import urlparse as _urlparse
+        import snap_home
         _u = self._url_var.get().strip()
-        _dest = _urlparse(_u if "://" in _u else "https://" + _u).netloc or _u or "your site"
+        _dest = snap_home.site_name(_u)
         if not messagebox.askyesno(
             "Confirm migration",
             f"Transfer & post {count} post{'s' if count != 1 else ''} to {_dest}?\n\n"

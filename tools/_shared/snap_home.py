@@ -156,6 +156,18 @@ def site_address(site: str) -> str:
     return authority + (path or "/")
 
 
+def site_name(site: str, fallback: str = "your site") -> str:
+    """How a question names a site: the domain, plus the folder when it has one."""
+    raw = str(site or "").strip()
+    if not raw:
+        return fallback
+    try:
+        host = urlsplit(raw if "://" in raw else "https://" + raw).netloc
+        return host + _site_address_parts(raw)[2]
+    except ValueError:
+        return raw
+
+
 def _site_address_parts(raw: str) -> tuple[str, int | None, str]:
     parsed = urlsplit(raw if "://" in raw else "https://" + raw)
     host = (parsed.hostname or "").rstrip(".")
