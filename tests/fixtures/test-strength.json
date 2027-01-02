@@ -908,8 +908,8 @@
         "thresholds": []
     },
     "collect-release-files-regression.php": {
-        "assertions": 21,
-        "predicates": 16,
+        "assertions": 27,
+        "predicates": 20,
         "thresholds": [
             100
         ]
@@ -2040,6 +2040,19 @@
         "assertions": 8,
         "predicates": 2,
         "thresholds": []
+    },
+    "github-router.test.js": {
+        "assertions": 32,
+        "predicates": 44,
+        "thresholds": [
+            200,
+            301,
+            301,
+            301,
+            302,
+            304,
+            502
+        ]
     },
     "glide-along-axis-motion-regression.cjs": {
         "assertions": 60,
@@ -5251,9 +5264,10 @@
         "thresholds": []
     },
     "snapsmack-ca-pages-build-groups-every-page-regression.php": {
-        "assertions": 34,
-        "predicates": 45,
+        "assertions": 35,
+        "predicates": 46,
         "thresholds": [
+            4,
             50
         ]
     },

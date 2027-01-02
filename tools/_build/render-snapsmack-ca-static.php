@@ -54,6 +54,14 @@ const ORIGIN_ROUTES = [
     '/releases/*', '/sc-assets/*', '/smack-central/*', '/api/*',
     '/install-manifest.php', '/sc-network-api.php', '/sc-subscribe-redirect.php',
 ];
+// Four audits whose page address the live server sends to the PDF. The rule is
+// in a server file that is not in git; measured on snapsmack.ca, 2 January 2027.
+const AUDITS_SENT_TO_PDF = [
+    'opaudits/2026-10-18-025-seven-repairs-on-the-wrong-rail',
+    'opaudits/2026-10-25-026-three-hundred-pages-rendered-none-of-them-read',
+    'opaudits/2026-10-25-027-thirty-two-restores-three-restorations',
+    'opaudits/2026-10-28-028-eleven-weeks-on-the-front-page',
+];
 const RELEASE_FEEDS = [
     'stable' => 'https://snapsmack.ca/releases/latest.json',
     'dev'    => 'https://snapsmack.ca/releases/latest-dev.json',
@@ -116,6 +124,10 @@ function rs_fragment_redirects(string $src): array {
             rs_fail("{$name} has no 301 to copy; decide what its address should do");
         }
         $lines[] = "/{$name} /{$m[1]} 301";
+    }
+    foreach (AUDITS_SENT_TO_PDF as $audit) {
+        if (!is_file("{$src}/{$audit}.pdf")) rs_fail("{$audit}.pdf is gone; decide what its page address should do");
+        $lines[] = "/{$audit}.html /{$audit}.pdf 301";
     }
     sort($lines);
     return $lines;

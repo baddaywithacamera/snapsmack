@@ -12,12 +12,14 @@
  * would serve at the same addresses. It reads only; it publishes nothing.
  *
  *   php tools/_build/collect-release-files.php OUT --previous=SET_JSON|--first-run
- *       [--origin=https://snapsmack.ca] [--if-changed]
+ *       [--origin=https://snapsmack.ca] [--if-changed] [--packages-aside]
  *
  * --origin      where to read from. Once snapsmack.ca itself is static this MUST
  *               be the server's own address, or the job copies its own output.
  * --previous    releases/set.json of the set now live (a file, or an address).
  * --if-changed  stop early, writing nothing, when no list differs from --previous.
+ * --packages-aside  treat every .zip as too big for the host, so all packages are
+ *               kept on the GitHub Release (the GitHub Pages job uses this).
  *
  * REFUSED when: a list is missing or unreadable; a file a list names is absent,
  * the wrong size, or does not match its checksum; a signature does not verify
@@ -102,7 +104,7 @@ function srf_older(string $new, string $old): bool {
 /**
  * @return array{refused:list<string>,notes:list<string>,unchanged:bool,set:array,files:array<string,string>}
  */
-function srf_collect(string $origin, ?array $previous, string $releaseKey, string $rootKey, bool $ifChanged = false): array {
+function srf_collect(string $origin, ?array $previous, string $releaseKey, string $rootKey, bool $ifChanged = false, bool $packagesAside = false): array {
     $r = ['refused' => [], 'notes' => [], 'unchanged' => false, 'set' => [], 'files' => []];
     $no = static function (string $why) use (&$r): void { $r['refused'][] = $why; };
 
@@ -195,7 +197,8 @@ function srf_collect(string $origin, ?array $previous, string $releaseKey, strin
     ksort($r['files']); ksort($versions);
     $r['set'] = ['lists' => $hashes, 'versions' => $versions, 'files' => [], 'oversize' => [], 'absent' => $absent];
     foreach ($r['files'] as $file => $body) {
-        $r['set'][strlen($body) > SRF_MAX_FILE ? 'oversize' : 'files'][$file] = ['sha256' => hash('sha256', $body), 'size' => strlen($body)];
+        $aside = strlen($body) > SRF_MAX_FILE || ($packagesAside && str_ends_with($file, '.zip'));
+        $r['set'][$aside ? 'oversize' : 'files'][$file] = ['sha256' => hash('sha256', $body), 'size' => strlen($body)];
     }
     return $r;
 }
@@ -226,7 +229,7 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     $root = dirname(__DIR__, 2); $out = ''; $opt = [];
     foreach (array_slice($argv, 1) as $a) {
         if (preg_match('/^--(origin|previous)=(.+)$/', $a, $m)) $opt[$m[1]] = $m[2];
-        elseif ($a === '--first-run' || $a === '--if-changed') $opt[substr($a, 2)] = true;
+        elseif (in_array($a, ['--first-run', '--if-changed', '--packages-aside'], true)) $opt[substr($a, 2)] = true;
         elseif (!str_starts_with($a, '-') && $out === '') $out = rtrim($a, '/\\');
         else { fwrite(STDERR, "unknown option {$a}\n"); exit(1); }
     }
@@ -243,13 +246,13 @@ if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
         return preg_match("/define\\(\\s*'{$name}',\\s*'([0-9a-f]{64})'/", (string)file_get_contents($root . $file), $m) ? $m[1] : $stop("no {$name} in {$file}");
     };
     $r = srf_collect(rtrim($opt['origin'] ?? SRF_SITE, '/'), $previous, $key('/core/release-pubkey.php', 'SNAPSMACK_RELEASE_PUBKEY'),
-        $key('/core/updater.php', 'SNAPSMACK_ROOT_PUBKEY'), isset($opt['if-changed']));
+        $key('/core/updater.php', 'SNAPSMACK_ROOT_PUBKEY'), isset($opt['if-changed']), isset($opt['packages-aside']));
     foreach ($r['notes'] as $n) echo "note: {$n}\n";
     foreach ($r['refused'] as $n) echo "REFUSED: {$n}\n";
     if ($r['refused']) exit(1);
     if ($r['unchanged']) { echo "unchanged: nothing to publish\n"; exit(0); }
     srf_write($r, $out);
-    printf("complete: %d files, %.1f MiB; over the %d MiB limit: %s\n", count($r['files']), array_sum(array_map('strlen', $r['files'])) / 1048576,
+    printf("complete: %d files, %.1f MiB; kept aside (over %d MiB, or a package): %s\n", count($r['files']), array_sum(array_map('strlen', $r['files'])) / 1048576,
         SRF_MAX_FILE / 1048576, implode(', ', array_keys($r['set']['oversize'])) ?: 'none');
 }
 // ===== SNAPSMACK EOF =====

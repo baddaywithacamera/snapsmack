@@ -1,0 +1,17 @@
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the TOML SNAPSMACK EOF marker.
+#
+# Cloudflare Worker configuration for github-router.js. Nothing uses it yet:
+# no job deploys it, and it deliberately holds NO ROUTE. Adding the route
+# snapsmack.ca/* is what makes it live, and that is Sean's step.
+
+name = "snapsmack-ca-router"
+main = "github-router.js"
+compatibility_date = "2026-12-31"
+workers_dev = false
+
+[vars]
+PAGES_BASE = "https://baddaywithacamera.github.io/snapsmack"
+ORIGIN_BASE = "https://origin.snapsmack.ca"
+
+# ===== SNAPSMACK EOF =====
