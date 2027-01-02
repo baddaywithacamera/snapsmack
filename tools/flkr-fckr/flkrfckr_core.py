@@ -139,10 +139,7 @@ def _status_colour(msg: str) -> str:
 def _same_site(one: str, two: str) -> bool:
     """The same install: two sites can share a domain in different folders."""
     import snap_home
-    try:
-        return snap_home.site_address(one) == snap_home.site_address(two)
-    except ValueError:
-        return one.rstrip('/') == two.rstrip('/')
+    return snap_home.exact_site(one) == snap_home.exact_site(two)
 
 
 class Session:

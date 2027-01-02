@@ -100,6 +100,13 @@ def test_another_site_on_the_same_domain_gets_every_photo(session):
     assert [fid for fid, _s in two.photos] == ['1', '2', '3']
 
 
+def test_http_and_https_are_two_sites():
+    import flkrfckr_core
+    same = flkrfckr_core._same_site
+    assert not same("https://example.test/one", "http://example.test/one")
+    assert same("https://example.test/one", "HTTPS://Example.test:443/one/")
+
+
 def test_an_expired_authorization_keeps_the_progress(session):
     site = Site('https://host.test/one', takes=2)
     run(session, site)
