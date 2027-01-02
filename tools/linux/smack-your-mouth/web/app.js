@@ -418,6 +418,7 @@ async function onSync() {
 
     setBusy(true);
     setStatus(`Syncing ${prev.count} item(s)…`, "warn");
+    $("#queue").inert = true;   // as on Windows: no changing a comment while it is sent
     const r = await call("sync_run");
     await reloadQueue();
     await reloadSessions();
@@ -426,6 +427,7 @@ async function onSync() {
   } catch (e) {
     setStatus("Sync failed: " + e.message, "err");
   } finally {
+    $("#queue").inert = false;
     setBusy(false);
   }
 }

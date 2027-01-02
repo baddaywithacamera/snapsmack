@@ -48,9 +48,27 @@ export function createSession(profile, filter, photos) {
             original_sort:  p.sort_order,
             original_modified_at: p.modified_at,
             dirty:          false,
-        })),
+        })).map(rememberOriginals),
         unresolved_conflicts: [],
     };
+}
+
+const EDITABLE = ['title', 'description', 'category_id', 'color_mode'];
+
+/** Keep the site's version of everything REVERT puts back. */
+export function rememberOriginals(p) {
+    p.original_sort = p.sort_order;
+    for (const k of EDITABLE) p[`_orig_${k}`] = p[k] ?? null;
+    return p;
+}
+
+/** Put a photo back to the site's version. A session saved before the originals
+    were kept cannot, so there the edit stays and is still waiting to be sent. */
+export function revertPhoto(p) {
+    const kept = EDITABLE.filter(k => `_orig_${k}` in p);
+    for (const k of kept) p[k] = p[`_orig_${k}`];
+    p.sort_order = p.original_sort;
+    if (kept.length === EDITABLE.length) p.dirty = false;
 }
 
 /** Return dirty count for a session. */
@@ -69,7 +87,7 @@ export function clearDirty(session, appliedIds, newModifiedAtMap = {}) {
     for (const p of session.photos) {
         if (appliedIds.includes(p.id)) {
             p.dirty               = false;
-            p.original_sort       = p.sort_order;
+            rememberOriginals(p);
             if (newModifiedAtMap[p.id]) {
                 p.modified_at             = newModifiedAtMap[p.id];
                 p.original_modified_at    = newModifiedAtMap[p.id];

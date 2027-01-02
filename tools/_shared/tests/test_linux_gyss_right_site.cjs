@@ -9,10 +9,14 @@ const vm = require('node:vm');
 const file = process.env.GYSS_MAIN_JS ||
     path.resolve(__dirname, '../../linux/gyss/web/scripts/main.js');
 const A = 'https://host.test/Alice', B = 'https://host.test/alice';
+// The page's own session rules; only saving to disk is left out.
+const rules = vm.runInNewContext(fs.readFileSync(path.join(path.dirname(file), 'session.js'), 'utf8')
+    .replace(/^import .*$/gm, '').replace(/^export /gm, '')
+    + '\n;({ createSession, dirtyCount, clearDirty, rememberOriginals, revertPhoto })');
 const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
 
 async function page({ pingGate, pushGate } = {}) {
-    const sent = [], questions = [], elements = new Map(), started = [];
+    const sent = [], updates = [], questions = [], elements = new Map(), started = [];
     const element = id => {
         if (!elements.has(id)) elements.set(id, {
             id, value: '', textContent: '', innerHTML: '', hidden: false, checked: false, dataset: {},
@@ -38,7 +42,7 @@ async function page({ pingGate, pushGate } = {}) {
         }
         async meta() { return { categories: [], albums: [] }; }
         async photos() { return { total: 1, photos: [{ id: 7, title: 'x', sort_order: 1 }] }; }
-        async batchUpdate(u) { sent.push(['push', this.baseUrl, u[0].id]); if (pushGate) await pushGate; return { applied: 1, failed: [], conflicts: [] }; }
+        async batchUpdate(u) { sent.push(['push', this.baseUrl, u[0].id]); updates.push(...u); if (pushGate) await pushGate; return { applied: 1, failed: [], conflicts: [] }; }
         async enrichmentAudit() { return { items: [{ id: 9, missing: ['title'] }], ai_ready: true, prompt: 'p' }; }
         async enrichOne(id) { sent.push(['repair', this.baseUrl, id]); return { applied: ['title'] }; }
         async gramPosts() { return { total: 0, posts: [] }; }
@@ -57,10 +61,7 @@ async function page({ pingGate, pushGate } = {}) {
             saveProfile: async () => '', deleteProfile: async () => {}, touchProfile: async () => {},
         },
         './session.js': {
-            createSession: (profile, filter, photos) => ({ profile_name: profile.name, site_url: profile.site_url,
-                filter, photos, unresolved_conflicts: [] }),
-            dirtyCount: s => s ? s.photos.filter(p => p.dirty).length : 0, markDirty() {},
-            clearDirty: (s, ids) => s.photos.forEach(p => { if (ids.includes(p.id)) p.dirty = false; }),
+            ...rules, markDirty() {},
             addConflicts() {}, saveSession: async s => { saved.push(s); return 'saved'; },
             removeConflict: (s, id) => { s.unresolved_conflicts = s.unresolved_conflicts.filter(c => c.id !== id); },
             listSessions: async () => [], loadSession: async path => path === 's2' ? second : session, deleteSession: async () => {},
@@ -79,7 +80,12 @@ async function page({ pingGate, pushGate } = {}) {
     for (const fn of started) await fn();
     const fire = (id, type = 'click', event = {}) => Promise.all((element(id).listeners[type] || []).map(fn => fn(event)));
     const card = (cls, p) => ({ target: { closest: q => q === cls ? { dataset: { path: p } } : null } });
-    return { sent, questions, element, fire, profiles, session, second, saved,
+    const answer = name => fire('conflict-modal', 'click', { target: {
+        closest: () => ({ dataset: { conflictId: '7' } }), id: '', classList: { contains: n => n === name } } });
+    return { sent, updates, questions, element, fire, profiles, session, second, saved,
+             takeTheirs: () => answer('btn-take-theirs'),
+             openPhoto: () => fire('sort-grid', 'click', { target: { closest: q => q === '.photo-card'
+                 ? { dataset: { id: '7' } } : null } }),
              choose: url => fire('profile-list', 'click', card('.profile-card', url)),
              resume: (path = 's') => fire('session-list', 'click', card('.session-resume', path)),
              keepMine: () => fire('conflict-modal', 'click', { target: {
@@ -161,6 +167,35 @@ async function page({ pingGate, pushGate } = {}) {
         assert.equal(p.session.photos[0].dirty, true);
     }
     console.log('PASS  a photo edited again while it is sent still has its change to push');
+
+    const site = { id: 7, title: 'site', description: '', sort_order: 1, category_id: null };
+    const edit = { title: 'typed', description: 'typed', category_id: 4, color_mode: 'bw', sort_order: 9, dirty: true };
+    const now = q => ['title', 'description', 'category_id', 'color_mode', 'sort_order', 'dirty'].map(k => q[k] || null);
+    for (const kept of [true, false]) {
+        p = await page();
+        Object.assign(p.session.photos[0], site, edit);
+        if (kept) p.session.photos = [Object.assign(rules.createSession({}, {}, [site]).photos[0], edit)];
+        await p.resume();
+        await p.openPhoto();
+        await p.fire('edit-panel #btn-ep-revert');
+        assert.deepEqual(now(p.session.photos[0]).slice(0, 4), kept ? ['site', null, null, null] : ['typed', 'typed', 4, 'bw']);
+        assert.equal(p.session.photos[0].dirty, !kept, 'an edit still on screen is still waiting to be sent');
+    }
+    console.log('PASS  REVERT puts back what the site has, or keeps the edit to send');
+
+    for (const how of ['keepMine', 'takeTheirs']) {
+        p = await page();
+        p.session.photos = [Object.assign(rules.createSession({}, {}, [site]).photos[0], edit)];
+        p.session.unresolved_conflicts = [{ id: 7, theirs_snapshot: { ...site, title: 'theirs' } }];
+        await p.resume();
+        await p[how]();
+        const q = p.session.photos[0];
+        assert.equal(q.dirty, false);
+        assert.equal(q._orig_title, q.title, 'a later REVERT goes back to this version');
+        if (how === 'keepMine') assert.equal(p.updates[0].color_mode, 'bw', 'the colour choice is sent too');
+        else assert.deepEqual(now(q), ['theirs', null, null, null, 1, null]);
+    }
+    console.log('PASS  both conflict answers deal with the colour choice and the next REVERT');
 
     p = await page();
     for (let i = 0; i < 3; i++) await p.resume();
