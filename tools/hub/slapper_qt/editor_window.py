@@ -733,8 +733,15 @@ class EditorWindow(QMainWindow):
         path = self._recovery_path()
         if not path or not self.doc:
             return
-        if not self.doc.is_dirty() and not force:
+        if (not self.doc.is_dirty() and not force and
+                self.doc.snapshot() == self.doc.neutral_snapshot):
+            if self._recovery_job_active:
+                # An older snapshot is still being written; clear it afterwards.
+                self._recovery_pending = True
+                return
             # A genuinely neutral/reset document supersedes any older sidecar.
+            # An exported photograph is also "not dirty", but it has edits and
+            # its sidecar is the only record of them.
             if os.path.isfile(path):
                 try:
                     os.remove(path)
@@ -742,6 +749,9 @@ class EditorWindow(QMainWindow):
                     pass
             return
         if force:
+            # An autosave started earlier holds older edits. Let it finish first,
+            # or it can land on top of this newer one.
+            self._recovery_pool.waitForDone()
             try:
                 self.doc.save_recovery(path)
                 _log.info("saved per-photo edit state: %s", path)
@@ -3214,6 +3224,10 @@ class EditorWindow(QMainWindow):
         document, source_colour, opened_path, kind, initial_preview = payload
         if kind == "project" and not self._resolve_texture_assets(document):
             return
+        if self._recovery_timer.isActive():
+            # The photograph on screen stayed editable while this one loaded.
+            # Its autosave has not run yet and would run for the new photograph.
+            self._confirm_discard()
         self._adopt_document(document, source_colour, opened_path, kind,
                              initial_preview)
 
@@ -4419,6 +4433,7 @@ class EditorWindow(QMainWindow):
         job = _ExportJob(
             token, snapshot, path, int(settings["export_quality"]),
             copyright_text, bool(settings["strip_gps"]))
+        job.exported_document = self.doc
         self._export_jobs.add(job)
         job.signals.ready.connect(
             lambda generation, output, revision, current=job:
@@ -4527,7 +4542,10 @@ class EditorWindow(QMainWindow):
         self._export_jobs.discard(job)
         if generation != self._export_generation:
             return
-        if self.doc and self.doc.revision == revision:
+        # Every photograph counts its own revisions from zero, so an equal number
+        # is not proof. Only the photograph that was exported is saved.
+        if (self.doc and self.doc is job.exported_document and
+                self.doc.revision == revision):
             self.doc.mark_saved()
             self._update_title()
         self.status.showMessage(f"Exported {os.path.basename(path)}")

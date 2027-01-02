@@ -33,6 +33,7 @@ _SHARED_OK = True
 _SHARED_ERR = ""
 try:
     import snap_creds
+    import snap_home
     import snap_profiles
     import snap_discovery
     import snap_prompts
@@ -76,6 +77,12 @@ def _prompt_sites():
     return sorted(_prompt_profiles().keys())
 
 
+def _prompt_names():
+    """How the page names each site: its address, with the folder when it has one."""
+    return {key: snap_home.site_name(profile["site_url"])
+            for key, profile in _prompt_profiles().items()}
+
+
 def _pool():
     try:
         return snap_prompts.load()
@@ -99,6 +106,7 @@ def load_state():
         "creds": _read_creds(),
         **_profiles_for_page(),
         "prompt_sites": _prompt_sites(),
+        "prompt_names": _prompt_names(),
         "pool": _pool(),
     }
 
@@ -162,6 +170,7 @@ def discover(creds):
         "creds": _read_creds(),
         **_profiles_for_page(),
         "prompt_sites": _prompt_sites(),
+        "prompt_names": _prompt_names(),
         "pool": _pool(),
     }
 
@@ -249,6 +258,7 @@ def pull_all():
         "ok": True,
         "report": report,
         "prompt_sites": _prompt_sites(),
+        "prompt_names": _prompt_names(),
         "pool": _pool(),
     }
 

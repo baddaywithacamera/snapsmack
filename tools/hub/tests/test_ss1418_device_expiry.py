@@ -21,6 +21,7 @@ NOT CHECKED here: a live site, a real enrolled device, an installed build.
 """
 
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -199,6 +200,38 @@ def test_other_failures_leave_the_cache_alone(auth_home, server_key, monkeypatch
     assert "entitlement" in after, (
         f"an HTTP {status_code} wiped the cached entitlement")
     assert snap_device_auth.decision(after)["authorized"] is True
+
+
+@pytest.mark.parametrize("late_answer", ["refused", "renewed"])
+def test_a_late_answer_leaves_a_newer_authorization_alone(
+        auth_home, server_key, monkeypatch, late_answer):
+    """The check at start can still be waiting when the owner authorizes this
+    computer again. Its answer is about the old authorization."""
+    own = snap_device_auth._private_key().public_key().public_bytes(
+        Encoding.Raw, PublicFormat.Raw)
+    old = _signed_state(server_key, expires_at=NOW + 30 * DAY,
+                        grace_ends_at=NOW + 44 * DAY, last_clock=NOW,
+                        verified_at=NOW, fingerprint=hashlib.sha256(own).hexdigest())
+    snap_device_auth._write_state(old)
+    monkeypatch.setattr(time, "time", lambda: NOW)
+    newer = _signed_state(server_key, expires_at=NOW + 90 * DAY,
+                          grace_ends_at=NOW + 104 * DAY,
+                          last_clock=NOW, verified_at=NOW)
+    newer["site_url"] = "https://example.test/second"
+
+    def post(*_args, **_kwargs):
+        snap_device_auth._write_state(newer)
+        if late_answer == "refused":
+            return _Response(403, {"ok": False, "error": "This device is blocked."})
+        return _Response(200, {"ok": True, "entitlement": old["entitlement"]})
+
+    monkeypatch.setattr(snap_device_auth.requests, "post", post)
+    result = snap_device_auth.refresh("test")
+    after = snap_device_auth._read_state()
+    assert result["authorized"] is True
+    assert after["site_url"] == newer["site_url"]
+    assert after["entitlement"] == newer["entitlement"]
+
 
 # ── r2: Codex's FAIL. the rollback window is the OFFLINE stretch, not the
 #        gap since the last online check ────────────────────────────────────

@@ -69,7 +69,11 @@ SORTS = [
 
 
 def _transfer_photo_files(paths, destination, copy_files=False):
-    """Copy/move photos without overwriting anything. Returns (done, errors)."""
+    """Copy/move photos without overwriting anything. Returns (done, errors).
+
+    done holds (source, target) pairs: two selected photographs in different
+    folders can share a filename, so the filename cannot say which one moved.
+    """
     destination = os.path.abspath(destination)
     done, errors = [], []
     if not os.path.isdir(destination):
@@ -90,7 +94,7 @@ def _transfer_photo_files(paths, destination, copy_files=False):
                 shutil.copy2(source, target)
             else:
                 shutil.move(source, target)
-            done.append(target)
+            done.append((source, target))
         except OSError as exc:
             errors.append(f"{os.path.basename(source)}: {exc}")
     return done, errors
@@ -1649,23 +1653,13 @@ class LibraryWindow(QMainWindow):
             QMessageBox.warning(self, "Some photos were not organized", detail)
         verb = "Copied" if copy_files else "Moved"
         if done:
-            by_name = {os.path.normcase(os.path.basename(path)): path
-                       for path in sources}
-            for target in done:
-                source = by_name.get(os.path.normcase(os.path.basename(target)))
-                if source:
-                    if copy_files:
-                        self.catalog.copy_path(source, target)
-                    else:
-                        self.catalog.move_path(source, target)
+            for source, target in done:
+                if copy_files:
+                    self.catalog.copy_path(source, target)
+                else:
+                    self.catalog.move_path(source, target)
             if not copy_files:
-                changes = []
-                for target in done:
-                    source = by_name.get(os.path.normcase(os.path.basename(target)))
-                    if source:
-                        changes.append((source, target))
-                if changes:
-                    self.catalog.record_operation("move", changes)
+                self.catalog.record_operation("move", done)
             self.status.showMessage(
                 f"{verb} {len(done)} photo(s) to {destination}", 6000)
         self._reload_current()

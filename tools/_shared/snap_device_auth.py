@@ -174,6 +174,12 @@ def refresh(hq_version: str = "") -> dict:
     headers = {"Content-Type":"application/json", "X-Snap-Device":device_id, "X-Snap-Timestamp":stamp,
                "X-Snap-Nonce":nonce, "X-Snap-Signature":_b64u(key.sign(proof))}
     response = requests.post(url, data=raw, headers=headers, timeout=30); data=response.json()
+    # This answer is about the authorization held when the question was sent. If
+    # the computer was authorized again while it was on its way, it is out of date.
+    current = _read_state()
+    if (current.get("site_url"), current.get("entitlement")) != (
+            state.get("site_url"), state.get("entitlement")):
+        return decision(current)
     if not response.ok or not data.get("ok"):
         # REVOCATION HAS TO LAND SOMEWHERE. SS-1418, Muse's third finding: a
         # cached signed entitlement ignored a later revocation until its own
