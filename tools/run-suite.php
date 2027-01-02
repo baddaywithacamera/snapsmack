@@ -37,6 +37,7 @@ const RS_TIMEOUT_SECONDS = 240;
 // Tests that need longer. Each was timed on its own before it was listed.
 const RS_LONGER_SECONDS = [
     'calendar-starts-open-real-install-regression.php' => 1500,   // 649s, 782 checks, 1 January 2027
+    'root-python-tests-regression.php' => 900,                    // 23 Python files, 309s, 1 January 2027
 ];
 const RS_MARIADB_FIXTURE = 'C:\\snapsmack\\fixtures\\mariadb-11.4.14-winx64\\bin';
 
