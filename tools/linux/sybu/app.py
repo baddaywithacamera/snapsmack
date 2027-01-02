@@ -138,6 +138,11 @@ def connect(url, api_key, remember, ack_insecure=False):
     return ENGINE.connect(url, api_key, remember, ack_insecure=ack_insecure)
 
 
+@app.api
+def leave_site(url):
+    return {"ticket": ENGINE.leave_site(url)}
+
+
 # ── queue: scan / load / edit / select / reorder / clear / thumbs ─────────────
 @app.api
 def scan_folder(image_folder, def_cat, def_album, def_orient):
@@ -298,13 +303,13 @@ def backfill_list(drive_folder_id=""):
 
 
 @app.api
-def backfill_auto(snap_id, title, drive_folder_id=""):
-    return ENGINE.backfill_auto(snap_id, title, drive_folder_id)
+def backfill_auto(snap_id, title, drive_folder_id, site):
+    return ENGINE.backfill_auto(snap_id, title, drive_folder_id, site)
 
 
 @app.api
-def backfill_save(snap_id, url):
-    return ENGINE.backfill_save(snap_id, url)
+def backfill_save(snap_id, url, site):
+    return ENGINE.backfill_save(snap_id, url, site)
 
 
 # ── advanced visual match ─────────────────────────────────────────────────────

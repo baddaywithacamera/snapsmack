@@ -175,6 +175,8 @@ class Engine:
 
         self.ops: Dict[str, Op] = {}
         self._lock = threading.Lock()
+        self._connect_ticket = 0    # the newest connection asked for wins
+        self._lists_site = ''       # whose posts the audit and match lists hold
 
     # ── generic op plumbing ─────────────────────────────────────────────────
     def start_op(self, key: str, target) -> dict:
@@ -204,15 +206,30 @@ class Engine:
         if op is None:
             return {'exists': False, 'running': False, 'events': [], 'total_seen': seen}
         seen = max(0, int(seen or 0))
+        running = op.running        # read first, so its last event is never missed
         new = op.events[seen:]
         return {
             'exists': True,
-            'running': op.running,
+            'running': running,
             'error': op.error,
             'result': op.result,
-            'events': new,
+            'events': [self._page_event(ev) for ev in new],
             'total_seen': seen + len(new),
         }
+
+    def _page_event(self, event: dict) -> dict:
+        """Find the photograph's row NOW. The queue can be reordered or replaced
+        while a batch runs, and a row number kept from the start would put one
+        photograph's text and result on another."""
+        if '_entry' not in event:
+            return event
+        event = dict(event)
+        entry = event.pop('_entry')
+        index = next((i for i, e in enumerate(self.entries) if e is entry), None)
+        event['index'] = index
+        if event.get('ok'):
+            event['row'] = self._serialize_entry(index) if index is not None else None
+        return event
 
     def cancel_op(self, key: str) -> dict:
         op = self.ops.get(key)
@@ -254,9 +271,9 @@ class Engine:
         d['size'] = self._size_text(e, rs)
         return d
 
-    def _size_text(self, entry, state) -> str:
+    def _size_text(self, entry, state, folder=None) -> str:
         """What the SIZE column says (Sean, 15 Dec 2026: every photograph, and accurate)."""
-        path = os.path.join(self.image_folder or '', entry.file or '')
+        path = os.path.join((self.image_folder if folder is None else folder) or '', entry.file or '')
         try:
             stamp = os.path.getmtime(path)
         except OSError:
@@ -323,8 +340,9 @@ class Engine:
         }
 
     # ── enrichment-warning latch ────────────────────────────────────────────
-    def _warn_key(self, entry) -> str:
-        folder = os.path.normcase(os.path.abspath(self.image_folder or ''))
+    def _warn_key(self, entry, folder=None) -> str:
+        folder = os.path.normcase(os.path.abspath(
+            (self.image_folder if folder is None else folder) or ''))
         return f"{folder}|{(entry.file or '').lower()}"
 
     # ── connection status for the LED bar ───────────────────────────────────
@@ -410,9 +428,39 @@ class Engine:
     # ────────────────────────────────────────────────────────────────────────
     # CONNECT
     # ────────────────────────────────────────────────────────────────────────
-    def connect(self, url: str, api_key: str, remember: bool, ack_insecure: bool = False) -> dict:
+    @staticmethod
+    def _same_site(one: str, two: str) -> bool:
+        import snap_home
+        try:
+            return snap_home.site_address(one) == snap_home.site_address(two)
+        except ValueError:
+            return False
+
+    def leave_site(self, url: str = '') -> int:
+        """Stop using the connected site, because `url` is the one wanted now.
+
+        The Tk window did this on every site change and the Qt rebuild lost it:
+        while the new site was connecting, or if it failed, the window named one
+        site and POST still went to the last one. A batch already running keeps
+        the connection it started with. Returns the ticket for connect().
+        """
+        with self._lock:
+            self._connect_ticket += 1
+            self.client = None
+            self.site_data = None
+            if self._lists_site and not self._same_site(url, self._lists_site):
+                # Post numbers from one site mean other posts on the next.
+                self._lists_site = ''
+                self.audit_summary = self.audit_data = None
+                self.match_rows = {}
+            return self._connect_ticket
+
+    def connect(self, url: str, api_key: str, remember: bool, ack_insecure: bool = False,
+                ticket: Optional[int] = None) -> dict:
         url = (url or '').strip()
         api_key = (api_key or '').strip()
+        if ticket is None:
+            ticket = self.leave_site(url)
         if not url or not api_key:
             raise RuntimeError("Enter both a site URL and an API key.")
         reason = insecure_transport_reason(url)
@@ -430,22 +478,26 @@ class Engine:
                     "Use COLD SNAP for SMACKTALK.")
             raise RuntimeError(str(e))
 
-        self.client = client
-        self.site_data = site_data
+        with self._lock:
+            if ticket != self._connect_ticket:
+                return {'superseded': True}     # another site was chosen meanwhile
+            self.client = client
+            self.site_data = site_data
+            self._lists_site = client.base_url
 
-        # Persist connection like the desktop app does on success.
-        self.config['url'] = url
-        self.config['api_key'] = api_key
-        self.config['remember'] = bool(remember)
-        cfg_module.save(self.config)
+            # Persist connection like the desktop app does on success.
+            self.config['url'] = url
+            self.config['api_key'] = api_key
+            self.config['remember'] = bool(remember)
+            cfg_module.save(self.config)
 
         mode = (getattr(site_data, 'site_mode', '') or '').strip().lower()
         return {
             'ok': True,
             'site_mode': mode,
             'mode_tab': {'photoblog': 'solo', 'carousel': 'gram'}.get(mode, ''),
-            'categories': self.categories(),
-            'albums': self.albums(),
+            'categories': sorted(site_data._cat_display.values()),
+            'albums': sorted(site_data._album_display.values()),
             'base_url': client.base_url,
         }
 
@@ -814,8 +866,11 @@ class Engine:
             sel = [(i, e) for i, e in sel if not self._already_enriched(i)]
             if not sel:
                 raise RuntimeError("Every ticked image is already enriched. Nothing to do.")
-        self.ensure_recovery(self.image_folder)
-        id_to_index = {id(e): i for i, e in enumerate(self.entries)}
+        image_folder = self.image_folder
+        self.ensure_recovery(image_folder)
+        recovery = self.recovery
+        # Each photograph's own state, not its row number: rows move.
+        states = {id(e): rs for e, rs in zip(self.entries, self.rowstate)}
         cats = self.categories()
         albums = self.albums()
         sd = self.site_data
@@ -836,32 +891,31 @@ class Engine:
 
         def _target(op: Op):
             def on_progress(idx, total, entry, error):
-                i = id_to_index.get(id(entry))
+                state = states[id(entry)]
                 if error:
-                    key = self._warn_key(entry)
+                    key = self._warn_key(entry, image_folder)
                     self.enrichment_warnings[key] = error
-                    if i is not None:
-                        self.rowstate[i]['status'] = 'error'
-                        self.rowstate[i]['message'] = error
-                    op.events.append({'type': 'progress', 'index': i, 'current': idx,
+                    state['status'] = 'error'
+                    state['message'] = error
+                    op.events.append({'type': 'progress', '_entry': entry, 'current': idx,
                                       'total': total, 'ok': False, 'message': error})
                 else:
-                    if i is not None:
-                        self.rowstate[i]['status'] = 'enriched'
-                        self.rowstate[i]['message'] = ''
+                    state['status'] = 'enriched'
+                    state['message'] = ''
+                    # As the Tk window did: enriching again is what lifts the block.
+                    self.enrichment_warnings.pop(self._warn_key(entry, image_folder), None)
                     try:
-                        if self.recovery:
-                            self.recovery.upsert(entry, 'enriched')
+                        if recovery:
+                            recovery.upsert(entry, 'enriched')
                     except Exception:
                         pass
-                    row = self._serialize_entry(i) if i is not None else None
-                    op.events.append({'type': 'progress', 'index': i, 'current': idx,
-                                      'total': total, 'ok': True, 'row': row})
+                    op.events.append({'type': 'progress', '_entry': entry, 'current': idx,
+                                      'total': total, 'ok': True})
 
             g.enrich_batch(
                 api_key=api_key,
                 entries=sel_entries,
-                image_folder=self.image_folder,
+                image_folder=image_folder,
                 categories=cats,
                 albums=albums,
                 on_progress=on_progress,
@@ -1018,12 +1072,15 @@ class Engine:
             return {'needs_ack': 'unknown_mode', 'dest': pf['dest'], 'tab_label': pf['tab_label']}
 
         sel = [(i, self.entries[i]) for i in range(len(self.entries)) if self.rowstate[i]['selected']]
-        id_to_index = {id(e): i for i, e in enumerate(self.entries)}
+        states = {id(e): rs for e, rs in zip(self.entries, self.rowstate)}
         sel_entries = [e for _, e in sel]
+        # The batch stays with this site and this folder, whatever is chosen next.
+        client, site_data, drive_service = self.client, self.site_data, self.drive_service
         for entry in sel_entries:
             entry.tags = merge_additional_hashtags(entry.tags, additional_tags)
         image_folder = self.image_folder
         self.ensure_recovery(image_folder)
+        recovery = self.recovery
         # Managed SNAP HQ workflow: a file posted from `...\\upload` moves to its sibling
         # `...\\completed` (poster._archive_success). The Tk window computed this; the Qt
         # rebuild never passed it, so posted files sat in upload (Sean, 2026-09-15).
@@ -1052,10 +1109,9 @@ class Engine:
 
         def _target(op: Op):
             def on_progress(current, total, result):
-                i = id_to_index.get(id(result.entry))
-                if i is not None:
-                    self.rowstate[i]['sent_size'] = tuple(getattr(result, 'sent_size', ()) or ())
-                    self.rowstate[i]['stored_size'] = tuple(getattr(result, 'stored_size', ()) or ())
+                state = states[id(result.entry)]
+                state['sent_size'] = tuple(getattr(result, 'sent_size', ()) or ())
+                state['stored_size'] = tuple(getattr(result, 'stored_size', ()) or ())
                 size_ok = getattr(result, 'size_ok', True)
                 # A size that was never read back is not a pass (Muse 17942, PM 17948).
                 if result.success and not getattr(result, 'stored_size', ()):
@@ -1064,34 +1120,33 @@ class Engine:
                                        " Look at the photograph on the site.")
                 if result.success:
                     status = 'ok' if result.exif_ok and size_ok else 'warning'
-                    if self.recovery:
+                    if recovery:
                         try:
-                            self.recovery.mark_status(result.entry, 'ok')
+                            recovery.mark_status(result.entry, 'ok')
                         except Exception:
                             pass
                 else:
                     status = 'error'
-                if i is not None:
-                    self.rowstate[i]['status'] = status
-                    self.rowstate[i]['message'] = result.message
-                    if getattr(result, 'archived_path', ''):
-                        self.rowstate[i]['archived_path'] = result.archived_path
-                op.events.append({'type': 'progress', 'index': i, 'current': current,
+                state['status'] = status
+                state['message'] = result.message
+                if getattr(result, 'archived_path', ''):
+                    state['archived_path'] = result.archived_path
+                op.events.append({'type': 'progress', '_entry': result.entry, 'current': current,
                                   'total': total, 'success': result.success,
                                   'status': status, 'message': result.message,
                                   'size_ok': size_ok,
-                                  'size': self._size_text(result.entry, self.rowstate[i]) if i is not None else '',
+                                  'size': self._size_text(result.entry, state, image_folder),
                                   'file': result.entry.file})
 
             if as_grams:
-                auth = self.client.session.headers.get("Authorization", "")
+                auth = client.session.headers.get("Authorization", "")
                 key = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-                conn = poster_module.GramConnection(self.client.base_url, key)
+                conn = poster_module.GramConnection(client.base_url, key)
                 op.active_conn = conn
                 results = poster_module.run_gram_batch(
                     conn=conn, entries=sel_entries, image_folder=image_folder,
                     on_progress=on_progress,
-                    drive_service=self.drive_service,
+                    drive_service=drive_service,
                     drive_folder_id=(drive_folder_id or '').strip(),
                     download_link_required=pf['drive_required'],
                     completed_dir=completed_dir,
@@ -1099,13 +1154,13 @@ class Engine:
                     keep_location=keep_location, image_size=image_size)
             else:
                 results = poster_module.run_batch(
-                    client=self.client, entries=sel_entries, image_folder=image_folder,
-                    site_data=self.site_data,
+                    client=client, entries=sel_entries, image_folder=image_folder,
+                    site_data=site_data,
                     default_category=(def_cat or '').strip(),
                     default_album=(def_album or '').strip(),
                     default_orientation=orient_val,
                     on_progress=on_progress,
-                    drive_service=self.drive_service,
+                    drive_service=drive_service,
                     drive_folder_id=(drive_folder_id or '').strip(),
                     download_link_required=pf['drive_required'],
                     copyright_text=(copyright_text or '').strip(),
@@ -1117,14 +1172,16 @@ class Engine:
             cancelled = op.cancel.is_set()
             failed = sum(1 for r in results if not r.success)
             # Whole batch clean → recovery file no longer needed.
-            if not cancelled and failed == 0 and self.recovery:
+            if not cancelled and failed == 0 and recovery:
                 try:
-                    if self.recovery.all_posted():
-                        self.recovery.delete()
-                        self.recovery = None
+                    if recovery.all_posted():
+                        recovery.delete()
+                        if self.recovery is recovery:
+                            self.recovery = None
                 except Exception:
                     pass
-            op.result = {'processed': len(results), 'failed': failed, 'cancelled': cancelled}
+            op.result = {'processed': len(results), 'failed': failed, 'cancelled': cancelled,
+                         'dest': pf['dest']}
         return self.start_op('post', _target)
 
     def cancel_post(self) -> dict:
@@ -1206,14 +1263,17 @@ class Engine:
     # AUDIT
     # ────────────────────────────────────────────────────────────────────────
     def audit_refresh(self) -> dict:
-        if not self.client:
+        client = self.client
+        if not client:
             raise RuntimeError("Connect first.")
 
         def _target(op: Op):
-            summary = self.client.audit_summary()
-            posts = self.client.audit_list()
-            self.audit_summary = summary
-            self.audit_data = posts
+            summary = client.audit_summary()
+            posts = client.audit_list()
+            with self._lock:
+                if self.client is client:
+                    self.audit_summary = summary
+                    self.audit_data = posts
             dups, missing = self._compute_audit_issues(posts)
             op.result = {
                 'summary': summary,
@@ -1263,6 +1323,7 @@ class Engine:
         if not self.audit_data:
             raise RuntimeError("Run an Audit refresh first.")
         d = _drive()
+        drive_service = self.drive_service
         posts = [p for p in self.audit_data if (p.get('download_url') or '').strip()]
 
         def _target(op: Op):
@@ -1280,7 +1341,7 @@ class Engine:
                     continue
                 try:
                     new_name = f"{sid}.jpg"
-                    d.rename(self.drive_service, fid, new_name)
+                    d.rename(drive_service, fid, new_name)
                     done += 1
                     op.events.append({'type': 'log', 'level': 'ok', 'current': n, 'total': total,
                                       'message': f"#{sid} → {new_name}"})
@@ -1300,7 +1361,8 @@ class Engine:
             raise RuntimeError("Auth Google Drive first.")
         if not self.audit_data:
             raise RuntimeError("Run an Audit refresh first.")
-        if not self.client:
+        client, audit_data, drive_service = self.client, self.audit_data, self.drive_service
+        if not client:
             raise RuntimeError("Connect first.")
         api_key = (self.config.get('gemini_api_key') or '').strip()
         if not api_key:
@@ -1335,7 +1397,7 @@ class Engine:
                     continue
                 tmp = ''
                 try:
-                    tmp = d.download_to_temp(self.drive_service, fid)
+                    tmp = d.download_to_temp(drive_service, fid)
                     img_part = g._load_image_part(None, tmp)
                     new_title = ''
                     for attempt in range(1, 5):
@@ -1353,7 +1415,7 @@ class Engine:
                         op.events.append({'type': 'log', 'level': 'err', 'current': n, 'total': total,
                                           'message': f"#{sid}: no unique title after retries"})
                     else:
-                        self.client.audit_update_title(sid, new_title)
+                        client.audit_update_title(sid, new_title)
                         used_titles.add(new_title.lower())
                         done += 1
                         op.events.append({'type': 'log', 'level': 'ok', 'current': n, 'total': total,
@@ -1370,8 +1432,9 @@ class Engine:
                             pass
                 time.sleep(0.5)
             # Mark audit stale so the next refresh re-pulls.
-            self.audit_data = None
-            self.audit_summary = None
+            if self.audit_data is audit_data:
+                self.audit_data = None
+                self.audit_summary = None
             op.result = {'done': done, 'errors': errors, 'total': total}
         return self.start_op('reenrich', _target)
 
@@ -1385,11 +1448,12 @@ class Engine:
         drive_ready = self.drive_service is not None and bool((drive_folder_id or '').strip())
         return {
             'drive_ready': drive_ready,
+            'site': self._lists_site,       # send it back with each link
             'rows': [{'snap_id': p.get('snap_id'), 'img_title': p.get('img_title', ''),
                       'img_date': p.get('img_date', '')} for p in missing],
         }
 
-    def backfill_auto(self, snap_id: int, title: str, drive_folder_id: str) -> dict:
+    def backfill_auto(self, snap_id: int, title: str, drive_folder_id: str, site: str) -> dict:
         if self.drive_service is None or not (drive_folder_id or '').strip():
             return {'found': False, 'message': 'Drive not ready — type the link.'}
         d = _drive()
@@ -1400,18 +1464,22 @@ class Engine:
         if not results:
             return {'found': False, 'message': 'No matching Drive file — type the link.'}
         url = results[0]['url']
-        return self.backfill_save(snap_id, url)
+        return self.backfill_save(snap_id, url, site)
 
-    def backfill_save(self, snap_id, url: str) -> dict:
+    def backfill_save(self, snap_id, url: str, site: str) -> dict:
         url = (url or '').strip()
         if not url:
             raise RuntimeError("Enter a download URL.")
-        if not self.client:
+        client = self.client
+        if not client:
             raise RuntimeError("Connect first.")
+        if not self._same_site(site, client.base_url):
+            # The post number is another site's.
+            raise RuntimeError("The site changed. Load the missing-link posts again.")
         try:
-            self.client.keepalive()
-            r = self.client.session.post(
-                f"{self.client.base_url}/smack-backfill.php",
+            client.keepalive()
+            r = client.session.post(
+                f"{client.base_url}/smack-backfill.php",
                 data={'action': 'update', 'snap_id': snap_id, 'download_url': url},
                 timeout=15,
             )
@@ -1442,7 +1510,7 @@ class Engine:
             raise RuntimeError("No images in the SERVER folder.")
         if not orig_files:
             raise RuntimeError("No images in the ORIGINALS folder.")
-        self.match_rows = {}
+        rows = self.match_rows = {}
         self._match_srv_folder = srv_folder
         self._match_orig_folder = orig_folder
 
@@ -1466,7 +1534,7 @@ class Engine:
                     record = {'snap_id': base, 'img_title': base, 'img_file': sp}
                     rid = self._match_next_id
                     self._match_next_id += 1
-                    self.match_rows[rid] = {'record': record, 'result': result}
+                    rows[rid] = {'record': record, 'result': result}
                     op.events.append({'type': 'row', 'row_id': rid,
                                       'current': done, 'total': total,
                                       'record': record,
@@ -1475,7 +1543,7 @@ class Engine:
                                       'label': result.get('label', 'none'),
                                       'match_path': result.get('match_path', ''),
                                       'server_path': sp})
-            op.result = {'total': total, 'rows': len(self.match_rows)}
+            op.result = {'total': total, 'rows': len(rows)}
         return self.start_op('match', _target)
 
     def match_stop(self) -> dict:
@@ -1516,7 +1584,8 @@ class Engine:
             raise RuntimeError("Choose the original first (Pick Different).")
         if self.drive_service is None:
             raise RuntimeError("Auth Google Drive first.")
-        if not self.client:
+        client, drive_service = self.client, self.drive_service
+        if not client:
             raise RuntimeError("Connect first.")
         d = _drive()
         record = row['record']
@@ -1532,11 +1601,11 @@ class Engine:
             prev = socket.getdefaulttimeout()
             socket.setdefaulttimeout(180)
             try:
-                drive_url = d.upload(self.drive_service, match_path, fname, folder_id=folder_id)
+                drive_url = d.upload(drive_service, match_path, fname, folder_id=folder_id)
                 # snap_id from the filename stem may be non-numeric; only backfill
                 # when it is a real post id.
                 try:
-                    self.client.backfill_update_link(int(snap_id), drive_url)
+                    client.backfill_update_link(int(snap_id), drive_url)
                 except (TypeError, ValueError):
                     pass
                 self.match_rows.pop(int(row_id), None)

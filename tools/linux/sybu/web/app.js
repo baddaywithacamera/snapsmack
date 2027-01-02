@@ -55,7 +55,8 @@ async function pollOp(key, onEvents, interval = 400) {
 }
 
 // ── app state ───────────────────────────────────────────────────────────────
-const S = { tab: "solo", asGrams: false, queue: { rows: [] }, cats: [], albums: [], busy: false };
+const S = { tab: "solo", asGrams: false, queue: { rows: [] }, cats: [], albums: [], busy: false,
+  site: "", lists: 0, connectRun: 0, profileRun: 0 };
 
 const orientLabel = { auto: "Auto", "0": "Landscape", "1": "Portrait", "2": "Square" };
 const orientToApi = { auto: "auto", landscape: "0", portrait: "1", square: "2" };
@@ -129,6 +130,7 @@ function wireConfig() {
    "driveCreds","driveFolder","gemKey","gemPrompt","copyright"].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener("change", () => { saveConfigSoon(); if (id === "gemKey") updateAiDot(); });
+    if (id === "url") el.addEventListener("change", () => leaveSite().catch(err => log(err.message, "err")));
   });
   $("#cfgToggle").onclick = () => {
     const cfg = $("#cfg");
@@ -191,8 +193,25 @@ function switchTab(tab) {
 // ============================================================================
 // CONNECT
 // ============================================================================
+// The address shown is not the connected site any more, so nothing may be posted
+// or changed until it is connected. Lists of the last site's posts go with it.
+async function leaveSite() {
+  S.connectRun++; $("#connectBtn").disabled = false;
+  setLed("siteDot", "siteLbl", "off", "NOT CONNECTED");
+  const url = $("#url").value;
+  if (S.site && !sameSite(url, S.site)) clearSiteLists();
+  await call("leave_site", url);
+}
+function sameSite(a, b) { return a.trim().replace(/\/+$/, "") === b.trim().replace(/\/+$/, ""); }
+function clearSiteLists() {
+  S.lists++; S.site = ""; S._auditLoaded = false;
+  $("#auditSummary").textContent = "The site changed. Connect, then Refresh to pull its posts.";
+  ["#auditDups", "#auditMissing", "#backfillRows", "#matchRows"].forEach(id => { $(id).innerHTML = ""; });
+  $("#backfillStatus").textContent = ""; $("#matchStatus").textContent = "";
+}
+
 function wirePost() {
-  $("#connectBtn").onclick = connect;
+  $("#connectBtn").onclick = () => connect();
   $("#scanBtn").onclick = scanFolder;
   $("#loadManifestBtn").onclick = loadManifest;
   $("#validateBtn").onclick = validate;
@@ -207,22 +226,30 @@ function wirePost() {
 }
 async function connect(ack = false) {
   const btn = $("#connectBtn"); btn.disabled = true;
+  const url = $("#url").value, key = $("#apiKey").value, remember = $("#remember").checked;
+  if (S.site && !sameSite(url, S.site)) clearSiteLists();
+  const run = ++S.connectRun;   // a slower answer about another site is ignored
   setLed("siteDot", "siteLbl", "warn", "CONNECTING…");
   try {
-    const r = await call("connect", $("#url").value, $("#apiKey").value, $("#remember").checked, ack);
+    const r = await call("connect", url, key, remember, ack);
+    if (run !== S.connectRun || r.superseded) return;
     if (r.needs_insecure_ack) {
       btn.disabled = false;
-      if (await confirmBox("Unencrypted connection", r.reason + "\n\nConnect anyway?", "Connect", true)) return connect(true);
+      const yes = await confirmBox("Unencrypted connection", r.reason + "\n\nConnect anyway?", "Connect", true);
+      if (run !== S.connectRun) return;
+      if (yes) return connect(true);
       setLed("siteDot", "siteLbl", "off", "NOT CONNECTED"); return;
     }
+    S.site = r.base_url;
     S.cats = r.categories; S.albums = r.albums; fillDatalists();
     applyConnection({ connected: true, site_mode: r.site_mode, mode_tab: r.mode_tab, drive: false });
     log("Connected to " + r.base_url + (r.site_mode ? " (" + r.site_mode + ")" : ""), "ok");
     setPostStatus("Connected. Scan a folder or load a manifest.", "");
   } catch (e) {
+    if (run !== S.connectRun) return;
     setLed("siteDot", "siteLbl", "err", "CONNECTION FAILED");
     await alertBox("Connection failed", e.message);
-  } finally { btn.disabled = false; }
+  } finally { if (run === S.connectRun) btn.disabled = false; }
 }
 
 // ============================================================================
@@ -557,9 +584,11 @@ function wireAudit() {
 async function auditRefresh() {
   const btn = $("#auditRefreshBtn"); btn.disabled = true;
   $("#auditSummary").textContent = "Pulling posts…";
+  const lists = S.lists;
   try {
     await call("audit_refresh");
     const done = await pollOp("audit", null, 700);
+    if (lists !== S.lists) return;
     if (done.error) { $("#auditSummary").textContent = "Audit failed: " + done.error; return; }
     const res = done.result;
     S._auditLoaded = true;
@@ -570,7 +599,7 @@ async function auditRefresh() {
       `<div class="audit-item"><b>${esc(d.title)}</b> <small>× ${d.posts.length}</small></div>`).join("") : '<p class="hint">None</p>';
     $("#auditMissing").innerHTML = res.missing_drive.length ? res.missing_drive.map(p =>
       `<div class="audit-item">#${esc(p.snap_id)} ${esc(p.img_title)} <small>${esc(p.img_date)}</small></div>`).join("") : '<p class="hint">None</p>';
-  } catch (e) { $("#auditSummary").textContent = "Audit failed: " + e.message; }
+  } catch (e) { if (lists === S.lists) $("#auditSummary").textContent = "Audit failed: " + e.message; }
   finally { btn.disabled = false; }
 }
 
@@ -608,8 +637,10 @@ async function runRepairOp(key, startId, stopId, statusId, barId, logId, startFn
   finally { start.disabled = false; stop.disabled = true; }
 }
 async function backfillLoad() {
+  const lists = S.lists;
   try {
     const r = await call("backfill_list", $("#driveFolder").value);
+    if (lists !== S.lists) return;
     const box = $("#backfillRows"); box.innerHTML = "";
     if (!r.rows.length) { $("#backfillStatus").textContent = "No missing-link posts (run an Audit refresh first)."; return; }
     $("#backfillStatus").textContent = `${r.rows.length} post(s) missing a Drive link.` + (r.drive_ready ? " Auto-searching…" : " Type each link.");
@@ -620,13 +651,14 @@ async function backfillLoad() {
         <button class="ghost bf-save">Save</button>`;
       const urlIn = el.querySelector(".bf-url"), saveBtn = el.querySelector(".bf-save");
       saveBtn.onclick = async () => {
-        try { await call("backfill_save", p.snap_id, urlIn.value); saveBtn.textContent = "✓"; saveBtn.disabled = true; el.style.opacity = ".5"; }
+        try { await call("backfill_save", p.snap_id, urlIn.value, r.site); saveBtn.textContent = "✓"; saveBtn.disabled = true; el.style.opacity = ".5"; }
         catch (e) { alertBox("Backfill failed", e.message); }
       };
       box.appendChild(el);
       if (r.drive_ready) setTimeout(async () => {
+        if (lists !== S.lists) return;
         try {
-          const res = await call("backfill_auto", p.snap_id, p.img_title, $("#driveFolder").value);
+          const res = await call("backfill_auto", p.snap_id, p.img_title, $("#driveFolder").value, r.site);
           if (res.ok) { urlIn.value = res.url; saveBtn.textContent = "✓ auto"; saveBtn.disabled = true; el.style.opacity = ".5"; }
         } catch (_) {}
       }, i * 300);
@@ -646,13 +678,16 @@ function wireMatch() {
 async function matchRun() {
   $("#matchRunBtn").disabled = true; $("#matchStopBtn").disabled = false;
   $("#matchRows").innerHTML = ""; $("#matchStatus").textContent = "Matching…";
+  const lists = S.lists;
   try {
     await call("match_start", $("#matchSrv").value, $("#matchOrig").value);
     const done = await pollOp("match", (events) => {
+      if (lists !== S.lists) return;
       for (const ev of events) {
         if (ev.type === "row") { addMatchRow(ev); setProg("#matchBar", null, ev.current, ev.total); $("#matchStatus").textContent = `Matched ${ev.current} / ${ev.total}`; }
       }
     }, 500);
+    if (lists !== S.lists) return;
     if (done.error) $("#matchStatus").textContent = "Match failed: " + done.error;
     else $("#matchStatus").textContent = `Done — ${(done.result||{}).rows||0} to review.`;
   } catch (e) { await alertBox("Match failed", e.message); }
@@ -714,7 +749,7 @@ function wireSettings() {
   };
   $("#profSaveBtn").onclick = () => saveProfile(false);
   $("#profLoadBtn").onclick = loadProfileToPost;
-  $("#spTestBtn").onclick = spTest;
+  $("#spTestBtn").onclick = () => spTest();
   $("#spGemTestBtn").onclick = spGemTest;
   $("#browseSpCreds").onclick = async () => { const r = await call("browse_creds", $("#spCreds").value || ""); if (r.path) $("#spCreds").value = r.path; };
 }
@@ -722,6 +757,8 @@ let spCurrent = "";
 async function loadProfileForm(name) {
   if (!name) return;
   const p = await call("profile_get", name);
+  if ($("#profileList").value !== name) return;
+  $("#spTestLbl").textContent = ""; $("#spGemTestLbl").textContent = "";
   spCurrent = name;
   $("#spName").value = p.name; $("#spUrl").value = p.url; $("#spApiKey").value = p.api_key;
   $("#spCreds").value = p.google_credentials; $("#spFolder").value = p.drive_folder_id;
@@ -750,9 +787,12 @@ async function saveProfile(overwrite) {
 }
 async function loadProfileToPost() {
   const n = $("#profileList").value; if (!n) return;
+  const run = ++S.profileRun;
   const p = await call("profile_apply_to_post", n);
+  if (run !== S.profileRun) return;
   applyProfileFields(p);
   await call("drive_toggle", p.drive_enabled);
+  if (run !== S.profileRun) return;
   $("#driveEnabled").checked = p.drive_enabled;
   saveConfigSoon();
   switchTab("solo");
@@ -760,10 +800,13 @@ async function loadProfileToPost() {
 }
 async function applyPostProfile() {
   const n = $("#postProfile").value; if (!n) return;
+  const run = ++S.profileRun;
   const p = await call("profile_apply_to_post", n);
+  if (run !== S.profileRun) return;
   applyProfileFields(p);
   $("#driveEnabled").checked = p.drive_enabled;
   saveConfigSoon();
+  return connect();   // as the desktop window does: picking a site connects to it
 }
 function applyProfileFields(p) {
   $("#url").value = p.url; $("#apiKey").value = p.api_key;
@@ -774,11 +817,13 @@ function applyProfileFields(p) {
   updateAiDot();
 }
 async function spTest(ack = false) {
+  const asked = spCurrent;
   const lbl = $("#spTestLbl"); lbl.textContent = "Testing…"; lbl.style.color = "var(--dim)";
   try {
     const r = await call("sp_test", $("#spUrl").value, $("#spApiKey").value, ack);
     if (r.needs_insecure_ack) { if (await confirmBox("Unencrypted connection", r.reason + "\n\nTest anyway?", "Test", true)) return spTest(true); lbl.textContent = ""; return; }
     const done = await pollOp("sp_test");
+    if (asked !== spCurrent) return;
     const res = done.result || {};
     lbl.textContent = res.ok ? res.message : (done.error || "Failed");
     lbl.style.color = res.ok ? "var(--ok)" : "var(--err)";

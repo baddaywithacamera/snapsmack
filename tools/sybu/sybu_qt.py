@@ -263,7 +263,7 @@ def _alberta(qdt_utc):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__(); self.engine = sybu_core.Engine(); self.bridge = Bridge(); self._gemini_manually_edited = False
-        self.bridge.done.connect(self._task_done); self.pending = {}; self.poll_seen = {}
+        self.bridge.done.connect(self._task_done); self.pending = {}; self.poll_seen = {}; self._connecting = 0
         self.setWindowTitle(f"SMACK YOUR BATCH UP — {BUILD_VERSION}")
         icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(__file__)), "assets", "sybu-taskbar.ico")
         if os.path.isfile(icon): self.setWindowIcon(QIcon(icon))
@@ -383,7 +383,7 @@ class Window(QMainWindow):
     def _settings_page(self):
         page,l=self._page("Connection and services","Profiles come from SNAP HQ's shared library. Secrets stay in the protected shared store.")
         site,sl=card("Selected site")
-        self.url=QLineEdit(); self.url.setPlaceholderText("https://your-site.example"); self.key=QLineEdit(); self.key.setEchoMode(QLineEdit.Password); self.key.setPlaceholderText("Scoped API key"); sl.addWidget(self.url); sl.addWidget(self.key); l.addWidget(site)
+        self.url=QLineEdit(); self.url.setPlaceholderText("https://your-site.example"); self.key=QLineEdit(); self.key.setEchoMode(QLineEdit.Password); self.key.setPlaceholderText("Scoped API key"); self.url.textEdited.connect(self._address_typed); sl.addWidget(self.url); sl.addWidget(self.key); l.addWidget(site)
         svc,vl=card("AI and Google Drive")
         self.gemini=QLineEdit(); self.gemini.setEchoMode(QLineEdit.Password); self.gemini.setPlaceholderText("Gemini API key"); self.gemini.textEdited.connect(lambda _text:setattr(self,'_gemini_manually_edited',True)); self.gcreds=QLineEdit(); self.gcreds.setPlaceholderText("Google credentials JSON"); self.drive_folder=QLineEdit(); self.drive_folder.setPlaceholderText("Google Drive folder ID"); self.drive_folder.textChanged.connect(self._drive_status_changed); vl.addWidget(self.gemini); vl.addWidget(self.gcreds); vl.addWidget(self.drive_folder)
         self.gemini_source=label("Gemini key source: SNAP HQ shared store", "Muted"); vl.addWidget(self.gemini_source)
@@ -475,11 +475,27 @@ class Window(QMainWindow):
             except Exception as e:self.bridge.done.emit(name,None,e)
         threading.Thread(target=go,daemon=True).start()
 
-    def _connect(self):
+    def _leave_site(self,url):
+        """Nothing can be posted until the site now shown answers."""
+        self._connecting=self.engine.leave_site(url); self.pending.pop("connect",None)
+        self._apply_site_mode(''); self._show_sizes()
+
+    def _address_typed(self,url):
+        self._leave_site(url); self._set_link_indicator(self.status,"CMS",False)
+
+    def _connect(self,ack=False):
+        # Read here, not in the thread: the site can be changed before it runs.
+        url,key=self.url.text(),self.key.text(); self._leave_site(url); ticket=self._connecting
+        def work():
+            try:return ticket,self.engine.connect(url,key,True,ack,ticket=ticket),None
+            except Exception as exc:return ticket,None,exc
         self.status.setText("● CMS Connecting…"); self.status.setObjectName("LinkOff"); self.status.style().unpolish(self.status); self.status.style().polish(self.status)
-        self._async("connect",lambda:self.engine.connect(self.url.text(),self.key.text(),True))
+        self._async("connect",work)
 
     def _task_done(self,name,result,error):
+        if name == "connect" and result:
+            ticket,result,error=result
+            if ticket!=self._connecting:return  # about a site no longer shown
         self.pending.pop(name,None)
         if name == 'drive_check':
             self.drive_check_btn.setEnabled(True)
@@ -494,7 +510,8 @@ class Window(QMainWindow):
             self._error(str(error)); return
         if name=="connect":
             if result.get('needs_insecure_ack'):
-                if QMessageBox.warning(self,"Insecure connection",result['reason'],QMessageBox.Ok|QMessageBox.Cancel)==QMessageBox.Ok: self._async("connect",lambda:self.engine.connect(self.url.text(),self.key.text(),True,True))
+                if QMessageBox.warning(self,"Insecure connection",result['reason'],QMessageBox.Ok|QMessageBox.Cancel)==QMessageBox.Ok: self._connect(ack=True)
+                else: self._set_link_indicator(self.status,"CMS",False)
                 return
             self._show_sizes(); self._apply_site_mode(result.get('site_mode','')); self._set_link_indicator(self.status, "CMS", True); self.cat.clear(); self.cat.addItems(result['categories']); self.cat.setEditable(True); self.album.clear(); self.album.addItems(result['albums']); self.album.setEditable(True); self._say(f"Connected to {result['base_url']} · {result['site_mode'] or 'site mode unknown'}")
         elif name in ("scan","manifest"):
@@ -522,8 +539,10 @@ class Window(QMainWindow):
         if p:self.gcreds.setText(p)
 
     def _scan(self):
-        fn=(lambda:self.engine.load_manifest(self.manifest.text(),self.folder.text())) if self.manifest.text().strip() else (lambda:self.engine.scan_folder(self.folder.text(),self.cat.currentText(),self.album.currentText(),self.orient.currentText()))
-        self._async("manifest" if self.manifest.text().strip() else "scan",fn)
+        manifest,folder=self.manifest.text(),self.folder.text()
+        cat,album,orient=self.cat.currentText(),self.album.currentText(),self.orient.currentText()
+        fn=(lambda:self.engine.load_manifest(manifest,folder)) if manifest.strip() else (lambda:self.engine.scan_folder(folder,cat,album,orient))
+        self._async("manifest" if manifest.strip() else "scan",fn)
 
     def _fill_queue(self,data=None):
         data=data or self.engine.serialize_queue(); rows=data['rows']; self.table.setRowCount(len(rows))
@@ -946,9 +965,10 @@ class Window(QMainWindow):
             if not out.get('running',False):
                 self.poll_seen.pop(key,None); self.progress.setValue(100); self.stop_btn.setEnabled(bool(self.poll_seen)); self._fill_queue()
                 if key=='post':
-                    q=self.engine.serialize_queue(); posted=sum(1 for r in q['rows'] if r.get('status') in ('ok','warning')); failed=q.get('failed',0)
+                    # From the batch itself: the queue and the site can both have changed.
+                    done=out.get('result') or {}; failed=done.get('failed',0); posted=done.get('processed',0)-failed
                     # Result reads once, at the bottom; the top-right label stays "N selected · N images" (Sean 2026-09-18).
-                    self.progress_text.setText(f"Batch done — {posted} posted, {failed} FAILED (red rows; see the log)." if failed else f"Batch complete — {posted} posted to {self.engine.connection_state().get('base_url','the blog')}.")
+                    self.progress_text.setText(f"Batch done — {posted} posted, {failed} FAILED (red rows; see the log)." if failed else f"Batch complete — {posted} posted to {done.get('dest') or 'the blog'}.")
                 else:
                     self.progress_text.setText(f"{key.replace('_',' ').title()} complete." if not out.get('error') else f"{key.replace('_',' ').title()} failed.")
                 result=out.get('result') or {}
