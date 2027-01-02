@@ -12,6 +12,7 @@
 
 ## 0.7.1056D - opened
 
+- **SNAP SLAPPER 0.7.71: add NVIDIA support when you want it.** The small download can now use an NVIDIA card. Preferences offers a 170 MB extra when it finds a card, shows NVIDIA's licence first, tests the parts on your card before it uses them, and can remove them again. (SS-2259)
 - An update that cannot replace a file because the server is using it now keeps the old file instead of losing it. (SS-2231)
 - SMACK CENTRAL: the sign-in lock after five wrong passwords lasts 15 minutes whatever time zones the server uses. (SS-2228)
 - PROTECT YOUR PACKAGE no longer refuses a stable release over tables that are not missing. (SS-2232)

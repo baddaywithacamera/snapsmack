@@ -37,6 +37,11 @@ if "--blog-copy-worker" in sys.argv:
         _worker_status = 2
     raise SystemExit(_worker_status)
 
+if "--gpu-extra-check" in sys.argv:
+    from gpu_extra import check_main as _gpu_check_main
+    raise SystemExit(_gpu_check_main(
+        sys.argv[sys.argv.index("--gpu-extra-check") + 1]))
+
 # Headless automation must run before the desktop event loop or log capture.
 import os as _cli_os, sys as _cli_sys
 if "--cli" in _cli_sys.argv:
