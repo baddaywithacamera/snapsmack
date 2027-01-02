@@ -10,6 +10,17 @@
  *     // ===== SNAPSMACK EOF =====
  */
 
+require_once __DIR__ . '/site-list.php';
+
+/** Does a relay list cover this actor? Entries name a domain or one site: core/site-list.php. */
+function sc_relay_list_covers(PDO $pdo, string $table, string $actor_url): bool {
+    $q = $table === 'snap_relay_allowlist'
+        ? $pdo->prepare('SELECT domain FROM snap_relay_allowlist WHERE domain IN (?, ?) OR domain LIKE ?')
+        : $pdo->prepare('SELECT domain FROM snap_relay_blocklist WHERE domain IN (?, ?) OR domain LIKE ?');
+    $q->execute(snap_site_list_lookup($actor_url));
+    return snap_site_list_covers($q->fetchAll(PDO::FETCH_COLUMN), snap_site_list_keys($actor_url));
+}
+
 function sc_relay_is_hub(array $settings): bool {
     return ($settings['site_mode'] ?? '') === 'fedistructure'
         && ($settings['distribution'] ?? '') === 'fedistructure'
@@ -207,12 +218,13 @@ function sc_relay_is_discoverable(array $activity, array $object): bool {
  */
 function sc_relay_actor_blocked(PDO $pdo, string $actor_url, ?bool &$conclusive = null): bool {
     $conclusive = true;
-    $domain = strtolower(rtrim((string)(parse_url($actor_url, PHP_URL_HOST) ?: ''), '.'));
     try {
-        $q = $pdo->prepare("SELECT 1 FROM snap_ap_blocks
-            WHERE (kind='actor' AND value=?) OR (kind='domain' AND value=?) LIMIT 1");
-        $q->execute([$actor_url, $domain]);
+        $q = $pdo->prepare("SELECT 1 FROM snap_ap_blocks WHERE kind='actor' AND value=? LIMIT 1");
+        $q->execute([$actor_url]);
         if ($q->fetchColumn()) return true;
+        $q = $pdo->prepare("SELECT value FROM snap_ap_blocks WHERE kind='domain' AND (value IN (?, ?) OR value LIKE ?)");
+        $q->execute(snap_site_list_lookup($actor_url));
+        if (snap_site_list_covers($q->fetchAll(PDO::FETCH_COLUMN), snap_site_list_keys($actor_url))) return true;
     } catch (Throwable $e) {
         // schema may be syncing — receiving carries on, relaying must not
         $conclusive = false;
@@ -265,9 +277,7 @@ function sc_relay_source_may_relay(PDO $pdo, string $actor_url): bool {
     $domain = strtolower(rtrim((string)(parse_url($actor_url, PHP_URL_HOST) ?: ''), '.'));
     if ($domain === '') return false;
     try {
-        $q = $pdo->prepare("SELECT 1 FROM snap_relay_blocklist WHERE domain = ? LIMIT 1");
-        $q->execute([$domain]);
-        if ($q->fetchColumn()) return false;
+        if (sc_relay_list_covers($pdo, 'snap_relay_blocklist', $actor_url)) return false;
     } catch (Throwable $e) {
         error_log('SnapSmack relay: blocklist unreadable, refusing to relay '
             . $domain . ' — ' . $e->getMessage());
@@ -348,12 +358,9 @@ function sc_relay_join(PDO $pdo, array $settings, array $activity, array $actor)
     if ($actor_url === '' || $domain === '' || $inbox === '' || !sv_url_is_public($inbox)) return 'refused';
     if ($shared !== '' && !sv_url_is_public($shared)) $shared = '';
 
-    $blocked = $pdo->prepare("SELECT 1 FROM snap_relay_blocklist WHERE domain = ? LIMIT 1");
-    $blocked->execute([$domain]);
-    if ($blocked->fetchColumn()) return 'blocked';
-    $allowed = $pdo->prepare("SELECT 1 FROM snap_relay_allowlist WHERE domain = ? LIMIT 1");
-    $allowed->execute([$domain]);
-    $state = (($settings['smackcast_admission_mode'] ?? 'allowlist') === 'open' || $allowed->fetchColumn())
+    if (sc_relay_list_covers($pdo, 'snap_relay_blocklist', $actor_url)) return 'blocked';
+    $state = (($settings['smackcast_admission_mode'] ?? 'allowlist') === 'open'
+              || sc_relay_list_covers($pdo, 'snap_relay_allowlist', $actor_url))
         ? 'active' : 'pending';
     $follow_id = (string)($activity['id'] ?? '');
     $pdo->prepare(

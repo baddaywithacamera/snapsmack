@@ -30,7 +30,7 @@ foreach ([
     ['smack-fediverse-portal.php', 'value="add_search_account"', 'ADD SEARCH ACCOUNT'],
     ['smack-fleet-settings.php', 'Recipient blogs', 'Confirm push'],
     ['smack-fleet-settings.php', 'for="rotation-password"', 'confirm_login'],
-    ['smack-photochallenge.php', 'value="block_domain"', 'BLOCK DOMAIN'],
+    ['smack-photochallenge.php', 'value="block_domain"', 'BLOCK</button>'],
     ['smack-back.php', 'name="smackback_hub_confirm_disable"', 'APPROVE'],
 ] as [$file, $from, $to]) {
     $source = (string)file_get_contents("{$root}/{$file}");

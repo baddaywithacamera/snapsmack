@@ -49,28 +49,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $msg = 'Approved ' . htmlspecialchars($row['domain']) . '.';
         }
     } elseif ($do === 'block') {
-        $domain = strtolower(trim((string)($_POST['domain'] ?? '')));
-        if ($domain !== '') {
+        $domain = snap_site_list_typed((string)($_POST['domain'] ?? ''));
+        $keep = snap_site_list_stored($domain);
+        if ($keep === '') $msg = 'Nothing changed: that is not a web address, or it is too long to save.';
+        else {
             relay_db()->prepare("INSERT INTO relay_blocklist (domain, reason) VALUES (?, ?) ON DUPLICATE KEY UPDATE reason=VALUES(reason)")
-                ->execute([$domain, substr((string)($_POST['reason'] ?? ''), 0, 255)]);
-            relay_db()->prepare("UPDATE relay_subscribers SET state='blocked' WHERE domain = ?")->execute([$domain]);
+                ->execute([$keep, substr((string)($_POST['reason'] ?? ''), 0, 255)]);
+            relay_set_state_for($domain, 'blocked');
             $msg = 'Blocked ' . htmlspecialchars($domain) . '.';
         }
     } elseif ($do === 'unblock') {
-        $domain = strtolower(trim((string)($_POST['domain'] ?? '')));
+        $domain = trim((string)($_POST['domain'] ?? ''));   // as listed: stored form
         relay_db()->prepare("DELETE FROM relay_blocklist WHERE domain = ?")->execute([$domain]);
-        $msg = 'Unblocked ' . htmlspecialchars($domain) . '. (Re-approve the subscriber to re-activate.)';
+        $msg = 'Unblocked ' . htmlspecialchars(snap_site_list_shown($domain)) . '. (Re-approve the subscriber to re-activate.)';
     } elseif ($do === 'allow_add') {
-        $domain = strtolower(trim((string)($_POST['domain'] ?? '')));
-        if ($domain !== '') {
+        $domain = snap_site_list_typed((string)($_POST['domain'] ?? ''));
+        $keep = snap_site_list_stored($domain);
+        if ($keep === '') $msg = 'Nothing changed: that is not a web address, or it is too long to save.';
+        else {
             relay_db()->prepare("INSERT INTO relay_allowlist (domain, note) VALUES (?, ?) ON DUPLICATE KEY UPDATE note=VALUES(note)")
-                ->execute([$domain, substr((string)($_POST['note'] ?? ''), 0, 255)]);
+                ->execute([$keep, substr((string)($_POST['note'] ?? ''), 0, 255)]);
             // Auto-activate any pending subscriber now covered by the allowlist.
-            relay_db()->prepare("UPDATE relay_subscribers SET state='active' WHERE domain=? AND state='pending'")->execute([$domain]);
+            relay_set_state_for($domain, 'active', 'pending');
             $msg = 'Allowlisted ' . htmlspecialchars($domain) . '.';
         }
     } elseif ($do === 'allow_remove') {
-        relay_db()->prepare("DELETE FROM relay_allowlist WHERE domain = ?")->execute([strtolower(trim((string)($_POST['domain'] ?? '')))]);
+        relay_db()->prepare("DELETE FROM relay_allowlist WHERE domain = ?")->execute([trim((string)($_POST['domain'] ?? ''))]);
         $msg = 'Removed from allowlist.';
     } elseif ($do === 'setmode') {
         $mode = ($_POST['mode'] ?? 'allowlist') === 'open' ? 'open' : 'allowlist';
@@ -119,7 +123,7 @@ form.inline{display:inline}
     <td><?php echo htmlspecialchars($r['actor_url']); ?></td>
     <td><?php echo htmlspecialchars($r['subscribed_at']); ?></td>
     <td><form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="approve"><input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>"><button>APPROVE</button></form>
-        <form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="block"><input type="hidden" name="domain" value="<?php echo htmlspecialchars($r['domain']); ?>"><button>BLOCK</button></form></td></tr>
+        <form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="block"><input type="hidden" name="domain" value="<?php echo htmlspecialchars(snap_site_list_actor_site($r['actor_url'])); ?>"><button>BLOCK THIS SITE</button></form></td></tr>
 <?php endforeach; ?></table>
 <?php endif; ?>
 
@@ -129,25 +133,27 @@ form.inline{display:inline}
 <?php foreach ($active as $r): ?>
 <tr><td><?php echo htmlspecialchars($r['domain']); ?></td>
     <td><?php echo htmlspecialchars($r['actor_url']); ?></td>
-    <td><form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="block"><input type="hidden" name="domain" value="<?php echo htmlspecialchars($r['domain']); ?>"><button>BLOCK</button></form></td></tr>
+    <td><form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="block"><input type="hidden" name="domain" value="<?php echo htmlspecialchars(snap_site_list_actor_site($r['actor_url'])); ?>"><button>BLOCK THIS SITE</button></form></td></tr>
 <?php endforeach; ?></table>
 <?php endif; ?>
 
 <h2>Allowlist (auto-admit)</h2>
+<p><code>example.com/alice</code> is only the site in that folder. <code>example.com/</code> is only the site at the top. <code>example.com</code>, with no slash, is everyone on that domain.</p>
 <form method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="allow_add">
   <input name="domain" placeholder="blog.example.com"> <input name="note" placeholder="note (optional)"> <button>ADD</button></form>
 <?php if ($allow): ?><table><tr><th>Domain</th><th>Note</th><th></th></tr>
 <?php foreach ($allow as $r): ?>
-<tr><td><?php echo htmlspecialchars($r['domain']); ?></td><td><?php echo htmlspecialchars((string)$r['note']); ?></td>
+<tr><td><?php echo htmlspecialchars(snap_site_list_shown($r['domain'])); ?></td><td><?php echo htmlspecialchars((string)$r['note']); ?></td>
     <td><form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="allow_remove"><input type="hidden" name="domain" value="<?php echo htmlspecialchars($r['domain']); ?>"><button>REMOVE</button></form></td></tr>
 <?php endforeach; ?></table><?php endif; ?>
 
 <h2>Blocklist</h2>
+<p><code>example.com/alice</code> is only the site in that folder. <code>example.com/</code> is only the site at the top. <code>example.com</code>, with no slash, is everyone on that domain.</p>
 <form method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="block">
   <input name="domain" placeholder="spam.example"> <input name="reason" placeholder="reason"> <button>BLOCK</button></form>
 <?php if ($blocked): ?><table><tr><th>Domain</th><th>Reason</th><th></th></tr>
 <?php foreach ($blocked as $r): ?>
-<tr><td><?php echo htmlspecialchars($r['domain']); ?></td><td><?php echo htmlspecialchars((string)$r['reason']); ?></td>
+<tr><td><?php echo htmlspecialchars(snap_site_list_shown($r['domain'])); ?></td><td><?php echo htmlspecialchars((string)$r['reason']); ?></td>
     <td><form class="inline" method="post"><input type="hidden" name="token" value="<?php echo $t; ?>"><input type="hidden" name="do" value="unblock"><input type="hidden" name="domain" value="<?php echo htmlspecialchars($r['domain']); ?>"><button>UNBLOCK</button></form></td></tr>
 <?php endforeach; ?></table><?php endif; ?>
 

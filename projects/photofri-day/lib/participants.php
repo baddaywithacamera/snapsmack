@@ -14,6 +14,7 @@
  */
 
 require_once __DIR__ . '/ap.php';
+require_once __DIR__ . '/site-list.php';
 
 const PFD_PUBLIC = 'https://www.w3.org/ns/activitystreams#Public';
 
@@ -21,11 +22,13 @@ function pfd_domain_of(string $url): string {
     return strtolower((string)(parse_url($url, PHP_URL_HOST) ?: ''));
 }
 
-function pfd_is_blocked(string $domain): bool {
-    if ($domain === '') return true;
-    $s = pfd_db()->prepare("SELECT 1 FROM pfd_blocklist WHERE domain = ? LIMIT 1");
-    $s->execute([$domain]);
-    return (bool)$s->fetchColumn();
+/** An entry covers a domain, or one site on it: site-list.php. */
+function pfd_is_blocked(string $actor_url): bool {
+    $keys = snap_site_list_keys($actor_url);
+    if (!$keys) return true;
+    $s = pfd_db()->prepare('SELECT domain FROM pfd_blocklist WHERE domain IN (?, ?) OR domain LIKE ?');
+    $s->execute(snap_site_list_lookup($actor_url));
+    return snap_site_list_covers($s->fetchAll(PDO::FETCH_COLUMN), $keys);
 }
 
 /** Build @user@instance from an actor doc (best-effort; falls back to domain). */
@@ -41,7 +44,7 @@ function pfd_handle_for(array $actor_doc): string {
 function pfd_handle_follow(array $activity, array $actor_doc): int {
     $actor_id = (string)($actor_doc['id'] ?? '');
     $domain   = pfd_domain_of($actor_id);
-    if (pfd_is_blocked($domain)) { pfd_log('Follow', $actor_id, null, 'refused: blocked'); return 202; }
+    if (pfd_is_blocked($actor_id)) { pfd_log('Follow', $actor_id, null, 'refused: blocked'); return 202; }
 
     // The follow must target THIS actor (a personal-style Application), not Public.
     $obj = is_array($activity['object'] ?? null) ? ($activity['object']['id'] ?? '') : ($activity['object'] ?? '');
