@@ -20,11 +20,12 @@ const serve = handler => new Promise(r => { const s = http.createServer(handler)
   fs.rmSync(tmp, { recursive: true });
 
   const ZIP = 'https://github.com/o/r/releases/download/release-files/abc.zip';
+  const FONT = ZIP.replace('abc.zip', 'def.ttf');
   const held = {
     '/index.php': '<html>home</html>', '/tools.php': '<html>tools</html>', '/img/a%20b.png': 'png',
     '/releases/latest.json': '{"from":"github"}', '/releases/ping.php': 'SOURCE', '/install-manifest.php': 'SOURCE',
     '/opaudits/new.html': 'audit', '/opaudits/old.html': 'old copy',
-    '/router-redirects.txt': `/opaudits/old.html /opaudits/old.pdf 301\n/faq-why.php /brass-tacks.php#faq-why 301\n/releases/skins/x%20y.zip ${ZIP} 302\n`,
+    '/router-redirects.txt': `/opaudits/old.html /opaudits/old.pdf 301\n/faq-why.php /brass-tacks.php#faq-why 301\n/releases/skins/x%20y.zip ${ZIP} 302\n/releases/fonts/Big%20One.ttf ${FONT} 302\n/releases/ping.php ${ZIP} 302\n`,
   };
   let hub = [], server = [], broken = false;
   const [s1, root] = await serve((q, a) => {
@@ -56,6 +57,8 @@ const serve = handler => new Promise(r => { const s = http.createServer(handler)
   r = await ask('/tools.php', { headers: { 'if-none-match': '"v1"' } }); check('"not changed" is passed on', r.status === 304 && !r.server.length, r);
   r = await ask('/releases/latest.json'); check('an update list comes from GitHub and is never kept', r.body === '{"from":"github"}' && r.cache === 'no-store, max-age=0' && !r.server.length, r);
   r = await ask('/releases/skins/x%20y.zip'); check('a package is sent on to GitHub Releases', r.status === 302 && r.location === ZIP && !r.server.length, r);
+  r = await ask('/releases/fonts/Big%20One.ttf', {}, OFF); check('so is any other file too big for Pages, with the server off', r.status === 302 && r.location === FONT && !r.server.length, r);
+  r = await ask('/releases/fonts/Big%20One.ttf', { method: 'POST', body: 'a=1' }); check('but a write to that address still goes to the server', r.body === 'server' && !r.hub.length, r);
   r = await ask('/faq-why.php'); check('an old FAQ address still moves', r.status === 301 && r.location === 'https://snapsmack.ca/brass-tacks.php#faq-why' && !r.server.length, r);
   r = await ask('/opaudits/old.html'); check('an audit page the live site sends to its PDF still goes there', r.status === 301 && r.location === 'https://snapsmack.ca/opaudits/old.pdf', r);
   r = await ask('/opaudits/new.html'); check('and the other audit pages are shown', r.body === 'audit' && !r.server.length, r);

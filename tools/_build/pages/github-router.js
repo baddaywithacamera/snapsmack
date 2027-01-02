@@ -6,7 +6,8 @@
 // GitHub Pages cannot run code, labels our .php pages as source, and has no
 // redirects, so a Cloudflare Worker on snapsmack.ca stands in front of it:
 //   - pages, pictures and the public update lists come from GitHub Pages;
-//   - skin and core packages are sent on to GitHub Releases (302);
+//   - packages, and any file too big for Pages, are sent on to GitHub
+//     Releases (302);
 //   - the forum, SMACK CENTRAL, the pings and every write go to Sean's server.
 // Every address stays what it is. Anything GitHub does not have, and any
 // failure of it, goes to the server as it does today.
@@ -57,8 +58,9 @@ async function fromGitHub(request, url, base) {
 
   const list = /^\/releases\/.*\.(json|sig|sql)$/.test(path);
   const answer = await ask(base, path === '/' ? '/index.php' : path, request, list);
-  // A redirect here would show GitHub's own address, so it is not passed on.
-  if (![200, 206, 304].includes(answer.status)) return null;
+  // Not on Pages: any file too big for it is on the list instead. A redirect
+  // here would show GitHub's own address, so that is not passed on either.
+  if (![200, 206, 304].includes(answer.status)) return sentOn(base, path, url);
 
   const out = new Headers();
   for (const h of PASSED_ON) if (answer.headers.has(h)) out.set(h, answer.headers.get(h));

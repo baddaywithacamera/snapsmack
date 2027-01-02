@@ -2042,13 +2042,14 @@
         "thresholds": []
     },
     "github-router.test.js": {
-        "assertions": 32,
-        "predicates": 44,
+        "assertions": 34,
+        "predicates": 47,
         "thresholds": [
             200,
             301,
             301,
             301,
+            302,
             302,
             304,
             502
