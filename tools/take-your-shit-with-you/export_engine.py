@@ -302,6 +302,7 @@ class ExportEngine:
                                 for t, v in types.items() if v.get('supported')}
         self.report.exclusions = list(pre.get('excluded_classes') or [])
         self.offered = set(types)
+        self.too_many_for_one = set()
         return pre
 
     # -- 2. archive + state -------------------------------------------------
@@ -399,6 +400,11 @@ class ExportEngine:
                     elif limit < CHUNK_MAX:
                         limit = CHUNK_MAX
                         continue
+                    else:
+                        # One photo or post fills the biggest page a site sends,
+                        # and asking again brings the same rows. If there are
+                        # more, the final count shows it.
+                        self.too_many_for_one.add(rtype)
 
                 # Written as BYTES on purpose. The resume checkpoint stores a
                 # byte offset and truncates back to it, and `tell()` on a text
@@ -1025,8 +1031,12 @@ class ExportEngine:
                 self.warn(
                     f'{t}: the site reports {m["expected"]:,} rows at the export '
                     f'snapshot but {m["actual"]:,} arrived. That is a real gap, '
-                    'not a timing artefact — re-run the export against this same '
-                    'folder to fetch the rest.')
+                    'not a timing artefact. The missing rows are not in this '
+                    'archive, and carrying on in this folder will not fetch them. '
+                    + (f'One photo or post has more than {CHUNK_MAX:,} of them, '
+                       'which is more than the site sends for one.'
+                       if t in self.too_many_for_one else
+                       'Make a new export in a new folder.'))
 
         # Rows modified during the run: refetch and rewrite.
         changed_total = 0
