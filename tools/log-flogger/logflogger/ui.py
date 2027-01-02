@@ -134,6 +134,11 @@ class Flogger(QMainWindow):
             from datetime import timedelta
             since = datetime.now() - timedelta(days=self.days.value())
         self.harvest = gather.gather(since=since)
+        # What was read and written before was about the earlier list. Kept, it
+        # would mark logs as covered that nothing has looked at.
+        self.findings, self.summary, self.summary_path = [], None, ""
+        self.findings_table.setRowCount(0)
+        self.detail.clear(); self.summary_out.clear(); self.clean_out.clear()
         t = self.gather_table
         t.setRowCount(0)
         for app in sorted(self.harvest.apps):
@@ -357,6 +362,8 @@ class Flogger(QMainWindow):
         result = summarize.apply_clean(plan, self.summary_path)
         lines += ["", f"Removed {len(result['removed'])}, freed "
                       f"{analyze._human_bytes(result['bytes_freed'])}."]
+        if result["failed"]:
+            lines += [f"Could not delete {len(result['failed'])}:"] + result["failed"]
         self.clean_out.setPlainText("\n".join(lines))
 
     # ── report ───────────────────────────────────────────────────────────────
