@@ -276,6 +276,8 @@ class ProtectThePackageWindow(QMainWindow):
             f"OK: {res.message} | source={res.source_commit[:9]} | size={res.size_bytes} B | "
             f"monitored={res.monitored_count} | sha256={res.checksum_sha256}"
         )
+        if res.fedup_path:
+            self._log(f"fedup.php, published on its own → {res.fedup_path}")
         if res.publication_dir:
             self._log(f"UNSIGNED publication draft → {res.publication_dir}")
 

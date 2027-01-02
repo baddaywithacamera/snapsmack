@@ -231,6 +231,88 @@ class TestProtectThePackage(unittest.TestCase):
             draft = json.loads((Path(result.publication_dir) / "release-publication-draft.json").read_bytes())
             self.assertEqual(draft["canonical_schema"]["missing"], ["snap_posts"])
 
+    def _build(self, tmp, files, **kwargs):
+        with patch("ptp_packager.resolve_git_commit", return_value="a" * 40), patch(
+            "ptp_packager.export_git_archive_zip",
+            side_effect=lambda _repo, _commit, source: _make_source_zip(source, files),
+        ):
+            return build_release_from_git(tmp, "HEAD", str(Path(tmp) / "release.zip"), **kwargs)
+
+    def test_a_new_zip_never_keeps_the_old_ones_signed_manifests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {**_PIXELIX_FIXTURE, "index.php": b"<?php // one"}
+            sidecars = [Path(tmp) / f"release.zip{end}" for end in (".release.json", ".release-v2.json")]
+            self.assertTrue(self._build(tmp, files).ok)
+            for sidecar in sidecars:
+                sidecar.write_text("signed for the first ZIP", encoding="utf-8")
+            # A build that fails leaves the old ZIP and its manifests together.
+            self.assertFalse(self._build(tmp, {"index.php": b"<?php"}).ok)
+            self.assertTrue(all(s.exists() for s in sidecars))
+            self.assertTrue(self._build(tmp, {**files, "index.php": b"<?php // two"}).ok)
+            self.assertFalse(any(s.exists() for s in sidecars))
+
+    def test_a_failed_replacement_keeps_the_whole_old_set(self) -> None:
+        real = os.replace
+        for blocked in ("release.zip", "release.zip.fedup.php", "release.zip.release-v2.json"):
+            for when in ("taken away", "put in place"):
+                if when == "put in place" and blocked.endswith(".json"):
+                    continue
+                with self.subTest(blocked=blocked, when=when), tempfile.TemporaryDirectory() as tmp:
+                    files = {"index.php": b"<?php // one", "fedup.php": b"<?php // one"}
+                    self.assertTrue(self._build(tmp, files, distribution="fedistructure").ok)
+                    for end in (".release.json", ".release-v2.json"):
+                        (Path(tmp) / f"release.zip{end}").write_text("signed for the first ZIP", encoding="utf-8")
+                    before = {p.name: p.read_bytes() for p in Path(tmp).iterdir()}
+                    self.assertEqual(4, len(before))
+
+                    def locked(source, target):
+                        name = Path(source if when == "taken away" else target).name
+                        from_build = Path(source).parent != Path(tmp)
+                        if name == blocked and from_build is (when == "put in place"):
+                            raise PermissionError(f"{name} is open in another program")
+                        return real(source, target)
+
+                    with patch("ptp_packager.os.replace", side_effect=locked):
+                        result = self._build(tmp, {**files, "index.php": b"<?php // two"}, distribution="fedistructure")
+                    self.assertFalse(result.ok)
+                    self.assertIn("open in another program", result.message)
+                    self.assertEqual(before, {p.name: p.read_bytes() for p in Path(tmp).iterdir()})
+
+    def test_a_copy_left_by_an_interrupted_build_is_never_replaced(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {**_PIXELIX_FIXTURE, "index.php": b"<?php // one"}
+            self.assertTrue(self._build(tmp, files).ok)
+            left = {"release.zip.ptp-old": b"the last good ZIP", "release.zip.ptp-old2": b"one before it",
+                    "release.zip.release.json.ptp-old": b"its manifest"}
+            for name, data in left.items():
+                (Path(tmp) / name).write_bytes(data)
+            (Path(tmp) / "release.zip.release.json").write_text("signed for the first ZIP", encoding="utf-8")
+            self.assertTrue(self._build(tmp, {**files, "index.php": b"<?php // two"}).ok)
+            self.assertEqual(left, {p.name: p.read_bytes() for p in Path(tmp).iterdir() if ".ptp-old" in p.name})
+
+    @unittest.skipUnless(os.name == "nt", "only Windows refuses to move an open file")
+    def test_a_zip_really_held_open_keeps_the_old_set(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {**_PIXELIX_FIXTURE, "index.php": b"<?php // one"}
+            self.assertTrue(self._build(tmp, files).ok)
+            for end in (".release.json", ".release-v2.json"):
+                (Path(tmp) / f"release.zip{end}").write_text("signed for the first ZIP", encoding="utf-8")
+            before = {p.name: p.read_bytes() for p in Path(tmp).iterdir()}
+            with open(Path(tmp) / "release.zip", "rb"):
+                self.assertFalse(self._build(tmp, {**files, "index.php": b"<?php // two"}).ok)
+            self.assertEqual(before, {p.name: p.read_bytes() for p in Path(tmp).iterdir()})
+
+    def test_fedistructure_is_finished_without_a_version_stamp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._build(tmp, {"index.php": b"<?php", "fedup.php": b"<?php // setup"}, distribution="fedistructure")
+            self.assertTrue(result.ok, result.message)
+            built = Path(tmp) / "release.zip"
+            with zipfile.ZipFile(built) as archive:
+                self.assertNotIn("fedup.php", archive.namelist())
+                self.assertIn("core/fedistructure-package.php", archive.namelist())
+            self.assertEqual(result.checksum_sha256, hashlib.sha256(built.read_bytes()).hexdigest())
+            self.assertEqual(b"<?php // setup", Path(result.fedup_path).read_bytes())
+
     def test_schema_check_agrees_with_central(self) -> None:
         """SS-2232: a stable build was refused over a comment and the directory's own tables."""
         central = (Path(_TOOL_DIR).parents[1] / "smack-central" / "sc-release.php").read_text(encoding="utf-8")
