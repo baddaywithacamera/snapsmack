@@ -513,8 +513,10 @@ class Session:
             return {'ok': False, 'message': 'No photos to import.'}
 
         cfg = cfg_mod.load()
-        # The site that was just asked, which is where every photo goes.
-        url = self.client.base_url
+        # The site that was just asked, which is where every photo goes. Held here:
+        # asking another site later must not redirect an import already started.
+        client = self.client
+        url = client.base_url
         key = cfg.get('api_key', '').strip()
         if not url or not key:
             return {'ok': False, 'message': 'Site URL and API key are required.'}
@@ -531,6 +533,8 @@ class Session:
                                   site_url=url, total_photos=len(photos))
         else:
             self.checkpoint.update_total(len(photos))
+
+        checkpoint = self.checkpoint
 
         staging = tempfile.mkdtemp(prefix='flkrfckr_')
         flickr_album_map = {
@@ -566,8 +570,8 @@ class Session:
             finished = False
             try:
                 results = run_import(
-                    client=self.client, photos=photos, staging_dir=staging,
-                    checkpoint=self.checkpoint, flickr_album_map=flickr_album_map,
+                    client=client, photos=photos, staging_dir=staging,
+                    checkpoint=checkpoint, flickr_album_map=flickr_album_map,
                     private_status=cfg.get('private_status', 'draft'),
                     unalbumed_action=cfg.get('unalbumed_action', 'feed'),
                     default_album=cfg.get('default_album', ''),

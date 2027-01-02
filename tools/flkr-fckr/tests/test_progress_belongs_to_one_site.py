@@ -100,6 +100,27 @@ def test_another_site_on_the_same_domain_gets_every_photo(session):
     assert [fid for fid, _s in two.photos] == ['1', '2', '3']
 
 
+def test_asking_another_site_does_not_redirect_an_import_just_started(session, monkeypatch):
+    """The worker is held until the connection has moved on, then let go."""
+    one, two = Site('https://host.test/one'), Site('https://host.test/two')
+    held = []
+
+    class Held:
+        def __init__(self, target, **_k):
+            held.append(target)
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(core.threading, 'Thread', Held)
+    session.client = one
+    assert session.start_import('all', '')['ok']
+    session.client = two
+    held[0]()
+    assert [fid for fid, _s in one.photos] == ['1', '2', '3']
+    assert two.photos == []
+
+
 def test_http_and_https_are_two_sites():
     import flkrfckr_core
     same = flkrfckr_core._same_site
