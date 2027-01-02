@@ -109,6 +109,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
     }
 
     if ($view === 'categories' || $view === 'albums') {
+        require_once __DIR__ . '/trusted-html.php';
         try {
             $repo = new SnapPublicRepository($pdo);
             $groups = $view === 'categories' ? $repo->publicCategories() : $repo->publicAlbums();
@@ -116,7 +117,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
         foreach ($groups as &$group) {
             $id = (int)($group['id'] ?? 0);
             $group['label'] = (string)($view === 'categories' ? ($group['cat_name'] ?? '') : ($group['album_name'] ?? ''));
-            $group['description'] = (string)($group['album_description'] ?? '');
+            $group['description'] = snapsmack_readable_text((string)($group['album_description'] ?? ''));
             $group['url'] = snapsmack_public_route_url($base, $route_aliases, 'archive', 'archive')
                 . '?' . ($view === 'categories' ? 'category' : 'album') . '=' . $id;
             $group['cover_url'] = !empty($group['cover_path']) ? $base . ltrim((string)$group['cover_path'], '/') : '';

@@ -225,6 +225,22 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
 }
 
 /**
+ * The words of an imported description, without its codes (SS-1606).
+ *
+ * Flickr's export holds album descriptions as web page text, so albums brought
+ * in from there read "Bob &quot;Red&quot; Smith" wherever they are shown as
+ * plain text. This returns TEXT, not HTML: escape it when printing it. Only
+ * real tags go, so "f < 8" and "I <3 rust" keep their signs.
+ */
+function snapsmack_readable_text(string $text): string
+{
+    $tag = '~</?[a-z][a-z0-9]*(?:\s[^<>]*)?/?>~i';
+    $text = (string)preg_replace('~<br\s*/?>|</p>~i', "\n", $text);
+    $text = html_entity_decode((string)preg_replace($tag, '', $text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return trim((string)preg_replace($tag, '', $text));
+}
+
+/**
  * Render an ordinary photo description as safe, paragraph-preserving HTML.
  *
  * The image table contains two generations of content: older rows are plain

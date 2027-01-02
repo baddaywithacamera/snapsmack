@@ -407,7 +407,10 @@ def parse(export_folder: str, on_progress=None) -> ParseResult:
                 info = AlbumInfo(
                     flickr_id=aid,
                     title=a.get('title', '').strip() or f'Album {aid}',
-                    description=a.get('description', '').strip(),
+                    # Shown as plain text on the site, so its codes go too.
+                    # The title keeps its own: a repeat import finds the album
+                    # by that exact name.
+                    description=html.unescape(_strip_html(str(a.get('description') or ''))).strip(),
                     photo_ids=[str(pid) for pid in a.get('photos', [])],
                     cover_flickr_id=cover_id,
                     view_count=int(a.get('view_count') or 0),

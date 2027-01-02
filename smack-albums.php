@@ -16,6 +16,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/trusted-html.php';
 
 if (!isset($settings)) {
     $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -231,7 +232,7 @@ include 'core/sidebar.php';
                                         <strong><?php echo htmlspecialchars($a['album_name']); ?></strong>
                                         <code class="slug-display">TRANSMISSIONS: <?php echo (int)$a['img_count']; ?></code>
                                         <div class="item-meta">
-                                            <?php echo !empty($a['album_description']) ? htmlspecialchars($a['album_description']) : "NO BRIEFING RECORDED."; ?>
+                                            <?php echo !empty($a['album_description']) ? htmlspecialchars(snapsmack_readable_text($a['album_description'])) : "NO BRIEFING RECORDED."; ?>
                                         </div>
                                     </div>
                                 </div>
