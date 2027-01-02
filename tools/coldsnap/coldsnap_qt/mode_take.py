@@ -3193,6 +3193,7 @@ class TakeMode(QWidget):
         if self._published_list_active:
             return
         self._published_list_active = True
+        asked_site = str((self.app_config() or {}).get("url") or "").strip()
         self.save_state.setText("Loading published posts… your draft is safe")
 
         def load_list():
@@ -3200,6 +3201,7 @@ class TakeMode(QWidget):
                 self._published_bridge.list_loaded.emit({
                     "poster": poster,
                     "posts": poster.list_posts(),
+                    "site": asked_site,
                 })
             except Exception as exc:  # noqa: BLE001
                 self._published_bridge.list_failed.emit(exc)
@@ -3212,6 +3214,11 @@ class TakeMode(QWidget):
         self._published_list_active = False
         poster = result["poster"]
         posts = result["posts"]
+        current_site = str((self.app_config() or {}).get("url") or "").strip()
+        if result.get("site", current_site) != current_site:
+            # These posts belong to the site that was selected when the list was asked for.
+            self.save_state.setText("Open canceled because you switched sites")
+            return
         if not posts:
             self.save_state.setText("No published posts found — your draft is safe")
             QMessageBox.information(self, "No posts yet", "This site has no long-form posts to edit.")
@@ -3361,6 +3368,7 @@ class TakeMode(QWidget):
             draft.remote_post_id = int(post.get("id") or 0)
             draft.post_date = str(post.get("created_at") or draft.post_date or "")
             draft.slug = str(post.get("slug") or draft.slug or "")
+            draft.destination_url = str(result.get("selected_site") or "")
             session.save_draft(draft)
             self._edit(draft)
             self.save_state.setText("Draft attached — changes will update the published post")
@@ -3407,6 +3415,8 @@ class TakeMode(QWidget):
         draft = O.Draft(draft_id=O._new_id(), kind=O.KIND_SMACKTALK,
                         mode=self.SUITE_MODE)
         draft.remote_post_id = int(post.get("id") or 0)
+        # A post's number only means something on the site it came from.
+        draft.destination_url = str(site or (self.app_config() or {}).get("url") or "")
         draft.slug = str(post.get("slug") or "")
         draft.title = str(post.get("title") or "")
         draft.caption = str(post.get("content") or "")
@@ -4524,6 +4534,7 @@ class TakeMode(QWidget):
         self._editing_id = draft.draft_id
         self._remote_post_id = int(getattr(draft, "remote_post_id", 0) or 0)
         self._remote_slug = str(getattr(draft, "slug", "") or "")
+        self._remote_site = str(getattr(draft, "destination_url", "") or "")
         # SS-1514: the title as loaded, so autosave can tell an edited title
         # from an untouched empty published post.
         self._loaded_title = str(draft.title or "").strip()
@@ -4572,6 +4583,7 @@ class TakeMode(QWidget):
         self._editing_id = None
         self._remote_post_id = 0
         self._remote_slug = ""
+        self._remote_site = ""
         self._loaded_title = ""
         self._loaded_details = ("", "")
         self.title_edit.clear()
@@ -4658,6 +4670,8 @@ class TakeMode(QWidget):
         self._editing_id = draft.draft_id
         if getattr(self, "_remote_post_id", 0):
             draft.remote_post_id = int(self._remote_post_id)
+            if getattr(self, "_remote_site", ""):
+                draft.destination_url = self._remote_site
         if getattr(self, "_remote_slug", ""):
             draft.slug = str(self._remote_slug)
         draft.title = self.title_edit.text().strip()

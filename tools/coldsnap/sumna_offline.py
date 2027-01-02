@@ -254,7 +254,7 @@ class Draft:
     post_type:  str = ""                  # '', 'single', 'carousel', 'panorama' (derived if blank)
     slug:       str = ""                  # SMACKTALK: requested URL slug (imports keep old URLs); blank = from title
     destination_type: str = "post"        # SMACKPRESS import: post | page
-    destination_url: str = ""              # site selected when an import draft was created
+    destination_url: str = ""              # the site an import draft or a published post belongs to
     # Images.
     images:     List[DraftImage] = field(default_factory=list)
     # Trigram grouping (KIND_GRAM_TRIGRAM only).
@@ -1470,6 +1470,8 @@ class SyncEngine:
             return res
 
         draft.remote_post_id = res.remote_post_id
+        if draft.kind == KIND_SMACKTALK:
+            draft.destination_url = str(getattr(self.poster, "base_url", "") or draft.destination_url)
         # POSITIVE verification — pull the live post back and compare.
         try:
             verified = self.poster.verify(draft)

@@ -49,6 +49,7 @@ from sumna_offline import (
     KIND_SOLO, KIND_GRAM_CAROUSEL, KIND_GRAM_SINGLE, KIND_GRAM_TRIGRAM,
     MODE_SOLO, MODE_GRAM, MODE_SMACKTALK, MODE_UNKNOWN,
 )
+import snap_home
 import sumna_resize
 import published_post_cache
 
@@ -1925,6 +1926,15 @@ class SmacktalkPoster:
         if not self.key:
             return SyncResult(False, message="No SMACKTALK key set for this site (needs a 'smackpress' API key).")
         is_page = getattr(draft, "destination_type", "post") == "page"
+        owner = str(getattr(draft, "destination_url", "") or "").strip()
+        if getattr(draft, "remote_post_id", 0) and owner:
+            # The number names a post on that site only. Sent to another site it
+            # would rewrite whatever post has the same number there.
+            if snap_home.site_address(owner) != snap_home.site_address(self.base_url):
+                return SyncResult(False, cancelled=True, message=(
+                    f"Not sent: this edits a post on {snap_home.site_name(owner)}, "
+                    f"but {snap_home.site_name(self.base_url)} is selected. Pick "
+                    f"{snap_home.site_name(owner)} at the top, then send again."))
         if not (draft.title or "").strip():
             return SyncResult(False, message="a SMACKTALK post needs a title")
         body_text, wire_mode = self._wire_body(draft)

@@ -76,8 +76,10 @@ function wireConnection(state) {
     try {
       const r = await call("pick_profile", prof.value);
       if (!r.ok) { setStatus($("#conn-status"), r.message, "err"); return; }
-      if (r.url) $("#url").value = r.url;
-      if (r.api_key) $("#api_key").value = r.api_key;
+      // Both boxes always follow the profile: an address and a key from two
+      // different sites must never sit side by side.
+      $("#url").value = r.url || "";
+      $("#api_key").value = r.api_key || "";
       setStatus($("#conn-status"), r.message, "warn");
     } catch (e) { setStatus($("#conn-status"), e.message, "err"); }
   };

@@ -570,6 +570,10 @@ class ConnectPanel(QWidget):
             self.status_lbl.setText("Profile not found.")
             self.status_lbl.setStyleSheet(f"color: {theme.DANGER};")
             return
+        if self._suite_mode:
+            # The list is rebuilt when background checks finish. Without this it
+            # went back to the site remembered from the last visit to this tab.
+            self._selected_by_mode[self._suite_mode] = name
         self.url_edit.setText(prof.get("url", ""))
         self.key_edit.setText(prof.get("api_key", ""))
         self.press_edit.setText(prof.get("smackpress_key", ""))

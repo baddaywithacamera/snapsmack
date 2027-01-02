@@ -189,9 +189,10 @@ def pick_profile(name):
     prof = profile_manager.load_profile(name)
     if not prof:
         return {"ok": False, "message": "Profile not found."}
-    out = {"ok": True, "url": prof.get("url", "") or ""}
-    if prof.get("api_key"):
-        out["api_key"] = prof.get("api_key", "")
+    # Always send the key, even when it is empty: the key already in the box
+    # belongs to another site and must not stay beside this one's address.
+    out = {"ok": True, "url": prof.get("url", "") or "",
+           "api_key": prof.get("api_key", "") or ""}
     out["message"] = "Loaded '%s' — review + SAVE / APPLY." % name
     return out
 
