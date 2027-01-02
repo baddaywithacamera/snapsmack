@@ -27,6 +27,18 @@ import pytest
 def _sandbox_snapsmack_home(tmp_path_factory, monkeypatch):
     sandbox = tmp_path_factory.mktemp("snapsmack_home")
     monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
+    # A new library window opens the Pictures folder. Without this, every test
+    # that made one listed and decoded the photographs of whoever ran it.
+    try:
+        from PySide6.QtCore import QStandardPaths
+    except ImportError:
+        return
+    pictures = sandbox / "Pictures"
+    pictures.mkdir()
+    real = QStandardPaths.writableLocation
+    monkeypatch.setattr(
+        QStandardPaths, "writableLocation",
+        lambda kind: str(pictures) if kind == QStandardPaths.PicturesLocation else real(kind))
 
 
 def _clean_scratch(scratch):
