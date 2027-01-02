@@ -8,8 +8,8 @@ let BUSY = false;
 // Track live reply-box edits so we can flush them before a sync (mirrors the
 // tkinter shell saving typed-but-unsaved reply text before it syncs).
 const REPLY_EDITS = {}; // item_id -> current textarea value
-let replyBoxes = [];     // the boxes on screen
-let batch = 0;           // goes up when another batch is drawn
+let batchId = null;      // the batch whose boxes are on screen
+let batch = 0;           // goes up when another batch is opened
 
 /* ── status line ─────────────────────────────────────────────────────────── */
 function setStatus(text, kind) {
@@ -90,6 +90,7 @@ function renderState(state) {
   renderProfileWarning(state.skipped_profiles || []);
   // Another batch: nothing typed for the last one belongs to it.
   batch++;
+  batchId = state.current_session;
   for (const k in REPLY_EDITS) delete REPLY_EDITS[k];
   renderQueue(state.queue);
   if (state.note) setStatus(state.note, "");
@@ -142,7 +143,6 @@ const STATUS_COLORS = {
 function renderQueue(queue) {
   const q = $("#queue");
   q.innerHTML = "";
-  replyBoxes = [];
   const counts = (queue && queue.counts) || {};
   $("#queue-count").textContent =
     `   ${counts.total || 0} total · ${counts.ready || 0} ready · `
@@ -220,7 +220,6 @@ function renderItem(it) {
   // Typed while the queue was loading: newer than what was loaded.
   const typed = REPLY_EDITS[it.item_id];
   ta.value = typed === undefined ? it.reply_text || "" : typed;
-  replyBoxes.push(ta);
   ta.oninput = () => { REPLY_EDITS[it.item_id] = ta.value; };
   saveBtn.onclick = () => onSaveReply(it.item_id, ta.value);
   rrow.appendChild(saveBtn);
@@ -263,10 +262,12 @@ async function onSaveReply(itemId, text) {
 
 /* Redrawing the queue replaces every reply box, so save what has been typed. */
 async function saveTypedReplies() {
-  const edits = Object.keys(REPLY_EDITS).map((id) => [id, REPLY_EDITS[id]]);
-  if (!edits.length) return;
-  await call("flush_replies", edits);
-  for (const [id, text] of edits) if (REPLY_EDITS[id] === text) delete REPLY_EDITS[id];
+  for (;;) {               // again for whatever was typed while this was saving
+    const edits = Object.keys(REPLY_EDITS).map((id) => [id, REPLY_EDITS[id]]);
+    if (!edits.length) return;
+    await call("flush_replies", edits, batchId);
+    for (const [id, text] of edits) if (REPLY_EDITS[id] === text) delete REPLY_EDITS[id];
+  }
 }
 
 async function reloadQueue() {
@@ -276,17 +277,14 @@ async function reloadQueue() {
   if (mine === batch) renderQueue(queue);
 }
 
-/* Leaving a batch: hold the boxes still, save them, then draw the other one. */
+/* Leaving a batch. Typing can go on until the other one is drawn, so save both
+   before and after, each time into the batch it was typed in. */
 async function leaveBatch(name, ...args) {
-  const boxes = replyBoxes;
   batch++;               // a redraw of this batch still on its way is dropped
-  boxes.forEach((box) => { box.readOnly = true; });
-  try {
-    await saveTypedReplies();
-    renderState(await call(name, ...args));
-  } finally {
-    boxes.forEach((box) => { box.readOnly = false; });
-  }
+  await saveTypedReplies();
+  const state = await call(name, ...args);
+  await saveTypedReplies();
+  renderState(state);
 }
 
 async function reloadSessions() {

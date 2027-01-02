@@ -297,10 +297,14 @@ class MouthCore:
         self.session.save_item(item)
         return self._item_payload(item)
 
-    def flush_replies(self, edits: List[list]) -> dict:
+    def flush_replies(self, edits: List[list], session_id: Optional[str] = None) -> dict:
         """Save a batch of [item_id, text] reply edits before a sync, mirroring
-        main._flush_unsaved_replies. Ignores rows that didn't actually change."""
-        if not self.session:
+        main._flush_unsaved_replies. Ignores rows that didn't actually change.
+        `session_id` names the batch they were typed in, if another may be open now."""
+        session = self.session
+        if session_id and (not session or session.session_id != session_id):
+            session = self.store.load(session_id)
+        if not session:
             return {"saved": 0}
         saved = 0
         for pair in edits or []:
@@ -308,11 +312,11 @@ class MouthCore:
                 item_id, text = pair[0], (pair[1] or "").strip()
             except Exception:
                 continue
-            item = self.session.load_item(item_id)
+            item = session.load_item(item_id)
             if item and text != (item.reply_text or "").strip():
                 item.set_reply(text)
                 item.reply_author = self.reply_author
-                self.session.save_item(item)
+                session.save_item(item)
                 saved += 1
         return {"saved": saved}
 

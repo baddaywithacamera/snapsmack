@@ -11,18 +11,19 @@ const file = process.env.MOUTH_APP_JS ||
   path.join(__dirname, '..', '..', 'linux', 'smack-your-mouth', 'web', 'app.js');
 
 function page() {
-  const elements = {}, calls = [], saved = { a: '', b: '' }, drawn = [], during = {};
+  const elements = {}, calls = [], saved = { a: '', b: '' }, drawn = [], during = {}, into = [];
   const element = () => ({ value: '', children: [], style: {}, dataset: {}, classList: {
     add() {}, remove() {} }, appendChild(child) { this.children.push(child); }, focus() {} });
   const find = (name) => (elements[name] ||= element());
   const item = (id) => ({ item_id: id, status: 'pulled', action: 'none', reply_text: saved[id] });
-  const state = () => ({ engine_ok: true, config: {}, sessions: [], fleet: [],
+  const state = () => ({ engine_ok: true, config: {}, sessions: [], current_session: 's1', fleet: [],
     queue: { counts: {}, items: [item('a'), item('b')] } });
   const context = vm.createContext({ console,
     document: { querySelector: find, getElementById: find, createElement: (tag) => {
       const made = element(); if (tag === 'textarea') drawn.push(made); return made; }, addEventListener() {} },
     blink: { async call(name, ...args) {
       calls.push(name);
+      if (name === 'flush_replies') into.push(args[1]);
       if (name === 'flush_replies') for (const [id, text] of args[0]) saved[id] = text;
       if (name === 'load_queue') {
         const queue = state().queue;
@@ -34,7 +35,7 @@ function page() {
       return state();
     } } });
   vm.runInContext(fs.readFileSync(file, 'utf8'), context);
-  return { get: find, calls, saved, drawn, during, run: (code) => vm.runInContext(code, context) };
+  return { get: find, calls, saved, drawn, during, into, run: (code) => vm.runInContext(code, context) };
 }
 
 async function main() {
@@ -67,16 +68,20 @@ async function main() {
     assert.equal(p.saved.a, 'first, second', 'later typing was never saved');
   }
 
-  // Leaving a batch holds its boxes still, and a failed switch gives them back.
-  {
+  // Typing goes on while another batch is opened, and is saved in the batch it was typed in.
+  for (const fails of [false, true]) {
     const p = page();
     await p.run('boot()');
     const box = p.drawn[0];
-    let held;
-    p.during.select_session = () => { held = box.readOnly; throw new Error('no'); };
+    p.during.select_session = () => {
+      assert.ok(!box.readOnly, 'the box was locked');
+      box.value = 'last words'; box.oninput();
+      if (fails) throw new Error('no');
+    };
     await p.get('#session-select').onchange({ target: { value: 's2' } });
-    assert.equal(held, true, 'typing was still possible while the batch changed');
-    assert.equal(box.readOnly, false, 'a failed switch left the box locked');
+    if (fails) await p.run('reloadQueue()');
+    assert.equal(p.saved.a, 'last words');
+    assert.deepEqual(p.into, ['s1']);
   }
 
   // No name chosen means the site's own reply name, as on Windows.

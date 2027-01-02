@@ -70,6 +70,16 @@ def test_a_send_records_every_result_in_the_batch_it_came_from(core, monkeypatch
     assert core.session.list_items() == []
 
 
+def test_a_reply_typed_while_the_batch_changed_is_saved_in_its_own(core, monkeypatch):
+    monkeypatch.setattr(sc.MouthConnection, "pull_pending", lambda *_a, **_k: [ROW])
+    core.pull_one("https://one.test", "k")
+    first, item = core.session, core.session.list_items()[0]
+    core.new_session()
+    assert core.flush_replies([[item.item_id, "thanks"]], first.session_id) == {"saved": 1}
+    assert core.store.load(first.session_id).list_items()[0].reply_text == "thanks"
+    assert core.session.list_items() == []
+
+
 def test_a_site_nobody_has_asked_does_not_claim_an_empty_queue(core):
     assert [row["tag"] for row in core.fleet_payload()] == ["not probed"] * 2
 
